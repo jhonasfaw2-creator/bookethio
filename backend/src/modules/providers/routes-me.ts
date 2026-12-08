@@ -1,13 +1,24 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { BusinessService } from './business.service.js';
-import { createBusinessBody, myBusinessResponse, updateBusinessBody } from './schemas.js';
+import {
+  createBusinessBody,
+  myBusinessResponse,
+  myServiceResponse,
+  serviceIdParams,
+  serviceInput,
+  updateBusinessBody,
+  updateServiceBody,
+} from './schemas.js';
+import { ServicesService } from './services.service.js';
 
 /** `/providers/me/*`: the signed-in provider's own business. Registered before `/providers/:id`. */
 export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
   const business = new BusinessService(deps);
+  const catalog = new ServicesService(deps);
   const onRequest = requireAuth(deps, { roles: ['PROVIDER'] });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['provider'];
@@ -37,5 +48,50 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
       schema: { tags, body: updateBusinessBody, response: { 200: myBusinessResponse } },
     },
     (request) => business.updateMine(authOf(request).user, request.body),
+  );
+
+  // ── Services ──
+  const mine = async (request: Parameters<typeof authOf>[0]) =>
+    business.getMine(authOf(request).user);
+
+  r.get(
+    '/providers/me/services',
+    {
+      onRequest,
+      schema: { tags, response: { 200: z.object({ services: z.array(myServiceResponse) }) } },
+    },
+    async (request) => ({ services: await catalog.list(await mine(request)) }),
+  );
+
+  r.post(
+    '/providers/me/services',
+    { onRequest, schema: { tags, body: serviceInput, response: { 201: myServiceResponse } } },
+    async (request, reply) => {
+      const created = await catalog.create(await mine(request), request.body);
+      return reply.status(201).send(created);
+    },
+  );
+
+  r.patch(
+    '/providers/me/services/:id',
+    {
+      onRequest,
+      schema: {
+        tags,
+        params: serviceIdParams,
+        body: updateServiceBody,
+        response: { 200: myServiceResponse },
+      },
+    },
+    async (request) => catalog.update(await mine(request), request.params.id, request.body),
+  );
+
+  r.delete(
+    '/providers/me/services/:id',
+    { onRequest, schema: { tags, params: serviceIdParams } },
+    async (request, reply) => {
+      await catalog.remove(await mine(request), request.params.id);
+      return reply.status(204).send();
+    },
   );
 }

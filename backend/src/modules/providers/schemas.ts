@@ -154,3 +154,21 @@ export const myBusinessResponse = z.object({
   slug: z.string(),
 });
 export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;
+
+// ── Services ─────────────────────────────────────────────────────────────────
+
+export const updateServiceBody = serviceInput.partial();
+export type UpdateServiceBody = z.infer<typeof updateServiceBody>;
+
+/** What `ProviderServiceModel.fromApi` in the app reads. */
+export const myServiceResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  durationMins: z.number(),
+  priceETB: z.number(),
+  isActive: z.boolean(),
+});
+export type MyServiceResponse = z.infer<typeof myServiceResponse>;
+
+export const serviceIdParams = z.object({ id: z.string() });

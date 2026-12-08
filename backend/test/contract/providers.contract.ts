@@ -41,3 +41,14 @@ export const myBusinessContract = z.object({
   slug: z.string().min(1),
 });
 export type MyBusinessContract = z.infer<typeof myBusinessContract>;
+
+/** `ProviderServiceModel.fromApi`: the provider's own services (note `durationMins`). */
+export const myServiceContract = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().nullable(),
+  durationMins: z.number().int(),
+  priceETB: z.number(),
+  isActive: z.boolean(),
+});
+export const myServicesContract = z.object({ services: z.array(myServiceContract) });

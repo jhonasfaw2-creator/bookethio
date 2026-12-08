@@ -25,6 +25,11 @@ async function appWithTestRoutes(rateLimitMax?: number): Promise<FastifyInstance
   typed.get('/t/crash', () => {
     throw new Error('db password is hunter2');
   });
+  typed.delete('/t/item', () => ({ deleted: true }));
+  typed.get('/t/syntax-bug', () => {
+    JSON.parse('{not json');
+    return {};
+  });
   await built.ready();
   return built;
 }
@@ -116,5 +121,37 @@ describe('error format', () => {
     const res = await built.inject({ method: 'GET', url: '/t/app-error' });
     expect(res.statusCode).toBe(429);
     expect(res.json()).toMatchObject({ code: 'RATE_LIMITED', error: expect.any(String) });
+  });
+
+  test("DELETE with the app's JSON content-type and no body succeeds", async () => {
+    // The Flutter ApiClient sends Content-Type: application/json on every request.
+    const res = await (
+      await appWithTestRoutes()
+    ).inject({
+      method: 'DELETE',
+      url: '/t/item',
+      headers: { 'content-type': 'application/json' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ deleted: true });
+  });
+
+  test("a SyntaxError inside server code is a 500, not the client's fault", async () => {
+    const res = await (await appWithTestRoutes()).inject({ method: 'GET', url: '/t/syntax-bug' });
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual({ error: 'Something went wrong', code: 'INTERNAL_ERROR' });
+  });
+
+  test('unsupported content type is a 415 client error in the error shape', async () => {
+    const res = await (
+      await appWithTestRoutes()
+    ).inject({
+      method: 'POST',
+      url: '/t/body',
+      headers: { 'content-type': 'text/xml' },
+      payload: '<a/>',
+    });
+    expect(res.statusCode).toBe(415);
+    expect(res.json()).toMatchObject({ code: 'UNSUPPORTED_MEDIA_TYPE', error: expect.any(String) });
   });
 });

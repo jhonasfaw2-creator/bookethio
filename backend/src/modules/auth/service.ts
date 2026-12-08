@@ -177,21 +177,39 @@ export class AuthService {
           : user.role;
 
     const now = this.now();
-    const [updated] = await this.deps.db
-      .update(users)
-      .set({
-        role,
-        name: body.name,
-        ...(body.photoUrl !== undefined ? { photoUrl: body.photoUrl } : {}),
-        updatedAt: now,
-      })
-      .where(eq(users.id, user.id))
-      .returning();
-    if (!updated) throw new Error('profile update failed');
+    return this.deps.db.transaction(async (tx) => {
+      // The session must still be alive: an access token from a logged-out or stolen session
+      // must not be able to mint a fresh refresh token.
+      const live = await tx
+        .select({ id: refreshTokens.id })
+        .from(refreshTokens)
+        .where(
+          and(
+            eq(refreshTokens.familyId, sessionId),
+            eq(refreshTokens.userId, user.id),
+            isNull(refreshTokens.revokedAt),
+            gt(refreshTokens.expiresAt, now),
+          ),
+        )
+        .for('update');
+      if (live.length === 0) throw unauthorized('TOKEN_REVOKED', 'Please sign in again.');
 
-    // Replace the session the app is using; don't leave the old refresh token behind.
-    await revokeFamily(this.deps.db, sessionId, now);
-    return this.issueSession(updated, { familyId: sessionId });
+      const [updated] = await tx
+        .update(users)
+        .set({
+          role,
+          name: body.name,
+          ...(body.photoUrl !== undefined ? { photoUrl: body.photoUrl } : {}),
+          updatedAt: now,
+        })
+        .where(eq(users.id, user.id))
+        .returning();
+      if (!updated) throw new Error('profile update failed');
+
+      // Replace the session the app is using; don't leave the old refresh token behind.
+      await revokeFamily(tx, sessionId, now);
+      return (await this.createSession(tx, updated, sessionId)).response;
+    });
   }
 
   /** New access token + refresh token. Same family when rotating, new family on login. */

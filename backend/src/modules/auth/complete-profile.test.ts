@@ -37,6 +37,20 @@ async function returningUser(role: Role) {
 }
 
 describe('POST /auth/complete-profile', () => {
+  test('a session that was ended cannot be revived through complete-profile', async () => {
+    const session = await login(t, PHONE);
+    await t.app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      payload: { refreshToken: session.tokens.refreshToken },
+    });
+    const res = await complete(session.tokens.accessToken, { accountType: 'CUSTOMER' });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ code: 'TOKEN_REVOKED' });
+    const live = await t.db.select().from(refreshTokens);
+    expect(live.filter((r) => r.revokedAt === null)).toHaveLength(0);
+  });
+
   test('a new user chooses Provider and gets a full session', async () => {
     const session = await login(t, PHONE);
     const res = await complete(session.tokens.accessToken, {

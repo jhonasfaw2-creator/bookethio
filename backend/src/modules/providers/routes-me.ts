@@ -4,7 +4,10 @@ import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { BusinessService } from './business.service.js';
+import { HoursService } from './hours.service.js';
 import {
+  availabilityBody,
+  availabilityResponse,
   createBusinessBody,
   myBusinessResponse,
   myServiceResponse,
@@ -19,6 +22,7 @@ import { ServicesService } from './services.service.js';
 export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
   const business = new BusinessService(deps);
   const catalog = new ServicesService(deps);
+  const hours = new HoursService(deps);
   const onRequest = requireAuth(deps, { roles: ['PROVIDER'] });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['provider'];
@@ -93,5 +97,21 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
       await catalog.remove(await mine(request), request.params.id);
       return reply.status(204).send();
     },
+  );
+
+  // ── Hours ──
+  r.get(
+    '/providers/me/availability',
+    { onRequest, schema: { tags, response: { 200: availabilityResponse } } },
+    async (request) => hours.get(await mine(request)),
+  );
+
+  r.put(
+    '/providers/me/availability',
+    {
+      onRequest,
+      schema: { tags, body: availabilityBody, response: { 200: availabilityResponse } },
+    },
+    async (request) => hours.replace(await mine(request), request.body),
   );
 }

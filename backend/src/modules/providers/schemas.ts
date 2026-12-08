@@ -172,3 +172,26 @@ export const myServiceResponse = z.object({
 export type MyServiceResponse = z.infer<typeof myServiceResponse>;
 
 export const serviceIdParams = z.object({ id: z.string() });
+
+// ── Hours ────────────────────────────────────────────────────────────────────
+
+export const availabilityBody = z.object({
+  workingHours: workingHoursInput,
+  daysOff: z.array(dayOffInput).max(366),
+});
+export type AvailabilityBody = z.infer<typeof availabilityBody>;
+
+/** What provider_business_sheets.dart reads back. */
+export const availabilityResponse = z.object({
+  workingHours: z.array(
+    z.object({
+      dayOfWeek: z.number(),
+      openTime: z.string(),
+      closeTime: z.string(),
+      breakStart: z.string().nullable(),
+      breakEnd: z.string().nullable(),
+    }),
+  ),
+  daysOff: z.array(z.object({ date: z.string(), reason: z.string().nullable() })),
+});
+export type AvailabilityResponse = z.infer<typeof availabilityResponse>;

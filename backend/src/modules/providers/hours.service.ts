@@ -1,5 +1,13 @@
-import { hhmmToMinutes } from '../../lib/clock-time.js';
-import type { DayOffInput, WorkingHourInput } from './schemas.js';
+import { and, asc, eq, gte } from 'drizzle-orm';
+import type { AppDeps } from '../../app.js';
+import { daysOff, workingHours, type Business } from '../../db/schema.js';
+import { addisToday, hhmmToMinutes, minutesToHhmm } from '../../lib/clock-time.js';
+import type {
+  AvailabilityBody,
+  AvailabilityResponse,
+  DayOffInput,
+  WorkingHourInput,
+} from './schemas.js';
 
 const mins = (v: string) => hhmmToMinutes(v) ?? 0;
 const optionalMins = (v: string | null | undefined) => (v ? mins(v) : null);
@@ -31,4 +39,50 @@ export function defaultWeek(openHour: number, closeHour: number): WorkingHourInp
     openTime: hh(openHour),
     closeTime: hh(closeHour),
   }));
+}
+
+const optionalHhmm = (m: number | null) => (m === null ? null : minutesToHhmm(m));
+
+/** A provider's weekly hours and days off. Saving replaces both at once. */
+export class HoursService {
+  constructor(private readonly deps: AppDeps) {}
+
+  async get(business: Business): Promise<AvailabilityResponse> {
+    const { db } = this.deps;
+    const today = addisToday(this.deps.now?.() ?? new Date());
+    const [week, offs] = await Promise.all([
+      db
+        .select()
+        .from(workingHours)
+        .where(eq(workingHours.businessId, business.id))
+        .orderBy(asc(workingHours.dayOfWeek)),
+      db
+        .select()
+        .from(daysOff)
+        .where(and(eq(daysOff.businessId, business.id), gte(daysOff.date, today)))
+        .orderBy(asc(daysOff.date)),
+    ]);
+    return {
+      workingHours: week.map((d) => ({
+        dayOfWeek: d.dayOfWeek,
+        openTime: minutesToHhmm(d.openMin),
+        closeTime: minutesToHhmm(d.closeMin),
+        breakStart: optionalHhmm(d.breakStartMin),
+        breakEnd: optionalHhmm(d.breakEndMin),
+      })),
+      daysOff: offs.map((d) => ({ date: d.date, reason: d.reason })),
+    };
+  }
+
+  async replace(business: Business, body: AvailabilityBody): Promise<AvailabilityResponse> {
+    await this.deps.db.transaction(async (tx) => {
+      await tx.delete(workingHours).where(eq(workingHours.businessId, business.id));
+      await tx.delete(daysOff).where(eq(daysOff.businessId, business.id));
+      const week = workingHourRows(business.id, body.workingHours);
+      if (week.length > 0) await tx.insert(workingHours).values(week);
+      const offs = dayOffRows(business.id, body.daysOff);
+      if (offs.length > 0) await tx.insert(daysOff).values(offs);
+    });
+    return this.get(business);
+  }
 }

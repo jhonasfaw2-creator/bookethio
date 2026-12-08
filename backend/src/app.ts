@@ -1,0 +1,56 @@
+import { randomUUID } from 'node:crypto';
+import compress from '@fastify/compress';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import type { Config } from './config.js';
+import { registerErrorHandling } from './lib/error-handler.js';
+import { AppError } from './lib/errors.js';
+import { loggerOptions } from './lib/logger.js';
+
+export interface AppDeps {
+  config: Config;
+  /** Database handle; becomes required when the database lands (Task 5). */
+  db?: unknown;
+  /** Requests per minute per IP. Default 100. Lowered in tests. */
+  rateLimitMax?: number;
+}
+
+const ONE_MIB = 1_048_576;
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config } = deps;
+
+  const app = Fastify({
+    logger: loggerOptions(config),
+    bodyLimit: ONE_MIB,
+    requestIdHeader: 'x-request-id',
+    genReqId: () => randomUUID(),
+  });
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandling(app);
+
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+
+  await app.register(helmet);
+  await app.register(cors, {
+    origin: config.corsOrigins.length > 0 ? config.corsOrigins : false,
+  });
+  await app.register(compress);
+  await app.register(rateLimit, {
+    max: deps.rateLimitMax ?? 100,
+    timeWindow: '1 minute',
+    errorResponseBuilder: (_request, context) =>
+      new AppError(429, 'RATE_LIMITED', 'Too many requests. Please try again shortly.', {
+        retryAfterSeconds: Math.ceil(context.ttl / 1000),
+      }),
+  });
+
+  return app;
+}

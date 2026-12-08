@@ -1,0 +1,230 @@
+import 'json_utils.dart';
+
+import 'package:flutter/material.dart';
+
+import 'availability_models.dart';
+import 'category_model.dart';
+import 'service_model.dart';
+import 'service_provider_model.dart';
+
+/// Lifecycle state shown in the customer's bookings list.
+enum BookingStatus { upcoming, pending, confirmed, completed, cancelled }
+
+/// UI-ready customer booking record.
+///
+/// This model intentionally contains no payment or repository behavior. A
+/// booking data source can replace the demo records without changing the
+/// bookings screen contract.
+@immutable
+final class CustomerBookingModel {
+  const CustomerBookingModel({
+    required this.id,
+    required this.provider,
+    required this.service,
+    required this.date,
+    required this.slot,
+    required this.status,
+    this.customerName,
+    this.canCancel = false,
+    this.canReschedule = false,
+  });
+
+  final String id;
+  final ServiceProviderModel provider;
+  final ServiceModel service;
+  final DateTime date;
+  final TimeSlotModel slot;
+  final BookingStatus status;
+
+  /// Who the appointment is for — shown on the provider dashboard's
+  /// appointment list. Null on older demo records renders as "Customer".
+  final String? customerName;
+
+  final bool canCancel;
+  final bool canReschedule;
+
+  /// Builds from the API's booking shape. The API returns provider and
+  /// service summaries; the model's `ServiceProviderModel` and `ServiceModel`
+  /// are reconstructed with the minimum fields the bookings UI renders.
+  factory CustomerBookingModel.fromApi(Map<String, dynamic> json) {
+    final provider = json['provider'] as Map<String, dynamic>;
+    final service = json['service'] as Map<String, dynamic>;
+
+    final DateTime scheduled = DateTime.parse(json['scheduledAt'] as String)
+        .toLocal();
+    final DateTime dateOnly = DateTime(
+      scheduled.year,
+      scheduled.month,
+      scheduled.day,
+    );
+
+    final String status = json['status'] as String;
+
+    return CustomerBookingModel(
+      id: json['id'] as String,
+      provider: ServiceProviderModel(
+        id: provider['id'] as String,
+        name: provider['name'] as String,
+        imageUrl: null,
+        isVerified: true,
+        rating: 0,
+        reviewCount: 0,
+        location: provider['location'] as String? ?? '',
+        startingPriceETB: 0,
+        category: const CategoryModel(
+          id: 'other',
+          titleEn: 'Business',
+          titleAm: '',
+          icon: Icons.storefront_outlined,
+        ),
+      ),
+      service: ServiceModel(
+        id: service['id'] as String,
+        name: service['name'] as String,
+        durationMinutes: parseInt(service['durationMinutes']),
+        description: null,
+        priceETB: (parseDouble(json['priceETB'])),
+      ),
+      date: dateOnly,
+      slot: TimeSlotModel(
+        id: '${json['id']}_slot',
+        hour: scheduled.hour,
+        minute: scheduled.minute,
+        isAvailable: false,
+      ),
+      status: switch (status) {
+        'pending' => BookingStatus.pending,
+        'confirmed' => BookingStatus.confirmed,
+        'completed' => BookingStatus.completed,
+        'cancelled' => BookingStatus.cancelled,
+        _ => BookingStatus.upcoming,
+      },
+      canCancel:
+          status == 'upcoming' || status == 'pending' || status == 'confirmed',
+      canReschedule: status == 'pending' || status == 'confirmed',
+    );
+  }
+
+  /// "Selam T." or the neutral fallback when a record predates the
+  /// customer-name field.
+  String get customerLabel => customerName ?? 'Customer';
+
+  String get formattedDate {
+    const List<String> months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  String get formattedPrice => service.formattedPrice.replaceFirst('From ', '');
+  String get formattedDuration => service.formattedDuration;
+}
+
+/// A customer's pending booking selection — service + provider + date +
+/// time. This is the exact payload a booking repository will receive when
+/// the backend lands (§24); until then the confirmation screen renders it.
+@immutable
+final class BookingDraftModel {
+  const BookingDraftModel({
+    required this.service,
+    required this.provider,
+    required this.date,
+    required this.slot,
+  });
+
+  /// The bookable service being reserved.
+  final ServiceModel service;
+
+  /// The business providing [service].
+  final ServiceProviderModel provider;
+
+  /// Calendar day of the booking (date-only semantics — keep local
+  /// midnight when constructing).
+  final DateTime date;
+
+  /// The selected time slot on [date]. Must be an available slot — the
+  /// booking screen only emits those.
+  final TimeSlotModel slot;
+
+  /// "Tuesday, Sep 22" summary copy. Kept Latin-format for both locales for
+  /// this milestone; Amharic calendar rendering lands with l10n (§3.3).
+  String get formattedDate {
+    const List<String> months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const List<String> weekdays = <String>[
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} '
+        '${date.day}';
+  }
+
+  /// "2:30 PM" chip copy, delegated from the slot.
+  String get formattedTime => slot.formattedTime;
+
+  /// "45 min" / "1 hr 15 min", delegated from the service.
+  String get formattedDuration => service.formattedDuration;
+
+  /// "ETB 350" with thousands grouping, delegated from the service.
+  String get formattedPrice => service.formattedPrice;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BookingDraftModel &&
+          other.service == service &&
+          other.provider == provider &&
+          other.date == date &&
+          other.slot == slot;
+
+  @override
+  int get hashCode => Object.hash(service, provider, date, slot);
+
+  @override
+  String toString() =>
+      'BookingDraftModel(${service.name}, '
+      '${provider.name}, $formattedDate $formattedTime)';
+}
+
+/// Generates a demo booking reference ("BE-0K3M9A").
+///
+/// Base-36 encoding of the millisecond timestamp mod 36⁶ — unique enough
+/// for demos and deterministic for a given [now]. The real backend will
+/// issue references; this keeps the UI contract stable until then.
+String generateBookingReference({DateTime? now}) {
+  final DateTime at = now ?? DateTime.now();
+  const int modulus = 2176782336; // 36^6
+  final String digits = (at.millisecondsSinceEpoch % modulus)
+      .toRadixString(36)
+      .padLeft(6, '0')
+      .toUpperCase();
+  return 'BE-$digits';
+}

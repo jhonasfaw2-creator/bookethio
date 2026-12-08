@@ -1,0 +1,788 @@
+import 'package:flutter/material.dart';
+
+import '../design_system/app_colors.dart';
+import '../design_system/app_typography.dart';
+import '../models/provider_models.dart';
+import '../services/api_client.dart';
+import '../services/auth_service.dart';
+import '../services/provider_api.dart';
+import '../services/notification_api.dart';
+import 'provider_onboarding_screen.dart';
+import '../screens/auth/welcome_screen.dart';
+import 'provider_action_sheets.dart';
+import 'provider_business_screen.dart';
+import 'provider_business_sheets.dart';
+import 'provider_calendar_screen.dart';
+import 'provider_dashboard_screen.dart';
+import 'provider_bookings_screen.dart';
+import 'notifications_screen.dart';
+import '../widgets/app_page_route.dart';
+
+/// Provider-side root: the **Dashboard | Calendar | Bookings | Business** shell.
+///
+/// Loads the business, its services, and its bookings from the API on first
+/// mount, then serves them to each tab. Every mutation (add service, toggle
+/// service, change booking status, pause bookings) writes to the API and
+/// updates local state on success so the UI reflects the change immediately.
+class ProviderRootShell extends StatefulWidget {
+  const ProviderRootShell({super.key, this.onExit});
+
+  /// Returns to the customer experience.
+  final VoidCallback? onExit;
+
+  @override
+  State<ProviderRootShell> createState() => _ProviderRootShellState();
+}
+
+class _ProviderRootShellState extends State<ProviderRootShell> {
+  int _index = 0;
+  int _selectedDay = 0;
+
+  ProviderBusinessModel? _business;
+  List<ProviderServiceModel> _services = [];
+  List<ProviderAppointmentModel> _appointments = [];
+  bool _loading = true;
+  String? _error;
+  int _unreadNotifications = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAll();
+    _refreshNotificationCount();
+  }
+
+  Future<void> _refreshNotificationCount() async {
+    try {
+      final notifications = await NotificationApi.instance.listMine();
+      if (mounted) {
+        setState(() => _unreadNotifications = notifications.unreadCount);
+      }
+    } on ApiException {
+      // Booking operations don't depend on notification availability.
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(context)
+        .push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
+    await _refreshNotificationCount();
+  }
+
+  Future<void> _loadAll() async {
+    debugPrint('🔵 [_loadAll] starting');
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      debugPrint('🔵 [_loadAll] fetching business/services/bookings…');
+      final results = await Future.wait([
+        ProviderApi.instance.getMyBusiness(),
+        ProviderApi.instance.listServices(),
+        ProviderApi.instance.listBookings(),
+      ]);
+      debugPrint('🔵 [_loadAll] all 3 requests returned');
+      if (!mounted) return;
+      setState(() {
+        _business = results[0] as ProviderBusinessModel;
+        _services = results[1] as List<ProviderServiceModel>;
+        _appointments = results[2] as List<ProviderAppointmentModel>;
+        _loading = false;
+      });
+      debugPrint('✅ [_loadAll] done');
+    } on ApiException catch (e) {
+      debugPrint('❌ [_loadAll] ApiException: ${e.code} — ${e.message}');
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (e, st) {
+      debugPrint('❌ [_loadAll] unknown error: $e\n$st');
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unexpected error: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  // ── Derived ───────────────────────────────────────────────────────────────
+  List<ProviderDayScheduleModel> get _days {
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+    final Map<int, List<ProviderAppointmentModel>> byOffset = {};
+
+    for (final a in _appointments) {
+      final day = DateTime(a.start.year, a.start.month, a.start.day);
+      final offset = day.difference(midnight).inDays;
+      if (offset < -1 || offset > 30) continue;
+      byOffset.putIfAbsent(offset, () => []).add(a);
+    }
+
+    // 14 days starting today
+    return List.generate(14, (i) {
+      final date = midnight.add(Duration(days: i));
+      return ProviderDayScheduleModel(
+        date: date,
+        appointments: byOffset[i] ?? const [],
+      );
+    });
+  }
+
+  ProviderDayScheduleModel get _today => _days.first;
+
+  List<ProviderAppointmentModel> get _allAppointments => _appointments;
+
+  ProviderStatsModel get _stats {
+    final upcoming = _allAppointments
+        .where((a) => a.start.isAfter(_today.date) && a.status.isActive)
+        .length;
+    final completedToday = _today.appointments
+        .where((a) => a.status == ProviderAppointmentStatus.completed)
+        .length;
+    final pendingToday = _today.appointments
+        .where((a) => a.status.needsAction)
+        .length;
+    return ProviderStatsModel(
+      todayBookings: _today.count,
+      upcomingBookings: upcoming,
+      estimatedRevenueETB: _today.estimatedRevenueETB,
+      completedToday: completedToday,
+      pendingToday: pendingToday,
+    );
+  }
+
+  // ── Mutations ─────────────────────────────────────────────────────────────
+  Future<ProviderAppointmentModel> _advanceStatus(
+    ProviderAppointmentModel appointment,
+    ProviderAppointmentStatus next,
+  ) async {
+    final updated = await ProviderApi.instance.updateBookingStatus(
+      appointment.id,
+      next,
+    );
+    if (!mounted) return updated;
+    setState(() {
+      _appointments = _appointments
+          .map((a) => a.id == updated.id ? updated : a)
+          .toList();
+    });
+    _snack('${appointment.customerName} · ${next.label}');
+    return updated;
+  }
+
+  Future<void> _openAddService() async {
+    final draft = await showAddServiceSheet(context);
+    if (draft == null) return;
+
+    try {
+      final created = await ProviderApi.instance.createService(
+        name: draft.name,
+        durationMins: draft.durationMinutes,
+        priceETB: draft.priceETB,
+        isActive: true,
+      );
+      if (!mounted) return;
+      setState(() => _services = [..._services, created]);
+      _snack('${created.name} added to your services');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _openEditBusiness() async {
+    final ProviderBusinessModel? business = _business;
+    if (business == null) return;
+
+    final ProviderBusinessModel? updated = await showEditBusinessSheet(
+      context,
+      business: business,
+      onSave: _saveBusinessEdits,
+    );
+    if (!mounted || updated == null) return;
+    setState(() => _business = updated);
+    _snack('Business updated');
+  }
+
+  /// PATCHes only the fields the user changed.
+  Future<ProviderBusinessModel> _saveBusinessEdits(
+    BusinessEditDraft draft,
+  ) async {
+    final ProviderBusinessModel business = _business!;
+    final String currentDescription = business.description ?? '';
+
+    final bool nameChanged = draft.businessName != business.name;
+    final bool categoryChanged = draft.categoryId != business.category.id;
+    final bool phoneChanged = draft.phone != (business.phone ?? '');
+    final bool descriptionChanged = draft.description != currentDescription;
+    final bool locationChanged = draft.location != business.area;
+    final bool openTimeChanged = draft.openTime != business.openTime;
+    final bool closeTimeChanged = draft.closeTime != business.closeTime;
+
+    if (!nameChanged &&
+        !categoryChanged &&
+        !phoneChanged &&
+        !descriptionChanged &&
+        !locationChanged &&
+        !openTimeChanged &&
+        !closeTimeChanged) {
+      return business;
+    }
+
+    return ProviderApi.instance.updateBusiness(
+      businessName: nameChanged ? draft.businessName : null,
+      categoryId: categoryChanged ? draft.categoryId : null,
+      phone: phoneChanged ? draft.phone : null,
+      description: descriptionChanged ? draft.description : null,
+      location: locationChanged ? draft.location : null,
+      openTime: openTimeChanged ? draft.openTime : null,
+      closeTime: closeTimeChanged ? draft.closeTime : null,
+    );
+  }
+
+  Future<void> _openEditAvailability() async {
+    final ProviderBusinessModel? business = _business;
+    if (business == null) return;
+
+    Map<String, dynamic> availability;
+    try {
+      availability = await ProviderApi.instance.getAvailability();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _snack(e.message);
+      return;
+    }
+    if (!mounted) return;
+
+    final bool? saved = await showEditAvailabilitySheet(
+      context,
+      availability: availability,
+      onSave: (AvailabilityDraft draft) async {
+        await ProviderApi.instance.updateAvailability(
+          workingHours: draft.workingHours,
+          daysOff: draft.daysOff,
+        );
+
+        // Keep the profile's coarse display hours (used on the business card
+        // and in this tab) in step with the per-day working hours.
+        final ProviderBusinessModel current = _business ?? business;
+        final int openHour = draft.openTime.hour;
+        final int closeHour = draft.closeTime.hour;
+        if (current.openTime != openHour || current.closeTime != closeHour) {
+          final ProviderBusinessModel updated = await ProviderApi.instance
+              .updateBusiness(openTime: openHour, closeTime: closeHour);
+          if (!mounted) return;
+          setState(() => _business = updated);
+        }
+      },
+    );
+
+    if (!mounted || saved != true) return;
+    _snack('Availability updated');
+  }
+
+  Future<void> _toggleService(ProviderServiceModel service) async {
+    try {
+      final updated = await ProviderApi.instance.updateService(
+        service.id,
+        isActive: !service.isActive,
+      );
+      if (!mounted) return;
+      setState(() {
+        _services = _services
+            .map((s) => s.id == updated.id ? updated : s)
+            .toList();
+      });
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _openEditService(ProviderServiceModel service) async {
+    final updated = await showModalBottomSheet<_EditServiceResult>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _EditServiceSheet(initial: service),
+    );
+
+    if (updated == null || !mounted) return;
+
+    // Delete branch
+    if (updated.delete) {
+      try {
+        await ProviderApi.instance.deleteService(service.id);
+        if (!mounted) return;
+        setState(() {
+          _services = _services.where((s) => s.id != service.id).toList();
+        });
+        _snack('Service deleted');
+      } on ApiException catch (e) {
+        // Backend returns SERVICE_IN_USE (409) if there are active bookings
+        _snack(e.message);
+      }
+      return;
+    }
+
+    // Edit branch
+    try {
+      final result = await ProviderApi.instance.updateService(
+        service.id,
+        name: updated.name,
+        durationMins: updated.durationMinutes,
+        priceETB: updated.priceETB,
+      );
+      if (!mounted) return;
+      setState(() {
+        _services = _services
+            .map((s) => s.id == result.id ? result : s)
+            .toList();
+      });
+      _snack('Service updated');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _toggleAccepting() async {
+    final b = _business;
+    if (b == null) return;
+    try {
+      final next = await ProviderApi.instance.updateBusiness(
+        acceptingBookings: !b.isAcceptingBookings,
+      );
+      if (!mounted) return;
+      setState(() => _business = next);
+      _snack(
+        next.isAcceptingBookings
+            ? 'You are accepting bookings'
+            : 'Bookings paused',
+      );
+    } on ApiException catch (error) {
+      _snack(error.message);
+    }
+  }
+
+  Future<void> _toggleInstantBooking() async {
+    final b = _business;
+    if (b == null) return;
+    try {
+      final next = await ProviderApi.instance.updateBusiness(
+        instantBooking: !b.instantBooking,
+      );
+      if (!mounted) return;
+      setState(() => _business = next);
+      _snack(
+        next.instantBooking
+            ? 'Instant booking enabled'
+            : 'Booking requests enabled',
+      );
+    } on ApiException catch (error) {
+      _snack(error.message);
+    }
+  }
+
+  Future<void> _openNewBooking() async {
+    // Walk-in bookings aren't exposed via the API yet — kept as demo only.
+    _snack('Walk-in bookings arrive in the next phase.');
+  }
+
+  void _openAppointment(ProviderAppointmentModel appointment) {
+    showAppointmentDetailsSheet(context, appointment);
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // ── Build ─────────────────────────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      final bool isNoProfile = _error!.contains('No business profile');
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isNoProfile
+                      ? Icons.storefront_outlined
+                      : Icons.cloud_off_outlined,
+                  size: 48,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                if (isNoProfile)
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        AppPageRoute<void>(
+                          builder: (_) => const ProviderOnboardingScreen(),
+                        ),
+                        (Route<dynamic> route) => false,
+                      );
+                    },
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text('Complete onboarding'),
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: _loadAll,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: () async {
+                    // Capture before the await so we don't touch `context`
+                    // across an async gap.
+                    final navigator = Navigator.of(context);
+                    await AuthService.instance.logout();
+                    navigator.pushAndRemoveUntil(
+                      AppPageRoute<void>(builder: (_) => const WelcomeScreen()),
+                      (Route<dynamic> route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final business = _business!;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: IndexedStack(
+        index: _index,
+        children: <Widget>[
+          ProviderDashboardScreen(
+            business: business,
+            stats: _stats,
+            today: _today,
+            onAddService: _openAddService,
+            onOpenCalendar: () => setState(() => _index = 1),
+            onNewBooking: _openNewBooking,
+            onToggleAccepting: _toggleAccepting,
+            onOpenAppointment: _openAppointment,
+            onSeeAllAppointments: () => setState(() => _index = 2),
+            notificationCount: _unreadNotifications,
+            onNotifications: _openNotifications,
+          ),
+          ProviderCalendarScreen(
+            days: _days,
+            selectedIndex: _selectedDay,
+            onSelectDay: (int day) => setState(() => _selectedDay = day),
+            onOpenAppointment: _openAppointment,
+            onNewBooking: _openNewBooking,
+          ),
+          ProviderBookingsScreen(
+            appointments: _allAppointments,
+            onOpenAppointment: _openAppointment,
+            onAdvanceStatus: _advanceStatus,
+            onNewBooking: _openNewBooking,
+          ),
+          ProviderBusinessScreen(
+            business: business,
+            services: _services,
+            onAddService: _openAddService,
+            onToggleService: _toggleService,
+            onToggleAccepting: _toggleAccepting,
+            onToggleInstantBooking: _toggleInstantBooking,
+            onEditDetails: _openEditBusiness,
+            onEditAvailability: _openEditAvailability,
+            onEditService: _openEditService,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (int i) => setState(() => _index = i),
+        destinations: const <Widget>[
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'Calendar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note),
+            label: 'Bookings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.storefront_outlined),
+            selectedIcon: Icon(Icons.storefront),
+            label: 'Business',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// EDIT SERVICE BOTTOM SHEET
+// =============================================================================
+class _EditServiceResult {
+  final String name;
+  final int durationMinutes;
+  final double priceETB;
+  final bool delete;
+
+  const _EditServiceResult({
+    required this.name,
+    required this.durationMinutes,
+    required this.priceETB,
+    this.delete = false,
+  });
+}
+
+class _EditServiceSheet extends StatefulWidget {
+  final ProviderServiceModel initial;
+  const _EditServiceSheet({required this.initial});
+
+  @override
+  State<_EditServiceSheet> createState() => _EditServiceSheetState();
+}
+
+class _EditServiceSheetState extends State<_EditServiceSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _duration;
+  late final TextEditingController _price;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.initial.name);
+    _duration = TextEditingController(
+      text: widget.initial.durationMinutes.toString(),
+    );
+    _price = TextEditingController(
+      text: widget.initial.priceETB.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _duration.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      _EditServiceResult(
+        name: _name.text.trim(),
+        durationMinutes: int.parse(_duration.text.trim()),
+        priceETB: double.parse(_price.text.trim()),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete this service?'),
+        content: Text(
+          '“${widget.initial.name}” will be permanently removed. '
+          'If it has active bookings, you\'ll need to disable it instead.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if ((confirmed ?? false) && mounted) {
+      Navigator.of(context).pop(
+        _EditServiceResult(
+          name: widget.initial.name,
+          durationMinutes: widget.initial.durationMinutes,
+          priceETB: widget.initial.priceETB,
+          delete: true,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Edit service',
+                        style: AppTypography.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(hintText: 'Service name'),
+                  validator: (v) {
+                    final s = (v ?? '').trim();
+                    if (s.length < 2) return 'At least 2 characters';
+                    if (s.length > 120) return 'Too long (max 120)';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _duration,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Duration (min)',
+                        ),
+                        validator: (v) {
+                          final n = int.tryParse((v ?? '').trim());
+                          if (n == null) return 'Enter minutes';
+                          if (n < 5 || n > 480) return '5–480 min';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _price,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Price (ETB)',
+                        ),
+                        validator: (v) {
+                          final p = double.tryParse((v ?? '').trim());
+                          if (p == null) return 'Enter price';
+                          if (p <= 0) return 'Must be > 0';
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _save,
+                    child: const Text(
+                      'Save changes',
+                      style: TextStyle(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.error),
+                      foregroundColor: AppColors.error,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _confirmDelete,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text(
+                      'Delete service',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

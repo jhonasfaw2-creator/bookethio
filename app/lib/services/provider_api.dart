@@ -1,0 +1,193 @@
+import '../models/provider_models.dart';
+import 'api_client.dart';
+
+/// Typed HTTP client for the provider endpoints.
+///
+/// Shares the same [ApiClient] instance as [AuthService], so the JWT set at
+/// sign-in is automatically attached to every request. All routes hit
+/// `/providers/me/*`, so the server resolves ownership from the token — never
+/// from a client-supplied provider id.
+class ProviderApi {
+  ProviderApi._();
+  static final ProviderApi instance = ProviderApi._();
+
+  final ApiClient _api = ApiClient();
+
+  /// Exposed so AuthService can share the same instance (see AuthService).
+  ApiClient get client => _api;
+
+  // ── Business ──────────────────────────────────────────────────────────────
+  Future<ProviderBusinessModel> getMyBusiness() async {
+    final json = await _api.get('/providers/me');
+    return ProviderBusinessModel.fromApi(json);
+  }
+
+  Future<ProviderBusinessModel> createBusiness({
+    required String businessName,
+    required String categoryId,
+    required String phone,
+    required String location,
+    String? description,
+    String? logoUrl,
+    String? coverUrl,
+    List<String> gallery = const [],
+    int openTime = 8,
+    int closeTime = 20,
+    List<Map<String, dynamic>> services = const [],
+    List<Map<String, dynamic>> workingHours = const [],
+    List<Map<String, dynamic>> daysOff = const [],
+  }) async {
+    final body = <String, dynamic>{
+      'businessName': businessName,
+      'categoryId': categoryId,
+      'phone': phone,
+      'location': location,
+      'description': description,
+      'logoUrl': logoUrl,
+      'coverUrl': coverUrl,
+      'gallery': gallery,
+      'openTime': openTime,
+      'closeTime': closeTime,
+      'services': services,
+      'workingHours': workingHours,
+      'daysOff': daysOff,
+    };
+
+    // The API's Zod schemas mark optional string fields as `.optional()`,
+    // which accepts a missing key but rejects an explicit `null`. Sending
+    // `null` for an unset description/logo/cover fails validation, so drop
+    // those keys entirely instead.
+    body.removeWhere((_, value) => value == null);
+
+    final json = await _api.post('/providers/me', body: body);
+    return ProviderBusinessModel.fromApi(json);
+  }
+
+  Future<ProviderBusinessModel> updateBusiness({
+    String? businessName,
+    String? categoryId,
+    String? phone,
+    String? description,
+    String? location,
+    String? logoUrl,
+    String? coverUrl,
+    List<String>? gallery,
+    int? openTime,
+    int? closeTime,
+    bool? instantBooking,
+    bool? acceptingBookings,
+  }) async {
+    final json = await _api.patch(
+      '/providers/me',
+      body: {
+        'businessName': ?businessName,
+        'categoryId': ?categoryId,
+        'phone': ?phone,
+        'description': ?description,
+        'location': ?location,
+        'logoUrl': ?logoUrl,
+        'coverUrl': ?coverUrl,
+        'gallery': ?gallery,
+        'openTime': ?openTime,
+        'closeTime': ?closeTime,
+        'instantBooking': ?instantBooking,
+        'acceptingBookings': ?acceptingBookings,
+      },
+    );
+    return ProviderBusinessModel.fromApi(json);
+  }
+
+  // ── Services ──────────────────────────────────────────────────────────────
+  Future<List<ProviderServiceModel>> listServices() async {
+    final json = await _api.get('/providers/me/services');
+    final list = (json['services'] as List).cast<Map<String, dynamic>>();
+    return list.map(ProviderServiceModel.fromApi).toList();
+  }
+
+  Future<ProviderServiceModel> createService({
+    required String name,
+    required int durationMins,
+    required double priceETB,
+    bool isActive = true,
+  }) async {
+    final json = await _api.post(
+      '/providers/me/services',
+      body: {
+        'name': name,
+        'durationMins': durationMins,
+        'priceETB': priceETB,
+        'isActive': isActive,
+      },
+    );
+    return ProviderServiceModel.fromApi(json);
+  }
+
+  Future<ProviderServiceModel> updateService(
+    String id, {
+    String? name,
+    int? durationMins,
+    double? priceETB,
+    bool? isActive,
+  }) async {
+    final json = await _api.patch(
+      '/providers/me/services/$id',
+      body: {
+        'name': ?name,
+        'durationMins': ?durationMins,
+        'priceETB': ?priceETB,
+        'isActive': ?isActive,
+      },
+    );
+    return ProviderServiceModel.fromApi(json);
+  }
+
+  Future<void> deleteService(String id) async {
+    await _api.delete('/providers/me/services/$id');
+  }
+
+  // ── Availability ──────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> getAvailability() async {
+    return _api.get('/providers/me/availability');
+  }
+
+  Future<void> updateAvailability({
+    required List<Map<String, dynamic>> workingHours,
+    required List<Map<String, dynamic>> daysOff,
+  }) async {
+    await _api.put(
+      '/providers/me/availability',
+      body: {'workingHours': workingHours, 'daysOff': daysOff},
+    );
+  }
+
+  // ── Bookings ──────────────────────────────────────────────────────────────
+  /// Lists all bookings for the provider's business, optionally filtered.
+  Future<List<ProviderAppointmentModel>> listBookings({
+    String? status,
+    String? from,
+    String? to,
+  }) async {
+    final qs = <String>[];
+    if (status != null) qs.add('status=$status');
+    if (from != null) qs.add('from=$from');
+    if (to != null) qs.add('to=$to');
+    final path = qs.isEmpty
+        ? '/providers/me/bookings'
+        : '/providers/me/bookings?${qs.join('&')}';
+    final json = await _api.get(path);
+    final list = (json['bookings'] as List).cast<Map<String, dynamic>>();
+    return list.map(ProviderAppointmentModel.fromApi).toList();
+  }
+
+  /// Updates one booking's status. Returns the updated appointment.
+  Future<ProviderAppointmentModel> updateBookingStatus(
+    String id,
+    ProviderAppointmentStatus status,
+  ) async {
+    final json = await _api.patch(
+      '/providers/me/bookings/$id',
+      body: {'status': status.apiValue},
+    );
+    return ProviderAppointmentModel.fromApi(json);
+  }
+}

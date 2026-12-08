@@ -6,14 +6,15 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
+import type { Db } from './db/client.js';
 import { registerErrorHandling } from './lib/error-handler.js';
 import { AppError } from './lib/errors.js';
 import { loggerOptions } from './lib/logger.js';
+import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppDeps {
   config: Config;
-  /** Database handle; becomes required when the database lands (Task 5). */
-  db?: unknown;
+  db: Db;
   /** Requests per minute per IP. Default 100. Lowered in tests. */
   rateLimitMax?: number;
 }
@@ -51,6 +52,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         retryAfterSeconds: Math.ceil(context.ttl / 1000),
       }),
   });
+
+  healthRoutes(app, deps.db);
 
   return app;
 }

@@ -2,19 +2,19 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { afterEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { buildApp } from '../app.js';
-import { testConfig } from '../../test/helpers/config.js';
+import { buildTestApp, type TestApp } from '../../test/helpers/app.js';
 import { conflict } from './errors.js';
 
-let app: FastifyInstance | undefined;
+let t: TestApp | undefined;
 
 afterEach(async () => {
-  await app?.close();
-  app = undefined;
+  await t?.close();
+  t = undefined;
 });
 
 async function appWithTestRoutes(rateLimitMax?: number): Promise<FastifyInstance> {
-  const built = await buildApp({ config: testConfig, ...(rateLimitMax ? { rateLimitMax } : {}) });
+  t = await buildTestApp(rateLimitMax ? { rateLimitMax } : {});
+  const built = t.app;
   const typed = built.withTypeProvider<ZodTypeProvider>();
   typed.post('/t/body', { schema: { body: z.object({ phone: z.string() }) } }, () => ({
     ok: true,
@@ -26,7 +26,6 @@ async function appWithTestRoutes(rateLimitMax?: number): Promise<FastifyInstance
     throw new Error('db password is hunter2');
   });
   await built.ready();
-  app = built;
   return built;
 }
 

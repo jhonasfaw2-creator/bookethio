@@ -1,16 +1,22 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
+  date,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
 
 // ── Users and login ──────────────────────────────────────────────────────────
 
@@ -74,3 +80,146 @@ export const refreshTokens = pgTable(
     index('refresh_tokens_family_idx').on(t.familyId),
   ],
 );
+
+// ── Categories and providers ─────────────────────────────────────────────────
+
+export const categories = pgTable('categories', {
+  /** A readable slug, e.g. `barber`; the app uses it as the category id. */
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  nameAm: text('name_am').notNull(),
+  iconName: text('icon_name').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+export type Category = typeof categories.$inferSelect;
+
+export const businessStatus = pgEnum('business_status', [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'SUSPENDED',
+]);
+export type BusinessStatus = (typeof businessStatus.enumValues)[number];
+
+export const businesses = pgTable(
+  'businesses',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Share-link name, fixed at creation so printed QR codes keep working. */
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id),
+    phone: text('phone').notNull(),
+    location: text('location').notNull(),
+    fullAddress: text('full_address'),
+    description: text('description'),
+    logoUrl: text('logo_url'),
+    coverUrl: text('cover_url'),
+    gallery: text('gallery')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Whole hours, as the app sends them. */
+    openTime: smallint('open_time').notNull(),
+    closeTime: smallint('close_time').notNull(),
+    /** New businesses are listed and bookable right away; APPROVED adds the verified badge. */
+    status: businessStatus('status').notNull().default('PENDING'),
+    instantBooking: boolean('instant_booking').notNull().default(false),
+    acceptingBookings: boolean('accepting_bookings').notNull().default(true),
+    ratingAvg: numeric('rating_avg', { precision: 2, scale: 1, mode: 'number' })
+      .notNull()
+      .default(0),
+    ratingCount: integer('rating_count').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('businesses_category_idx').on(t.categoryId),
+    check(
+      'businesses_hours_check',
+      sql`${t.openTime} >= 0 and ${t.closeTime} <= 24 and ${t.openTime} < ${t.closeTime}`,
+    ),
+  ],
+);
+export type Business = typeof businesses.$inferSelect;
+
+export const services = pgTable(
+  'services',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    durationMins: smallint('duration_mins').notNull(),
+    /** Whole santim (1 ETB = 100 santim), so money never rounds. */
+    priceSantim: integer('price_santim').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    /** Soft delete: old bookings still show the service's name. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('services_business_idx').on(t.businessId),
+    check(
+      'services_values_check',
+      sql`${t.durationMins} between 5 and 480 and ${t.priceSantim} >= 0`,
+    ),
+  ],
+);
+export type Service = typeof services.$inferSelect;
+
+export const workingHours = pgTable(
+  'working_hours',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    /** 0 = Sunday … 6 = Saturday. */
+    dayOfWeek: smallint('day_of_week').notNull(),
+    /** Minutes since midnight, Addis Ababa time. */
+    openMin: smallint('open_min').notNull(),
+    closeMin: smallint('close_min').notNull(),
+    breakStartMin: smallint('break_start_min'),
+    breakEndMin: smallint('break_end_min'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.businessId, t.dayOfWeek] }),
+    check(
+      'working_hours_check',
+      sql`${t.dayOfWeek} between 0 and 6
+        and ${t.openMin} >= 0 and ${t.closeMin} <= 1440 and ${t.openMin} < ${t.closeMin}
+        and ((${t.breakStartMin} is null and ${t.breakEndMin} is null)
+          or (${t.breakStartMin} is not null and ${t.breakEndMin} is not null
+              and ${t.breakStartMin} >= ${t.openMin} and ${t.breakStartMin} < ${t.breakEndMin}
+              and ${t.breakEndMin} <= ${t.closeMin}))`,
+    ),
+  ],
+);
+export type WorkingHour = typeof workingHours.$inferSelect;
+
+export const daysOff = pgTable(
+  'days_off',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    date: date('date').notNull(),
+    reason: text('reason'),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.date] })],
+);
+export type DayOff = typeof daysOff.$inferSelect;

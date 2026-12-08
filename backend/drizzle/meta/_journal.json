@@ -15,6 +15,20 @@
       "when": 1796734205259,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796751320919,
+      "tag": "0002_providers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796751321466,
+      "tag": "0003_seed_categories",
+      "breakpoints": true
     }
   ]
 }

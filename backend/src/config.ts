@@ -1,0 +1,83 @@
+import { z } from 'zod';
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+
+export interface Config {
+  nodeEnv: 'development' | 'test' | 'production';
+  port: number;
+  host: string;
+  databaseUrl: string;
+  jwtSecret: string;
+  /** Access-token lifetime. 30 days until the app can refresh tokens (spec §7). */
+  accessTokenTtl: string;
+  refreshTokenTtl: string;
+  smsProvider: 'mock';
+  logLevel: (typeof LOG_LEVELS)[number];
+  corsOrigins: string[];
+  sentryDsn: string | undefined;
+}
+
+/** Thrown when environment variables are missing or invalid. Lists every problem. */
+export class ConfigError extends Error {
+  readonly issues: string[];
+
+  constructor(issues: string[]) {
+    super(`Invalid configuration:\n${issues.map((issue) => `- ${issue}`).join('\n')}`);
+    this.name = 'ConfigError';
+    this.issues = issues;
+  }
+}
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    HOST: z.string().min(1).default('0.0.0.0'),
+    DATABASE_URL: z
+      .string({ error: 'is required' })
+      .regex(/^postgres(ql)?:\/\//, 'must start with postgres:// or postgresql://'),
+    JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
+    ACCESS_TOKEN_TTL: z.string().min(1).default('30d'),
+    REFRESH_TOKEN_TTL: z.string().min(1).default('60d'),
+    SMS_PROVIDER: z.enum(['mock']).default('mock'),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    CORS_ORIGINS: z.string().optional(),
+    SENTRY_DSN: z.string().optional(),
+  })
+  .superRefine((env, ctx) => {
+    // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'mock') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMS_PROVIDER'],
+        message: 'mock SMS is not allowed in production',
+      });
+    }
+  });
+
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const result = envSchema.safeParse(env);
+  if (!result.success) {
+    throw new ConfigError(
+      result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
+    );
+  }
+  const e = result.data;
+  return {
+    nodeEnv: e.NODE_ENV,
+    port: e.PORT,
+    host: e.HOST,
+    databaseUrl: e.DATABASE_URL,
+    jwtSecret: e.JWT_SECRET,
+    accessTokenTtl: e.ACCESS_TOKEN_TTL,
+    refreshTokenTtl: e.REFRESH_TOKEN_TTL,
+    smsProvider: e.SMS_PROVIDER,
+    logLevel: e.LOG_LEVEL,
+    corsOrigins: (e.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+    sentryDsn: e.SENTRY_DSN,
+  };
+}

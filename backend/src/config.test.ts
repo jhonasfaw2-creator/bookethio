@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'vitest';
+import { ConfigError, loadConfig } from './config.js';
+
+const valid = {
+  DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+  JWT_SECRET: 'x'.repeat(32),
+};
+
+function issuesOf(env: Record<string, string | undefined>): string[] {
+  try {
+    loadConfig(env);
+  } catch (err) {
+    if (err instanceof ConfigError) return err.issues;
+    throw err;
+  }
+  throw new Error('expected loadConfig to throw');
+}
+
+describe('loadConfig', () => {
+  test('applies defaults for optional settings', () => {
+    const config = loadConfig(valid);
+    expect(config).toMatchObject({
+      nodeEnv: 'development',
+      port: 3000,
+      host: '0.0.0.0',
+      accessTokenTtl: '30d',
+      refreshTokenTtl: '60d',
+      smsProvider: 'mock',
+      logLevel: 'info',
+      corsOrigins: [],
+    });
+  });
+
+  test('parses PORT as a number and rejects non-numbers', () => {
+    expect(loadConfig({ ...valid, PORT: '8080' }).port).toBe(8080);
+    expect(issuesOf({ ...valid, PORT: 'abc' }).some((i) => i.startsWith('PORT:'))).toBe(true);
+  });
+
+  test('reports every problem at once', () => {
+    const issues = issuesOf({ JWT_SECRET: 'short' });
+    expect(issues).toHaveLength(2);
+    expect(issues.some((i) => i.startsWith('DATABASE_URL:'))).toBe(true);
+    expect(issues.some((i) => i.startsWith('JWT_SECRET:'))).toBe(true);
+  });
+
+  test('refuses mock SMS in production', () => {
+    const issues = issuesOf({ ...valid, NODE_ENV: 'production', SMS_PROVIDER: 'mock' });
+    expect(issues.some((i) => i.includes('mock SMS is not allowed in production'))).toBe(true);
+  });
+
+  test('splits and trims CORS_ORIGINS', () => {
+    const config = loadConfig({ ...valid, CORS_ORIGINS: 'https://a.et, https://b.et' });
+    expect(config.corsOrigins).toEqual(['https://a.et', 'https://b.et']);
+  });
+});

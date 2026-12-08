@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { closeDb, createDb } from './db/client.js';
+import { MockSmsSender } from './lib/sms.js';
 
 function readConfig(): Config {
   try {
@@ -20,7 +21,11 @@ const SHUTDOWN_GRACE_MS = 10_000;
 async function main(): Promise<void> {
   const config = readConfig();
   const db = createDb(config.databaseUrl);
-  const app = await buildApp({ config, db });
+  // Only 'mock' exists until a real SMS provider is added (step 7); config refuses it in production.
+  const sms = new MockSmsSender((msg) => {
+    app.log.info(msg);
+  });
+  const app = await buildApp({ config, db, sms });
 
   let shuttingDown = false;
   const shutdown = (signal: NodeJS.Signals): void => {

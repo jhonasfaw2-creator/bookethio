@@ -16,11 +16,15 @@ import type { Db } from './db/client.js';
 import { registerErrorHandling } from './lib/error-handler.js';
 import { AppError } from './lib/errors.js';
 import { loggerOptions } from './lib/logger.js';
+import type { SmsSender } from './lib/sms.js';
 import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppDeps {
   config: Config;
   db: Db;
+  sms: SmsSender;
+  /** Current time. Injected so tests can move the clock. Default: real time. */
+  now?: () => Date;
   /** Requests per minute per IP. Default 100. Lowered in tests. */
   rateLimitMax?: number;
 }

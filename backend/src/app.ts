@@ -26,8 +26,10 @@ export interface AppDeps {
   sms: SmsSender;
   /** Current time. Injected so tests can move the clock. Default: real time. */
   now?: () => Date;
-  /** Requests per minute per IP. Default 100. Lowered in tests. */
+  /** Requests per minute per IP. Default 100. */
   rateLimitMax?: number;
+  /** OTP requests per minute per IP. Default 30. */
+  otpRateLimitMax?: number;
 }
 
 const ONE_MIB = 1_048_576;

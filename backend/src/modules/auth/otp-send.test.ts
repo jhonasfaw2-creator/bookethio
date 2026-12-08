@@ -79,3 +79,29 @@ describe('POST /auth/otp/send', () => {
     expect((await send(PHONE)).statusCode).toBe(200);
   });
 });
+
+describe('per-IP limit on OTP routes', () => {
+  test('the 31st OTP request from one IP within a minute is RATE_LIMITED', async () => {
+    const limited = await buildTestApp({ otpRateLimitMax: 30 });
+    try {
+      await limited.app.ready();
+      for (let i = 0; i < 30; i++) {
+        const res = await limited.app.inject({
+          method: 'POST',
+          url: '/auth/otp/verify',
+          payload: { phone: PHONE, code: '123456' },
+        });
+        expect(res.statusCode).not.toBe(429);
+      }
+      const res = await limited.app.inject({
+        method: 'POST',
+        url: '/auth/otp/verify',
+        payload: { phone: PHONE, code: '123456' },
+      });
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).toMatchObject({ code: 'RATE_LIMITED' });
+    } finally {
+      await limited.close();
+    }
+  });
+});

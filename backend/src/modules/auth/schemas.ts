@@ -9,3 +9,24 @@ export const otpSendResponse = z.object({
   expiresInSeconds: z.number().int(),
   resendInSeconds: z.number().int(),
 });
+
+export const otpVerifyBody = z.object({
+  phone,
+  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+});
+
+const apiUser = z.object({
+  id: z.string(),
+  phone: z.string(),
+  role: z.enum(['CUSTOMER', 'PROVIDER', 'ADMIN']),
+  name: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+  isNewUser: z.boolean(),
+});
+
+/** What AuthSession.fromApi in the app reads. */
+export const authResponse = z.object({
+  user: apiUser,
+  tokens: z.object({ accessToken: z.string(), refreshToken: z.string() }),
+});
+export type AuthResponse = z.infer<typeof authResponse>;

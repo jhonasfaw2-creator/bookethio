@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { sql } from 'drizzle-orm';
+import { getTableColumns, sql } from 'drizzle-orm';
 import { closeDb, createDb, type Db } from '../db/client.js';
 import { users, type User } from '../db/schema.js';
 import { badRequest } from '../lib/errors.js';
@@ -37,9 +37,10 @@ export async function createAdmin(
         updatedAt: new Date(),
       },
     })
-    .returning({ user: users, created: sql<boolean>`(xmax = 0)` });
+    .returning({ ...getTableColumns(users), created: sql<boolean>`(xmax = 0)` });
   if (!row) throw new Error('admin upsert failed');
-  return { user: row.user, created: row.created };
+  const { created, ...user } = row;
+  return { user, created };
 }
 
 // pnpm admin:create --phone 0911223344 --name "Your Name"

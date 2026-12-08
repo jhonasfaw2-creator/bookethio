@@ -15,6 +15,8 @@ The app hasn't been run yet (no Android SDK, no backend), so on-screen bugs are 
 The app calls 33 endpoints on port 3000: `/auth/*`, `/categories`, `/providers/*`, `/bookings`, `/me/*`, `/admin/*`.
 Errors look like `{ error, code, details }` (codes include `OTP_INVALID`, `OTP_EXPIRED`, `OTP_COOLDOWN`). Login token is sent as `Bearer`. OTP has a mock mode (`delivery: 'mock'`).
 
+> **Progress (2026-12-08):** backend foundation done. Tooling, CI, Docker, database and error format are in place; features are next. See the README for the overall percentage.
+
 ## 1. Lost in the format
 1. The backend server: 33 endpoints, OTP login, rules for bookings and time slots
 2. The database and all its data
@@ -69,7 +71,7 @@ Customer:
 7. Hosting: server online, domain, HTTPS, database backups
 8. Play Store setup: app name and icon, a real package name instead of `com.example.*`, signing key, privacy policy page
 9. Crash and error reporting
-10. Tests (app and backend)
+10. Tests (app and backend): backend test setup done (real PostgreSQL, coverage gate in CI); app tests still missing
 
 ## 6. UI/UX
 1. The calendar screen has its own hardcoded colors and a different style
@@ -84,7 +86,7 @@ Customer:
 1. Remove mock data and demo snackbars once the real versions exist
 2. Move to `material_ui` later
 3. One code style, `dart format`
-4. Git and a private GitHub repo from day one
+4. ~~Git and a private GitHub repo from day one~~ ✅ done, plus CI, CodeQL, Dependabot and commit hooks
 
 ## Plan (one step at a time, quality first)
 - **Step 0:** git and a private GitHub repo. Layout: `~/bookethio/app` and `~/bookethio/backend`. Waiting on: commit name and email (GitHub private email suggested), layout OK, `gh auth login`.

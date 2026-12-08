@@ -13,19 +13,20 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | `docs/ROADMAP.md` | Full list of known issues and missing features |
 | `docs/superpowers/specs/` | Approved designs |
 | `docs/superpowers/plans/` | Step-by-step build plans |
+| `docs/adr/` | Architecture decision records: why each big choice was made |
 
 ## Progress
 
-**Overall: 5% of the roadmap to launch**
+**Overall: 9% of the roadmap to launch**
 
 ```
-[█░░░░░░░░░░░░░░░░░░░]  5%
+[██░░░░░░░░░░░░░░░░░░]  9%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
-| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Design approved, build plan in progress |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Piece 1/5 (foundation) done · next: login |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
@@ -47,6 +48,17 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - The database guarantees no double bookings
   - Times in Addis Ababa time
   - New businesses listed right away
+- **2026-12-08: backend piece 1/5, foundation, done.** An empty but production-ready server:
+  - strict TypeScript, ESLint and Prettier
+  - commit checks for formatting, commit messages and leaked secrets
+  - settings checked at startup
+  - the app's exact error format, request IDs, and logs that hide tokens, codes and phone numbers
+  - PostgreSQL 18 with migrations, and health checks
+  - tests against a real database (23 tests, 96% line coverage)
+  - Docker
+  - GitHub checks on every pull request, CodeQL and Dependabot
+
+  See [backend/README.md](backend/README.md) to run it.
 
 ## What the app already has (screens built, needs the backend)
 

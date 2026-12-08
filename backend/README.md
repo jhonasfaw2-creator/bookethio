@@ -1,0 +1,77 @@
+# BookEthio backend
+
+The API server for the BookEthio app: TypeScript, Fastify, Zod, Drizzle and PostgreSQL. Design: [docs/superpowers/specs/2026-12-08-backend-design.md](../docs/superpowers/specs/2026-12-08-backend-design.md).
+
+## What you need
+
+- Node.js 26 (`.nvmrc`)
+- pnpm 12
+- Docker (for the database and the tests)
+
+## First run
+
+```bash
+cd backend
+cp .env.example .env                 # then set JWT_SECRET: openssl rand -hex 32
+docker compose up -d db              # PostgreSQL 18 on localhost:5432
+pnpm install
+pnpm db:migrate                      # apply database migrations
+pnpm dev                             # API on http://localhost:3000, reloads on save
+```
+
+Check it: `curl localhost:3000/health/ready` should print `{"status":"ok","db":"ok"}`.
+
+API docs (development only): http://localhost:3000/docs
+
+### Run everything in Docker instead
+
+```bash
+docker compose up -d --build         # database + API; migrations run on start
+docker compose logs -f api
+docker compose down                  # stop (data is kept in the pgdata volume)
+```
+
+## Run the app against this server
+
+Your phone and PC must be on the same Wi-Fi. Find your PC's address with `ip -4 addr`, then:
+
+```bash
+cd app
+flutter run --dart-define=API_URL=http://<your-PC-IP>:3000      # real phone
+flutter run --dart-define=API_URL=http://10.0.2.2:3000          # Android emulator
+```
+
+## Scripts
+
+| Command                             | What it does                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev`                          | Start with auto-reload                                                 |
+| `pnpm build` / `pnpm start`         | Compile to `dist/` / run the compiled server                           |
+| `pnpm test`                         | All tests (starts a real PostgreSQL in Docker)                         |
+| `pnpm test:coverage`                | Tests + coverage report in `coverage/` (CI fails below the thresholds) |
+| `pnpm lint` / `pnpm typecheck`      | ESLint (strict) / TypeScript                                           |
+| `pnpm format` / `pnpm format:check` | Prettier                                                               |
+| `pnpm db:generate`                  | Create a migration from changes to `src/db/schema.ts`                  |
+| `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                     |
+
+## How the code is organised
+
+```
+src/
+  app.ts            builds the Fastify app (shared by the server and tests)
+  server.ts         starts it, shuts down cleanly on Ctrl+C / SIGTERM
+  config.ts         every setting, checked at startup
+  db/               connection, tables (schema.ts), migrations runner
+  lib/              errors, error handler, logging
+  modules/<area>/   routes + rules + schemas for one area (auth, bookings, …)
+test/               shared test setup (real PostgreSQL via Testcontainers)
+drizzle/            migration files: committed, never edited after merge
+```
+
+## Rules every change follows
+
+- Every error the API returns is `{ error, code, details? }`. Throw `AppError` (or `badRequest`, `notFound`, `conflict`, …) from `src/lib/errors.ts`.
+- Responses must match exactly what the Flutter app parses (`app/lib/models`, `app/lib/services`).
+- Never log tokens, OTP codes or full phone numbers (`maskPhone` in `src/lib/logger.ts`).
+- Tests first. CI checks format, lint, types, tests with coverage, the build and the Docker image on every pull request.
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:` …); the hooks enforce it and scan for secrets.

@@ -64,6 +64,10 @@ jobs:
     name: secrets
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # gitleaks-action lists the pull request's commits to scan them.
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:

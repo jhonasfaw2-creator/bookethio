@@ -20,6 +20,7 @@ import type { SmsSender } from './lib/sms.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { providerMeRoutes } from './modules/providers/routes-me.js';
+import { providerPublicRoutes } from './modules/providers/routes-public.js';
 import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppDeps {
@@ -82,6 +83,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   authRoutes(app, deps);
   categoryRoutes(app, deps);
   providerMeRoutes(app, deps);
+  providerPublicRoutes(app, deps);
 
   return app;
 }

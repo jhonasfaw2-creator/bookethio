@@ -52,3 +52,42 @@ export const myServiceContract = z.object({
   isActive: z.boolean(),
 });
 export const myServicesContract = z.object({ services: z.array(myServiceContract) });
+
+/** `ServiceProviderModel.fromApi`: one provider in the public list. */
+export const providerListItemContract = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  isVerified: z.boolean(),
+  rating: z.number(),
+  reviewCount: z.number().int(),
+  location: z.string(),
+  startingPriceETB: z.number(),
+  categoryId: z.string(),
+  categoryName: z.string(),
+  openTime: z.number().int(),
+  closeTime: z.number().int(),
+  slug: z.string().min(1),
+});
+export const providerListContract = z.object({
+  providers: z.array(providerListItemContract),
+  total: z.number().int(),
+});
+
+/** `ServiceProviderModel.fromDetailApi` plus `ServiceModel.fromApi` (note `durationMinutes`). */
+export const providerDetailContract = providerListItemContract.extend({
+  description: z.string().nullable(),
+  phone: z.string().nullable(),
+  fullAddress: z.string().nullable(),
+  gallery: z.array(z.string()),
+  services: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      description: z.string().nullable(),
+      durationMinutes: z.number().int(),
+      priceETB: z.number(),
+    }),
+  ),
+});

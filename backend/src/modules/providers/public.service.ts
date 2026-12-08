@@ -1,0 +1,154 @@
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import type { AppDeps } from '../../app.js';
+import { businesses, categories, services, users, type Business } from '../../db/schema.js';
+import { notFound } from '../../lib/errors.js';
+import { santimToEtb } from '../../lib/money.js';
+import { isUuid } from '../../lib/uuid.js';
+import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './schemas.js';
+
+/** Search text is matched literally: `%`, `_` and `\` lose their LIKE meaning. */
+const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
+
+/**
+ * What customers can browse: new and verified businesses (§15) whose owner's account is active
+ * and that offer at least one bookable service.
+ */
+export class PublicProvidersService {
+  constructor(private readonly deps: AppDeps) {}
+
+  private priced() {
+    return this.deps.db
+      .select({
+        businessId: services.businessId,
+        minPrice: sql<number>`min(${services.priceSantim})::int`.as('min_price'),
+      })
+      .from(services)
+      .where(bookableService)
+      .groupBy(services.businessId)
+      .as('priced');
+  }
+
+  private visible(extra: (SQL | undefined)[] = []) {
+    return and(
+      inArray(businesses.status, ['PENDING', 'APPROVED']),
+      eq(users.isActive, true),
+      ...extra,
+    );
+  }
+
+  async list(query: ListProvidersQuery): Promise<{ providers: ProviderListItem[]; total: number }> {
+    const { db } = this.deps;
+    const priced = this.priced();
+    const filters: (SQL | undefined)[] = [];
+    if (query.category) filters.push(eq(businesses.categoryId, query.category));
+    if (query.location) filters.push(ilike(businesses.location, contains(query.location)));
+    if (query.q) {
+      const pattern = contains(query.q);
+      const serviceMatch = db
+        .select({ one: sql`1` })
+        .from(services)
+        .where(
+          and(
+            eq(services.businessId, businesses.id),
+            bookableService,
+            ilike(services.name, pattern),
+          ),
+        );
+      filters.push(sql`(${ilike(businesses.name, pattern)} or ${exists(serviceMatch)})`);
+    }
+    const where = this.visible(filters);
+
+    const order = {
+      recent: [sql`(${businesses.status} = 'APPROVED') desc`, desc(businesses.createdAt)],
+      rating: [
+        desc(businesses.ratingAvg),
+        desc(businesses.ratingCount),
+        desc(businesses.createdAt),
+      ],
+      price: [asc(priced.minPrice), desc(businesses.createdAt)],
+      popular: [desc(businesses.ratingCount), desc(businesses.createdAt)],
+    }[query.sort];
+
+    const base = () =>
+      db
+        .select({ business: businesses, categoryName: categories.name, minPrice: priced.minPrice })
+        .from(businesses)
+        .innerJoin(priced, eq(priced.businessId, businesses.id))
+        .innerJoin(users, eq(users.id, businesses.ownerId))
+        .innerJoin(categories, eq(categories.id, businesses.categoryId));
+
+    const [rows, counted] = await Promise.all([
+      base()
+        .where(where)
+        .orderBy(...order, asc(businesses.id))
+        .limit(query.limit)
+        .offset(query.offset),
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(businesses)
+        .innerJoin(priced, eq(priced.businessId, businesses.id))
+        .innerJoin(users, eq(users.id, businesses.ownerId))
+        .where(where),
+    ]);
+    return {
+      providers: rows.map((r) => toListItem(r.business, r.categoryName, r.minPrice)),
+      total: counted[0]?.total ?? 0,
+    };
+  }
+
+  async detail(id: string): Promise<ProviderDetail> {
+    if (!isUuid(id)) throw notFound('Provider not found');
+    const { db } = this.deps;
+    const priced = this.priced();
+    const [row] = await db
+      .select({ business: businesses, categoryName: categories.name, minPrice: priced.minPrice })
+      .from(businesses)
+      .innerJoin(priced, eq(priced.businessId, businesses.id))
+      .innerJoin(users, eq(users.id, businesses.ownerId))
+      .innerJoin(categories, eq(categories.id, businesses.categoryId))
+      .where(this.visible([eq(businesses.id, id)]));
+    if (!row) throw notFound('Provider not found');
+
+    const offered = await db
+      .select()
+      .from(services)
+      .where(and(eq(services.businessId, id), bookableService))
+      .orderBy(asc(services.priceSantim), asc(services.name));
+    const b = row.business;
+    return {
+      ...toListItem(b, row.categoryName, row.minPrice),
+      description: b.description,
+      phone: b.phone,
+      fullAddress: b.fullAddress,
+      gallery: b.gallery,
+      services: offered.map((s) => ({
+        id: s.id,
+        name: s.name,
+        description: s.description,
+        durationMinutes: s.durationMins,
+        priceETB: santimToEtb(s.priceSantim),
+      })),
+    };
+  }
+}
+
+function toListItem(b: Business, categoryName: string, minPriceSantim: number): ProviderListItem {
+  return {
+    id: b.id,
+    name: b.name,
+    logoUrl: b.logoUrl,
+    coverUrl: b.coverUrl,
+    isVerified: b.status === 'APPROVED',
+    rating: b.ratingAvg,
+    reviewCount: b.ratingCount,
+    location: b.location,
+    startingPriceETB: santimToEtb(minPriceSantim),
+    categoryId: b.categoryId,
+    categoryName,
+    openTime: b.openTime,
+    closeTime: b.closeTime,
+    slug: b.slug,
+  };
+}

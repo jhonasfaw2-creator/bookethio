@@ -195,3 +195,57 @@ export const availabilityResponse = z.object({
   daysOff: z.array(z.object({ date: z.string(), reason: z.string().nullable() })),
 });
 export type AvailabilityResponse = z.infer<typeof availabilityResponse>;
+
+// ── Public listing ───────────────────────────────────────────────────────────
+
+export const listProvidersQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.string().max(40).optional(),
+  location: z.string().trim().max(120).optional(),
+  sort: z.enum(['recent', 'rating', 'price', 'popular']).default('recent'),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type ListProvidersQuery = z.infer<typeof listProvidersQuery>;
+
+const providerListItem = z.object({
+  id: z.string(),
+  name: z.string(),
+  logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  isVerified: z.boolean(),
+  rating: z.number(),
+  reviewCount: z.number(),
+  location: z.string(),
+  startingPriceETB: z.number(),
+  categoryId: z.string(),
+  categoryName: z.string(),
+  openTime: z.number(),
+  closeTime: z.number(),
+  slug: z.string(),
+});
+export type ProviderListItem = z.infer<typeof providerListItem>;
+
+export const providerListResponse = z.object({
+  providers: z.array(providerListItem),
+  total: z.number(),
+});
+
+export const providerDetailResponse = providerListItem.extend({
+  description: z.string().nullable(),
+  phone: z.string().nullable(),
+  fullAddress: z.string().nullable(),
+  gallery: z.array(z.string()),
+  services: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      durationMinutes: z.number(),
+      priceETB: z.number(),
+    }),
+  ),
+});
+export type ProviderDetail = z.infer<typeof providerDetailResponse>;
+
+export const providerIdParams = z.object({ id: z.string() });

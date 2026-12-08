@@ -11,7 +11,15 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**'],
       exclude: ['src/server.ts', 'src/db/migrate.ts', 'src/**/*.test.ts'],
-      thresholds: { lines: 85, functions: 85, branches: 80, statements: 85 },
+      thresholds: {
+        lines: 85,
+        functions: 85,
+        branches: 80,
+        statements: 85,
+        // Login and security code is held to a higher bar (spec §11).
+        'src/modules/auth/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        'src/lib/auth/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+      },
     },
   },
 });

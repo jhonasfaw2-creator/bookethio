@@ -17,16 +17,16 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 9% of the roadmap to launch**
+**Overall: 15% of the roadmap to launch**
 
 ```
-[██░░░░░░░░░░░░░░░░░░]  9%
+[███░░░░░░░░░░░░░░░░░]  15%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
-| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Piece 1/5 (foundation) done · next: login |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–2/5 done (foundation, login) · next: categories & providers |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
@@ -59,6 +59,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - GitHub checks on every pull request, CodeQL and Dependabot
 
   See [backend/README.md](backend/README.md) to run it.
+- **2026-12-08: backend piece 2/5, login, done.** The app's whole sign-in flow works against the new server:
+  - phone + 6-digit code (5-minute life, 30-second resend, 5 per hour, 5 wrong guesses max)
+  - choose Customer or Provider, then profile; roles are decided by the server, and nobody can make themselves admin
+  - sessions that renew and detect stolen tokens; logout
+  - a login check that every later feature uses
+  - `pnpm admin:create` for the first admin
+  - 106 tests, with login code at 97% coverage
 
 ## What the app already has (screens built, needs the backend)
 

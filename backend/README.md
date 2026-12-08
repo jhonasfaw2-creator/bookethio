@@ -41,6 +41,46 @@ flutter run --dart-define=API_URL=http://<your-PC-IP>:3000      # real phone
 flutter run --dart-define=API_URL=http://10.0.2.2:3000          # Android emulator
 ```
 
+## Login (phone + OTP)
+
+The flow the app follows:
+
+1. `POST /auth/otp/send` `{ phone }` sends a 6-digit code, valid for 5 minutes. In development there's no SMS: the code is printed in the `pnpm dev` log as `[mock SMS] login code for +2519*****344: 123456`.
+2. `POST /auth/otp/verify` `{ phone, code }` returns `{ user, tokens }`. New users get `isNewUser: true`.
+3. `POST /auth/complete-profile` `{ phone, accountType, name, photoUrl? }`, with the token from step 2. The app calls this after **every** login, so the stored role wins:
+   - new users choose `CUSTOMER` or `PROVIDER`
+   - a customer may upgrade to provider
+   - providers and admins keep their role
+   - nobody can choose `ADMIN`
+4. `POST /auth/refresh` `{ refreshToken }` swaps the token for a new pair. Each refresh token works once; reusing one ends the whole session.
+5. `POST /auth/logout` `{ refreshToken }` returns 204.
+
+Limits:
+
+- one code per phone every 30 s, at most 5 per hour, at most 5 wrong guesses per code
+- 30 OTP requests per minute per IP (generous, because many users share carrier IPs)
+
+Error codes:
+
+| Code                                                            | Meaning                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------ |
+| `OTP_INVALID` / `OTP_EXPIRED` / `OTP_NONE` / `OTP_MAX_ATTEMPTS` | Wrong, old, missing or over-guessed code                     |
+| `OTP_COOLDOWN` / `OTP_RATE_LIMITED`                             | Asked too soon or too often; see `details.retryAfterSeconds` |
+| `UNAUTHORIZED` / `TOKEN_EXPIRED` / `TOKEN_REVOKED`              | Sign in again                                                |
+| `ACCOUNT_DISABLED` / `PROFILE_INCOMPLETE` / `FORBIDDEN`         | Not allowed                                                  |
+| `REFRESH_INVALID` / `REFRESH_EXPIRED` / `REFRESH_REUSED`        | The refresh token can't be used                              |
+
+Protect a route with `requireAuth(deps, { roles?, allowOnboarding? })` from `src/lib/auth/guard.ts`, and read the user with `authOf(request)`.
+
+### Create the first admin
+
+```bash
+pnpm admin:create --phone 0911223344 --name "Your Name"           # local (reads .env)
+docker compose exec api node dist/cli/create-admin.js --phone 0911223344 --name "Your Name"
+```
+
+Then sign in with that phone in the app.
+
 ## Scripts
 
 | Command                             | What it does                                                           |

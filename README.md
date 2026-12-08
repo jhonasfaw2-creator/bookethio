@@ -65,7 +65,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - sessions that renew and detect stolen tokens; logout
   - a login check that every later feature uses
   - `pnpm admin:create` for the first admin
-  - 107 tests, with login code at 97% coverage
+  - 108 tests, with login code at 97% coverage
 
 ## What the app already has (screens built, needs the backend)
 

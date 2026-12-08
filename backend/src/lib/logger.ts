@@ -16,7 +16,8 @@ export function loggerOptions(config: Config): LoggerOptions {
   return {
     level: config.logLevel,
     redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
-    ...(config.nodeEnv === 'development'
+    // Pretty logs only for a developer at a terminal; containers and CI get JSON.
+    ...(config.nodeEnv === 'development' && process.stdout.isTTY
       ? { transport: { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss' } } }
       : {}),
   };

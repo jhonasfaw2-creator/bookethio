@@ -3,8 +3,14 @@ import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+} from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { registerErrorHandling } from './lib/error-handler.js';
@@ -52,6 +58,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         retryAfterSeconds: Math.ceil(context.ttl / 1000),
       }),
   });
+
+  // API docs, generated from the route schemas. Never exposed in production.
+  if (config.nodeEnv !== 'production') {
+    await app.register(swagger, {
+      openapi: { info: { title: 'BookEthio API', version: '1.0.0' } },
+      transform: jsonSchemaTransform,
+    });
+    await app.register(swaggerUi, { routePrefix: '/docs', staticCSP: true });
+  }
 
   healthRoutes(app, deps.db);
 

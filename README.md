@@ -54,7 +54,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - settings checked at startup
   - the app's exact error format, request IDs, and logs that hide tokens, codes and phone numbers
   - PostgreSQL 18 with migrations, and health checks
-  - tests against a real database (23 tests, 96% line coverage)
+  - tests against a real database (30 tests, 96% line coverage)
   - Docker
   - GitHub checks on every pull request, CodeQL and Dependabot
 

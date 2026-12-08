@@ -12,7 +12,7 @@ The API server for the BookEthio app: TypeScript, Fastify, Zod, Drizzle and Post
 
 ```bash
 cd backend
-cp .env.example .env                 # then set JWT_SECRET: openssl rand -hex 32
+cp .env.example .env                 # then set JWT_SECRET (openssl rand -hex 32) and POSTGRES_PASSWORD
 docker compose up -d db              # PostgreSQL 18 on localhost:5432
 pnpm install
 pnpm db:migrate                      # apply database migrations

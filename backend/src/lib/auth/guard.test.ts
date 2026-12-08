@@ -11,11 +11,11 @@ let t: TestApp;
 beforeAll(async () => {
   t = await buildTestApp();
   const deps = { db: t.db, config: testConfig, now: t.clock.now };
-  t.app.get('/t/any', { preHandler: requireAuth(deps) }, (req) => ({ id: req.auth?.user.id }));
-  t.app.get('/t/admin', { preHandler: requireAuth(deps, { roles: ['ADMIN'] }) }, () => ({
+  t.app.get('/t/any', { onRequest: requireAuth(deps) }, (req) => ({ id: req.auth?.user.id }));
+  t.app.get('/t/admin', { onRequest: requireAuth(deps, { roles: ['ADMIN'] }) }, () => ({
     ok: true,
   }));
-  t.app.get('/t/onboarding', { preHandler: requireAuth(deps, { allowOnboarding: true }) }, () => ({
+  t.app.get('/t/onboarding', { onRequest: requireAuth(deps, { allowOnboarding: true }) }, () => ({
     ok: true,
   }));
   await t.app.ready();

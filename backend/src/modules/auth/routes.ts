@@ -49,7 +49,7 @@ export function authRoutes(app: FastifyInstance, deps: AppDeps): void {
   r.post(
     '/auth/complete-profile',
     {
-      preHandler: requireAuth(deps, { allowOnboarding: true }),
+      onRequest: requireAuth(deps, { allowOnboarding: true }),
       schema: { tags: ['auth'], body: completeProfileBody, response: { 200: authResponse } },
     },
     (request) => {

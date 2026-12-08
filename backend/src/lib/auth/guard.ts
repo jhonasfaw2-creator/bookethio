@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
+import type { FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import type { AppDeps } from '../../app.js';
 import { users, type Role, type User } from '../../db/schema.js';
 import { forbidden, unauthorized } from '../errors.js';
@@ -27,14 +27,15 @@ export interface RequireAuthOptions {
 type GuardDeps = Pick<AppDeps, 'db' | 'config' | 'now'>;
 
 /**
- * Protects a route. Every request re-reads the user, so disabling an account or bumping its
- * token version takes effect immediately, and roles always come from the database, never
- * from the token.
+ * Protects a route. Attach it as `onRequest`, so a caller without a valid token gets 401 before
+ * the body is parsed or validated. Every request re-reads the user, so disabling an account or
+ * bumping its token version takes effect immediately, and roles always come from the database,
+ * never from the token.
  */
 export function requireAuth(
   deps: GuardDeps,
   opts: RequireAuthOptions = {},
-): preHandlerAsyncHookHandler {
+): onRequestAsyncHookHandler {
   return async (request: FastifyRequest) => {
     const header = request.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7).trim() : '';

@@ -37,6 +37,12 @@ async function returningUser(role: Role) {
 }
 
 describe('POST /auth/complete-profile', () => {
+  test('without a token the answer is 401, before the body is even checked', async () => {
+    const res = await t.app.inject({ method: 'POST', url: '/auth/complete-profile', payload: {} });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
   test('a session that was ended cannot be revived through complete-profile', async () => {
     const session = await login(t, PHONE);
     await t.app.inject({

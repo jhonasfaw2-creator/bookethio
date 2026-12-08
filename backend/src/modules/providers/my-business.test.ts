@@ -130,6 +130,14 @@ describe('POST /providers/me', () => {
     expect(b.business.slug).toMatch(/^abebe-barber-[a-z0-9]{4}$/);
   });
 
+  test.each(['Privacy', 'Support', 'Admin', 'Terms', 'API'])(
+    'a business called "%s" never takes a link the website needs',
+    async (businessName) => {
+      const { business } = await createBusiness(t, { businessName });
+      expect(business.slug).toMatch(new RegExp(`^${businessName.toLowerCase()}-[a-z0-9]{4}$`));
+    },
+  );
+
   test('an Amharic name still gets a share link', async () => {
     const { business } = await createBusiness(t, { businessName: 'ቆንጆ ሳሎን' });
     expect(business.businessName).toBe('ቆንጆ ሳሎን');

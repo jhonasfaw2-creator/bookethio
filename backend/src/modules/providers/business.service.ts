@@ -14,7 +14,7 @@ import {
 import { isUniqueViolation } from '../../lib/db-errors.js';
 import { AppError, badRequest, conflict } from '../../lib/errors.js';
 import { etbToSantim } from '../../lib/money.js';
-import { slugify } from '../../lib/slug.js';
+import { RESERVED_SLUGS, slugify } from '../../lib/slug.js';
 import { requirePhone } from '../auth/service.js';
 import { findActiveCategory } from '../categories/service.js';
 import { dayOffRows, defaultWeek, workingHourRows } from './hours.service.js';
@@ -117,7 +117,7 @@ export class BusinessService {
       .select({ id: businesses.id })
       .from(businesses)
       .where(eq(businesses.slug, base));
-    let slug = taken ? `${base}-${randomSuffix()}` : base;
+    let slug = taken || RESERVED_SLUGS.has(base) ? `${base}-${randomSuffix()}` : base;
 
     for (let attempt = 1; ; attempt++) {
       try {

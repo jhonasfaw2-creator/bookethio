@@ -14,3 +14,31 @@ export function slugify(name: string): string {
     .replace(/-+$/, '');
   return slug || 'business';
 }
+
+/**
+ * Paths the website keeps for itself (store-required pages, the API, admin). A business whose
+ * name turns into one of these gets a suffix, so its permanent link can never collide.
+ */
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  'about',
+  'admin',
+  'api',
+  'app',
+  'book',
+  'business',
+  'categories',
+  'contact',
+  'delete-account',
+  'docs',
+  'download',
+  'help',
+  'health',
+  'login',
+  'privacy',
+  'privacy-policy',
+  'providers',
+  'signup',
+  'support',
+  'terms',
+  'www',
+]);

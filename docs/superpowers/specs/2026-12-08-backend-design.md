@@ -1,6 +1,6 @@
 # BookEthio backend: design
 
-Status: draft, waiting for approval
+Status: approved by the owner on 2026-12-08
 Date: 2026-12-08
 
 ## 1. Why we are building this
@@ -180,7 +180,7 @@ Each module splits **routes** (HTTP and validation only), **service** (business 
   - **Closed** if the business has no working hours that weekday, or the date is a day off: `isOpen: false`, `slots: []`.
   - Otherwise, candidate start times run every **30 minutes** from open time. A slot is valid only if the whole service fits before closing and doesn't overlap the break.
   - A slot is `available: false` if it's in the past or less than **60 minutes from now**, or if it overlaps an active booking (`PENDING`, `CONFIRMED` or `IN_PROGRESS`).
-- A business that is paused (`accepting_bookings = false`) shows every day as closed. Whether a business that isn't approved yet can be booked depends on the open question in §15.
+- A business that is paused (`accepting_bookings = false`) shows every day as closed. New businesses (`PENDING`) are shown and bookable right away; `SUSPENDED` and `REJECTED` businesses show as closed (see §15).
 
 ### 8.3 Booking lifecycle
 
@@ -285,8 +285,10 @@ Exact column types and index names, internal function names, log message wording
 6. One customer at a time per provider (no staff or capacity yet).
 7. A pull request per piece, merged once CI passes.
 
-## 15. Open question for the owner
-**Do new businesses appear to customers before an admin approves them?**
-- **(a) Only approved businesses are shown and bookable.** This builds the most trust, but a new provider waits for an admin before getting any customers.
-- **(b) Pending businesses are shown and bookable too,** with no "Verified" badge. Providers get customers faster, but anyone could list a fake business.
-- Suspended and rejected businesses are never shown, whichever option is chosen.
+## 15. Decision: new businesses appear right away
+Owner's decision (2026-12-08): **a new business is listed and bookable as soon as it's created**, with no admin approval and no paperwork. Many Ethiopian startups and small providers can't yet afford a trade license or tax registration, and the goal is to bring every provider online.
+
+- `PENDING` (new) and `APPROVED` businesses are listed and bookable. Only `APPROVED` ones get the "Verified" badge (`isVerified: true`).
+- `SUSPENDED` and `REJECTED` businesses are hidden from listings and can't be booked. That's the admin's tool against fake or abusive listings.
+- Verification stays optional. A trade license number or other proof can be added later to earn the badge, never to be allowed in.
+- In public listings, `recent` sorts approved businesses first among equals, so verified providers get a small boost without blocking new ones.

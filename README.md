@@ -114,6 +114,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 - **2026-12-08: first run on a real phone** (Samsung Galaxy S20, Android 13) against the new server, after reinstalling the Android build tools lost in the format:
   - login with phone + code ✅, choosing Provider ✅, onboarding and publishing a business ✅, the business showing to customers straight away ✅
   - the provider dashboard waits for piece 4: it also loads bookings and notifications, which don't exist yet
+
 ## What the app already has (screens built, needs the backend)
 
 - **Customer:** browse categories, search providers, provider profiles, book a time, my bookings (cancel or reschedule), notifications, English and Amharic

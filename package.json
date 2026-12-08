@@ -1,0 +1,22 @@
+{
+  "name": "bookethio",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "backend/**/*.{ts,js}": [
+      "pnpm --dir backend exec eslint --fix",
+      "pnpm --dir backend exec prettier --write"
+    ],
+    "backend/**/*.{json,md,yml,yaml}": "pnpm --dir backend exec prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0"
+  }
+}

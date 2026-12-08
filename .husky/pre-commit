@@ -1,0 +1,11 @@
+pnpm exec lint-staged
+
+# Block secrets before they reach git history.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  docker run --rm -v "$(pwd):/repo" -w /repo ghcr.io/gitleaks/gitleaks:latest \
+    git --staged --redact --no-banner /repo
+else
+  echo "gitleaks not installed: skipping local secret scan (CI still runs it)"
+fi

@@ -108,6 +108,21 @@ describe('POST /providers/me', () => {
     ).toHaveLength(6);
   });
 
+  test('a double-tapped Publish creates one business; the other tap gets BUSINESS_EXISTS', async () => {
+    const { token } = await provider();
+    const results = await Promise.all([create(token), create(token), create(token)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409, 409]);
+    expect(await t.db.select().from(businesses)).toHaveLength(1);
+  });
+
+  test('shops with the same name signing up at the same moment all get their own link', async () => {
+    const tokens = await Promise.all([1, 2, 3, 4].map(async () => (await provider()).token));
+    const results = await Promise.all(tokens.map((token) => create(token)));
+    expect(results.map((r) => r.statusCode)).toEqual([201, 201, 201, 201]);
+    const slugs = results.map((r) => myBusinessContract.parse(r.json()).slug);
+    expect(new Set(slugs).size).toBe(4);
+  });
+
   test('two businesses with the same name get different share links', async () => {
     const a = await createBusiness(t);
     const b = await createBusiness(t);

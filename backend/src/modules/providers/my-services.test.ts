@@ -96,6 +96,34 @@ describe('provider services', () => {
     ]);
   });
 
+  test('description and duration can be set, changed and cleared', async () => {
+    const { token } = await createBusiness(t, { services: [] });
+    const svc = myServiceContract.parse(
+      (
+        await add(token, {
+          name: 'Massage',
+          durationMins: 60,
+          priceETB: 500,
+          description: 'Relaxing',
+        })
+      ).json(),
+    );
+    expect(svc.description).toBe('Relaxing');
+    const changed = myServiceContract.parse(
+      (await edit(token, svc.id, { durationMins: 90, description: '' })).json(),
+    );
+    expect(changed).toMatchObject({
+      durationMins: 90,
+      description: null,
+      name: 'Massage',
+      priceETB: 500,
+    });
+    const empty = myServiceContract.parse(
+      (await add(token, { name: 'X', durationMins: 30, priceETB: 1, description: '' })).json(),
+    );
+    expect(empty.description).toBeNull();
+  });
+
   test('deleting hides the service but keeps the row for booking history', async () => {
     const { token } = await createBusiness(t);
     const [first] = await list(token);

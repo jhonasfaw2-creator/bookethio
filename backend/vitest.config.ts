@@ -19,6 +19,9 @@ export default defineConfig({
         // Login and security code is held to a higher bar (spec §11).
         'src/modules/auth/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
         'src/lib/auth/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        // So is everything customers and providers touch.
+        'src/modules/providers/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        'src/modules/categories/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
       },
     },
   },

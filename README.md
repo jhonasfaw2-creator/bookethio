@@ -19,16 +19,16 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 15% of the roadmap to launch**
+**Overall: 22% of the roadmap to launch**
 
 ```
-[███░░░░░░░░░░░░░░░░░]  15%
+[████░░░░░░░░░░░░░░░░]  22%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
-| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–2/5 done (foundation, login) · next: categories & providers |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–3/5 done (foundation, login, providers) · next: availability & bookings |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
@@ -101,6 +101,15 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - a login check that every later feature uses
   - `pnpm admin:create` for the first admin
   - 108 tests, with login code at 97% coverage
+- **2026-12-08: backend piece 3/5, categories and providers, done.**
+  - 8 categories with Amharic names
+  - provider onboarding in one step, live right away; a second onboarding is refused safely
+  - services with exact birr prices, weekly hours with a lunch break, days off
+  - customers search, filter by category and area, sort (newest, rating, price, popular) and open a provider's page
+  - suspended businesses and disabled accounts disappear from customer views
+  - every business gets a permanent share-link name for its future web page and QR code
+  - `pnpm db:seed-demo` adds 6 demo providers for testers and app reviewers
+  - 187 tests
 
 ## What the app already has (screens built, needs the backend)
 

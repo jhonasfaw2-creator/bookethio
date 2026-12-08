@@ -81,6 +81,35 @@ docker compose exec api node dist/cli/create-admin.js --phone 0911223344 --name 
 
 Then sign in with that phone in the app.
 
+## Categories and providers
+
+| Route                                                                                | Who      | What                                                                                                                                                        |
+| ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /categories`                                                                    | anyone   | Active categories with English and Amharic names                                                                                                            |
+| `GET /providers`                                                                     | anyone   | Search (`q`), filter (`category`, `location`), sort (`recent`, `rating`, `price`, `popular`), page (`limit` ≤ 50, `offset`). Returns `{ providers, total }` |
+| `GET /providers/:id`                                                                 | anyone   | A provider's page with its bookable services, cheapest first                                                                                                |
+| `POST /providers/me`                                                                 | provider | Onboarding: business, services and weekly hours in one go. Live right away                                                                                  |
+| `GET` / `PATCH /providers/me`                                                        | provider | Read or edit your business. The share-link `slug` never changes                                                                                             |
+| `GET` / `POST /providers/me/services`, `PATCH` / `DELETE /providers/me/services/:id` | provider | Your services. Prices in ETB, stored as santim. Delete keeps the row for booking history                                                                    |
+| `GET` / `PUT /providers/me/availability`                                             | provider | Weekly hours (`"HH:mm"`, optional break) and days off (`YYYY-MM-DD`). Saving replaces both                                                                  |
+
+Customers only see businesses that are new or verified, whose owner's account is active and that offer at least one bookable service. Suspended and rejected businesses are hidden.
+
+| Code                 | Status | When                                                                    |
+| -------------------- | ------ | ----------------------------------------------------------------------- |
+| `BUSINESS_NOT_FOUND` | 404    | A provider who hasn't finished onboarding calls a `/providers/me` route |
+| `BUSINESS_EXISTS`    | 409    | Onboarding runs a second time; the first business is left as it was     |
+| `NOT_FOUND`          | 404    | Unknown, hidden or malformed provider or service id                     |
+| `VALIDATION_ERROR`   | 400    | Bad input; `details` names each field, e.g. `workingHours.0.closeTime`  |
+
+### Demo providers
+
+Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and app reviewers see a full app. Safe to run twice; refuses to run in production.
+
+```bash
+pnpm db:seed-demo
+```
+
 ## Scripts
 
 | Command                             | What it does                                                           |
@@ -93,6 +122,7 @@ Then sign in with that phone in the app.
 | `pnpm format` / `pnpm format:check` | Prettier                                                               |
 | `pnpm db:generate`                  | Create a migration from changes to `src/db/schema.ts`                  |
 | `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                     |
+| `pnpm db:seed-demo`                 | Add the six demo providers (not in production)                         |
 
 ## How the code is organised
 

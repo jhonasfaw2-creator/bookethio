@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
-import { otpCodes, refreshTokens, users, type User } from '../../db/schema.js';
+import { otpCodes, refreshTokens, users, type Role, type User } from '../../db/schema.js';
 import {
   generateOtp,
   hashOtp,
@@ -12,7 +12,7 @@ import {
 import { signAccessToken, ttlToMs } from '../../lib/auth/jwt.js';
 import { AppError, badRequest, forbidden } from '../../lib/errors.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
-import type { AuthResponse } from './schemas.js';
+import type { AuthResponse, CompleteProfileBody } from './schemas.js';
 
 export const OTP_TTL_MS = 5 * 60_000;
 export const OTP_COOLDOWN_MS = 30_000;
@@ -149,10 +149,59 @@ export class AuthService {
     return this.issueSession(user);
   }
 
+  /**
+   * The app calls this after every login, for returning users too, so the stored role wins:
+   * a new user chooses Customer or Provider, a customer may upgrade to Provider, and everyone
+   * else keeps their role whatever they tapped. Nobody can choose Admin.
+   */
+  async completeProfile(
+    user: User,
+    sessionId: string,
+    body: CompleteProfileBody,
+  ): Promise<AuthResponse> {
+    if (requirePhone(body.phone) !== user.phone) {
+      throw forbidden('PHONE_MISMATCH', 'This phone number does not match your account.');
+    }
+    if (user.role === null && body.accountType === 'ADMIN') {
+      throw forbidden('ROLE_NOT_ALLOWED', 'That account type is not available.');
+    }
+    const role: Role =
+      user.role === null
+        ? body.accountType
+        : user.role === 'CUSTOMER' && body.accountType === 'PROVIDER'
+          ? 'PROVIDER'
+          : user.role;
+
+    const now = this.now();
+    const [updated] = await this.deps.db
+      .update(users)
+      .set({
+        role,
+        name: body.name,
+        ...(body.photoUrl !== undefined ? { photoUrl: body.photoUrl } : {}),
+        updatedAt: now,
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+    if (!updated) throw new Error('profile update failed');
+
+    // Replace the session the app is using; don't leave the old refresh token behind.
+    await this.revokeFamily(sessionId, now);
+    return this.issueSession(updated, { familyId: sessionId });
+  }
+
+  private async revokeFamily(familyId: string, now: Date): Promise<void> {
+    await this.deps.db
+      .update(refreshTokens)
+      .set({ revokedAt: now })
+      .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)));
+  }
+
   /** New access token + refresh token. Same family when rotating, new family on login. */
   async issueSession(user: User, opts: { familyId?: string } = {}): Promise<AuthResponse> {
     const { db, config } = this.deps;
     const now = this.now();
+    const familyId = opts.familyId ?? randomUUID();
     const accessToken = await signAccessToken(
       config.jwtSecret,
       config.accessTokenTtl,
@@ -161,6 +210,7 @@ export class AuthService {
         role: user.role,
         tokenVersion: user.tokenVersion,
         scope: user.role ? 'full' : 'onboarding',
+        sessionId: familyId,
       },
       now,
     );
@@ -168,7 +218,7 @@ export class AuthService {
     await db.insert(refreshTokens).values({
       userId: user.id,
       tokenHash: hashToken(refreshToken),
-      familyId: opts.familyId ?? randomUUID(),
+      familyId,
       expiresAt: new Date(now.getTime() + ttlToMs(config.refreshTokenTtl)),
       createdAt: now,
     });

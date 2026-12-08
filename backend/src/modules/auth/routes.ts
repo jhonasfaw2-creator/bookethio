@@ -1,7 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppDeps } from '../../app.js';
-import { authResponse, otpSendBody, otpSendResponse, otpVerifyBody } from './schemas.js';
+import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import {
+  authResponse,
+  completeProfileBody,
+  otpSendBody,
+  otpSendResponse,
+  otpVerifyBody,
+} from './schemas.js';
 import { AuthService, OTP_COOLDOWN_MS, OTP_TTL_MS } from './service.js';
 
 /**
@@ -36,5 +43,17 @@ export function authRoutes(app: FastifyInstance, deps: AppDeps): void {
       schema: { tags: ['auth'], body: otpVerifyBody, response: { 200: authResponse } },
     },
     (request) => auth.verifyOtp(request.body.phone, request.body.code),
+  );
+
+  r.post(
+    '/auth/complete-profile',
+    {
+      preHandler: requireAuth(deps, { allowOnboarding: true }),
+      schema: { tags: ['auth'], body: completeProfileBody, response: { 200: authResponse } },
+    },
+    (request) => {
+      const { user, sessionId } = authOf(request);
+      return auth.completeProfile(user, sessionId, request.body);
+    },
   );
 }

@@ -10,6 +10,8 @@ export interface AccessClaims {
   role: Role | null;
   tokenVersion: number;
   scope: TokenScope;
+  /** The login session (refresh-token family) this token belongs to. */
+  sessionId: string;
 }
 
 const ISSUER = 'bookethio';
@@ -33,7 +35,12 @@ export async function signAccessToken(
   now: Date,
 ): Promise<string> {
   const iat = Math.floor(now.getTime() / 1000);
-  return new SignJWT({ role: claims.role, tv: claims.tokenVersion, scope: claims.scope })
+  return new SignJWT({
+    role: claims.role,
+    tv: claims.tokenVersion,
+    scope: claims.scope,
+    sid: claims.sessionId,
+  })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(claims.userId)
     .setIssuer(ISSUER)
@@ -55,16 +62,17 @@ export async function verifyAccessToken(
       algorithms: ['HS256'],
       currentDate: now,
     });
-    const { sub, role, tv, scope } = payload;
+    const { sub, role, tv, scope, sid } = payload;
     if (
       typeof sub !== 'string' ||
       typeof tv !== 'number' ||
+      typeof sid !== 'string' ||
       (scope !== 'full' && scope !== 'onboarding') ||
       !(role === null || role === 'CUSTOMER' || role === 'PROVIDER' || role === 'ADMIN')
     ) {
       throw unauthorized();
     }
-    return { userId: sub, role, tokenVersion: tv, scope };
+    return { userId: sub, role, tokenVersion: tv, scope, sessionId: sid };
   } catch (err) {
     if (err instanceof errors.JWTExpired) {
       throw unauthorized('TOKEN_EXPIRED', 'Your session has expired. Please sign in again.');

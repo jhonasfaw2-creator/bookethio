@@ -47,6 +47,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandling(app);
+  app.decorateRequest('auth', null);
 
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);

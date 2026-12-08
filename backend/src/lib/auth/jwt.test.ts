@@ -8,6 +8,7 @@ const claims: AccessClaims = {
   role: 'CUSTOMER',
   tokenVersion: 2,
   scope: 'full',
+  sessionId: '0b5d7a52-2222-4b4b-8c8c-abcdefabcdef',
 };
 
 describe('access tokens', () => {

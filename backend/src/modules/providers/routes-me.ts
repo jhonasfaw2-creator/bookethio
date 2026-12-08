@@ -112,6 +112,8 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
       onRequest,
       schema: { tags, body: availabilityBody, response: { 200: availabilityResponse } },
     },
-    async (request) => hours.replace(await mine(request), request.body),
+    // Echoes text the provider typed (day-off reasons): always JSON, never HTML.
+    async (request, reply) =>
+      reply.type('application/json').send(await hours.replace(await mine(request), request.body)),
   );
 }

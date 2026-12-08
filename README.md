@@ -109,7 +109,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - suspended businesses and disabled accounts disappear from customer views
   - every business gets a permanent share-link name for its future web page and QR code
   - `pnpm db:seed-demo` adds 6 demo providers for testers and app reviewers
-  - 192 tests
+  - 194 tests
 
 ## What the app already has (screens built, needs the backend)
 

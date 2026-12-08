@@ -5,13 +5,14 @@ const MAX_LENGTH = 40;
  * Names with no Latin letters (e.g. Amharic) become "business"; callers add a suffix if taken.
  */
 export function slugify(name: string): string {
-  const slug = name
+  // Split on anything that isn't a Latin letter or digit; no backtracking patterns.
+  const words = name
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, MAX_LENGTH)
-    .replace(/-+$/, '');
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  let slug = words.join('-').slice(0, MAX_LENGTH);
+  if (slug.endsWith('-')) slug = slug.slice(0, -1);
   return slug || 'business';
 }
 

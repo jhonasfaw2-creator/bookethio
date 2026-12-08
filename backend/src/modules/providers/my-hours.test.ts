@@ -126,6 +126,16 @@ describe('provider hours and days off', () => {
     expect((await get(token)).workingHours).toHaveLength(6);
   });
 
+  test('text a provider types is only ever sent back as JSON, never as a web page', async () => {
+    const { token } = await createBusiness(t);
+    const reason = '<script>alert(1)</script>';
+    const res = await put(token, { workingHours: [], daysOff: [{ date: '2026-12-25', reason }] });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^application\/json/);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(availabilityContract.parse(res.json()).daysOff[0]?.reason).toBe(reason);
+  });
+
   test('a provider without a business is told to set one up', async () => {
     const owner = await createUser(t, { role: 'PROVIDER' });
     const token = await tokenFor(t, owner);

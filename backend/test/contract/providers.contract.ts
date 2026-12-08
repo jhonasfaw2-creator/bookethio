@@ -16,3 +16,28 @@ export const categoriesContract = z.object({
     }),
   ),
 });
+
+/** `ProviderBusinessModel.fromApi`: the provider's own business (`/providers/me`). */
+export const myBusinessContract = z.object({
+  id: z.string().min(1),
+  businessName: z.string().min(1),
+  categoryId: z.string().min(1),
+  categoryName: z.string(),
+  categoryNameAm: z.string(),
+  location: z.string(),
+  fullAddress: z.string().nullable(),
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
+  ratingAvg: z.number(),
+  ratingCount: z.number().int(),
+  openTime: z.number().int(),
+  closeTime: z.number().int(),
+  logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  gallery: z.array(z.string()),
+  acceptingBookings: z.boolean(),
+  instantBooking: z.boolean(),
+  phone: z.string().nullable(),
+  description: z.string().nullable(),
+  slug: z.string().min(1),
+});
+export type MyBusinessContract = z.infer<typeof myBusinessContract>;

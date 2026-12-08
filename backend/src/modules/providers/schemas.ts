@@ -1,0 +1,156 @@
+import { z } from 'zod';
+import { hhmmToMinutes } from '../../lib/clock-time.js';
+
+// ── Pieces ───────────────────────────────────────────────────────────────────
+
+const hhmm = z.string().refine((v) => hhmmToMinutes(v) !== null, 'Use HH:mm, e.g. 08:30');
+const mins = (v: string) => hhmmToMinutes(v) ?? 0;
+
+const isCalendarDate = (v: string) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+};
+
+const mediaUrl = z.string().max(500);
+const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
+
+/** One weekday's hours, as the app sends them; breaks are both-or-neither, inside opening hours. */
+export const workingHourInput = z
+  .object({
+    dayOfWeek: z.number().int().min(0).max(6),
+    openTime: hhmm,
+    closeTime: hhmm,
+    breakStart: hhmm.nullable().optional(),
+    breakEnd: hhmm.nullable().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (mins(d.openTime) >= mins(d.closeTime)) {
+      ctx.addIssue({ code: 'custom', path: ['closeTime'], message: 'Must be after opening time' });
+    }
+    const start = d.breakStart ?? null;
+    const end = d.breakEnd ?? null;
+    if ((start === null) !== (end === null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [start === null ? 'breakStart' : 'breakEnd'],
+        message: 'A break needs both a start and an end',
+      });
+    } else if (start !== null && end !== null) {
+      const ok =
+        mins(start) >= mins(d.openTime) &&
+        mins(start) < mins(end) &&
+        mins(end) <= mins(d.closeTime);
+      if (!ok) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['breakStart'],
+          message: 'The break must fit inside opening hours',
+        });
+      }
+    }
+  });
+export type WorkingHourInput = z.infer<typeof workingHourInput>;
+
+export const workingHoursInput = z
+  .array(workingHourInput)
+  .max(7)
+  .superRefine((days, ctx) => {
+    const seen = new Set<number>();
+    days.forEach((d, i) => {
+      if (seen.has(d.dayOfWeek)) {
+        ctx.addIssue({ code: 'custom', path: [i, 'dayOfWeek'], message: 'Each day only once' });
+      }
+      seen.add(d.dayOfWeek);
+    });
+  });
+
+export const dayOffInput = z.object({
+  date: z.string().refine(isCalendarDate, 'Use a real date as YYYY-MM-DD'),
+  reason: optionalText(100),
+});
+export type DayOffInput = z.infer<typeof dayOffInput>;
+
+export const serviceInput = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(80),
+  durationMins: z.number().int().min(5).max(480),
+  priceETB: z.number().min(0).max(1_000_000),
+  description: optionalText(500),
+  isActive: z.boolean().optional(),
+});
+export type ServiceInput = z.infer<typeof serviceInput>;
+
+// ── Business ─────────────────────────────────────────────────────────────────
+
+const businessFields = {
+  businessName: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
+  categoryId: z.string().min(1).max(40),
+  phone: z.string().trim().min(1, 'Phone number is required').max(32),
+  location: z.string().trim().min(2).max(120),
+  fullAddress: optionalText(200),
+  description: optionalText(1000),
+  logoUrl: mediaUrl.nullable().optional(),
+  coverUrl: mediaUrl.nullable().optional(),
+  gallery: z.array(mediaUrl).max(10).optional(),
+  openTime: z.number().int().min(0).max(23),
+  closeTime: z.number().int().min(1).max(24),
+};
+
+/** What the app's onboarding sends to `POST /providers/me`. */
+export const createBusinessBody = z
+  .object({
+    ...businessFields,
+    openTime: businessFields.openTime.default(8),
+    closeTime: businessFields.closeTime.default(20),
+    services: z.array(serviceInput).max(50).default([]),
+    workingHours: workingHoursInput.optional(),
+    daysOff: z.array(dayOffInput).max(366).default([]),
+  })
+  .superRefine((b, ctx) => {
+    if (b.openTime >= b.closeTime) {
+      ctx.addIssue({ code: 'custom', path: ['closeTime'], message: 'Must be after opening time' });
+    }
+  });
+export type CreateBusinessBody = z.infer<typeof createBusinessBody>;
+
+/** `PATCH /providers/me`: any subset. Opening and closing are checked against the stored values. */
+export const updateBusinessBody = z.object({
+  businessName: businessFields.businessName.optional(),
+  categoryId: businessFields.categoryId.optional(),
+  phone: businessFields.phone.optional(),
+  location: businessFields.location.optional(),
+  fullAddress: businessFields.fullAddress,
+  description: businessFields.description,
+  logoUrl: businessFields.logoUrl,
+  coverUrl: businessFields.coverUrl,
+  gallery: businessFields.gallery,
+  openTime: businessFields.openTime.optional(),
+  closeTime: businessFields.closeTime.optional(),
+  instantBooking: z.boolean().optional(),
+  acceptingBookings: z.boolean().optional(),
+});
+export type UpdateBusinessBody = z.infer<typeof updateBusinessBody>;
+
+/** What `ProviderBusinessModel.fromApi` in the app reads. */
+export const myBusinessResponse = z.object({
+  id: z.string(),
+  businessName: z.string(),
+  categoryId: z.string(),
+  categoryName: z.string(),
+  categoryNameAm: z.string(),
+  location: z.string(),
+  fullAddress: z.string().nullable(),
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
+  ratingAvg: z.number(),
+  ratingCount: z.number(),
+  openTime: z.number(),
+  closeTime: z.number(),
+  logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  gallery: z.array(z.string()),
+  acceptingBookings: z.boolean(),
+  instantBooking: z.boolean(),
+  phone: z.string().nullable(),
+  description: z.string().nullable(),
+  slug: z.string(),
+});
+export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;

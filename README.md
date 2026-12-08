@@ -1,9 +1,69 @@
 # BookEthio
 
-Booking app for Ethiopian service providers.
+A booking app for Ethiopian service businesses (barbers, salons, clinics, repair shops and more). Customers find a provider and book a time. Providers manage their services, hours and bookings. Admins look after the platform. Built with Flutter for iOS and Android.
 
-- `app/`: Flutter app (customer, provider and admin)
-- `backend/`: API server (to be rebuilt; see docs/ROADMAP.md)
-- `docs/ROADMAP.md`: status, known issues and plan
+Any business can join right away. No trade license or paperwork is needed to be listed; verification is an optional badge.
 
-The app was recovered on 2026-12-08 from a debug build after the original folder was lost.
+## Project layout
+
+| Folder | What's in it |
+|---|---|
+| `app/` | Flutter app: customer, provider and admin sides |
+| `backend/` | API server: TypeScript, Fastify, PostgreSQL (being rebuilt in step 1) |
+| `docs/ROADMAP.md` | Full list of known issues and missing features |
+| `docs/superpowers/specs/` | Approved designs |
+| `docs/superpowers/plans/` | Step-by-step build plans |
+
+## Progress
+
+**Overall: 5% of the roadmap to launch**
+
+```
+[█░░░░░░░░░░░░░░░░░░░]  5%
+```
+
+| # | Step | Weight | Status |
+|---|---|---|---|
+| 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Design approved, build plan in progress |
+| 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
+| 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
+| 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
+| 5 | Finish every "coming soon" button | 8% | ⏳ |
+| 6 | Amharic on every screen | 5% | ⏳ |
+| 7 | Payments (Telebirr, Chapa), real SMS, push notifications | 12% | ⏳ |
+| 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
+| 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
+
+Each step's weight is a rough share of the total work. A step only counts once it's finished and tested.
+
+## Done so far
+
+- **2026-12-08: app recovered.** The original folder was lost in a PC format. All 75 Dart source files were recovered from the debug build installed on a phone, comments included. `flutter analyze`: 0 errors.
+- **2026-12-08: backed up** to a private GitHub repo.
+- **2026-12-08: backend design approved** ([design doc](docs/superpowers/specs/2026-12-08-backend-design.md)). Key decisions:
+  - TypeScript + Fastify + Zod + Drizzle + PostgreSQL
+  - Phone + OTP login
+  - The database guarantees no double bookings
+  - Times in Addis Ababa time
+  - New businesses listed right away
+
+## What the app already has (screens built, needs the backend)
+
+- **Customer:** browse categories, search providers, provider profiles, book a time, my bookings (cancel or reschedule), notifications, English and Amharic
+- **Provider:** onboarding, business profile, services, weekly hours and days off, accept or decline bookings, instant booking
+- **Admin:** overview, reports, users, businesses, verification, categories, bookings
+
+## What's left
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list. Biggest items:
+- The backend (lost, being rebuilt)
+- Provider calendar on real data
+- Reviews
+- Photo uploads
+- Payments
+- Real SMS
+- Push notifications
+- Amharic on every screen
+- The UI/UX redesign
+- Store release

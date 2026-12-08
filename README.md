@@ -32,11 +32,44 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
 | 5 | Finish every "coming soon" button | 8% | ⏳ |
 | 6 | Amharic on every screen | 5% | ⏳ |
-| 7 | Payments (Telebirr, Chapa), real SMS, push notifications | 12% | ⏳ |
+| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | ⏳ |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
 | 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
 
 Each step's weight is a rough share of the total work. A step only counts once it's finished and tested.
+
+## Launch plan (decided 2026-12-08)
+
+**Deadline: submit to the App Store and Google Play by 2026-12-23** (15 days: 10 to build, 5 for UI/UX).
+
+| Dates | Work |
+|---|---|
+| Dec 9–12 | Backend pieces 3–5: categories & providers, availability & bookings (with booking-fee payment), admin |
+| Dec 13–15 | Connect the app to the backend, server online with HTTPS, end-to-end testing |
+| Dec 16–17 | Release prep: store listings, privacy policy, test builds on both stores |
+| Dec 18–22 | UI/UX redesign: logo, app icon, Amharic + English |
+| Dec 23 | Submit to Apple and Google |
+
+**How the app makes money**
+- The customer pays a small **booking fee in the app** to reserve a slot. The fee goes to the company.
+- The service itself is paid between customer and provider (cash, Telebirr, anything): not our business.
+- Payment goes through **Chapa** (covers Telebirr, CBE Birr, M-Pesa and cards). Only the company needs merchant verification. Providers need nothing and are listed right away.
+- Fee rules: refunded if the provider cancels; kept on a no-show. The fee can be set to 0 (free first booking, launch month) with a setting, no app update.
+- Fee amount: to be decided (around 10–20 birr). Provider subscriptions: maybe later.
+
+**Growth features for v1**
+- Each provider gets a share link and a QR code to post on Telegram, TikTok and their shop door
+- Promo switch: free first booking, or a free launch month
+- Referral codes: invite a friend, both get a free booking (moves to January if time is short)
+- Amharic + English
+
+**Market plan**
+- Start where competitors aren't: appointments (salons, barbers, spas, beauty, then more), one area of Addis first, providers signed up by hand before launch.
+- Launch into Genna (Jan 7) and Timket (Jan 19), the busiest weeks for beauty and salons.
+- TikTok, Telegram channels and small local influencers.
+- Later: cinemas and hotels, to become one app for everything people book in Ethiopia.
+
+**Still to decide:** the app's name (needed for the trade license), the booking-fee amount.
 
 ## Done so far
 
@@ -80,9 +113,10 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list. Biggest items:
 - Provider calendar on real data
 - Reviews
 - Photo uploads
-- Payments
+- Booking-fee payments (Chapa)
+- Share links, QR codes, promos and referrals
 - Real SMS
 - Push notifications
 - Amharic on every screen
-- The UI/UX redesign
+- The name, logo, app icon and UI/UX redesign
 - Store release

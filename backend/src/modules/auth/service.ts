@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
+import type { Db } from '../../db/client.js';
 import { otpCodes, refreshTokens, users, type Role, type User } from '../../db/schema.js';
 import {
   generateOtp,
@@ -10,7 +11,7 @@ import {
   otpMatches,
 } from '../../lib/auth/crypto.js';
 import { signAccessToken, ttlToMs } from '../../lib/auth/jwt.js';
-import { AppError, badRequest, forbidden } from '../../lib/errors.js';
+import { AppError, badRequest, forbidden, unauthorized } from '../../lib/errors.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import type { AuthResponse, CompleteProfileBody } from './schemas.js';
 
@@ -30,6 +31,9 @@ export function requirePhone(raw: string): string {
   }
   return phone;
 }
+
+/** The database, or a transaction on it. */
+type Executor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const otpError = (code: string, message: string) => new AppError(400, code, message);
 
@@ -186,22 +190,22 @@ export class AuthService {
     if (!updated) throw new Error('profile update failed');
 
     // Replace the session the app is using; don't leave the old refresh token behind.
-    await this.revokeFamily(sessionId, now);
+    await revokeFamily(this.deps.db, sessionId, now);
     return this.issueSession(updated, { familyId: sessionId });
-  }
-
-  private async revokeFamily(familyId: string, now: Date): Promise<void> {
-    await this.deps.db
-      .update(refreshTokens)
-      .set({ revokedAt: now })
-      .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)));
   }
 
   /** New access token + refresh token. Same family when rotating, new family on login. */
   async issueSession(user: User, opts: { familyId?: string } = {}): Promise<AuthResponse> {
-    const { db, config } = this.deps;
+    return (await this.createSession(this.deps.db, user, opts.familyId ?? randomUUID())).response;
+  }
+
+  private async createSession(
+    exec: Executor,
+    user: User,
+    familyId: string,
+  ): Promise<{ response: AuthResponse; tokenId: string }> {
+    const { config } = this.deps;
     const now = this.now();
-    const familyId = opts.familyId ?? randomUUID();
     const accessToken = await signAccessToken(
       config.jwtSecret,
       config.accessTokenTtl,
@@ -215,15 +219,82 @@ export class AuthService {
       now,
     );
     const refreshToken = newRefreshToken();
-    await db.insert(refreshTokens).values({
-      userId: user.id,
-      tokenHash: hashToken(refreshToken),
-      familyId,
-      expiresAt: new Date(now.getTime() + ttlToMs(config.refreshTokenTtl)),
-      createdAt: now,
-    });
-    return { user: toApiUser(user), tokens: { accessToken, refreshToken } };
+    const [row] = await exec
+      .insert(refreshTokens)
+      .values({
+        userId: user.id,
+        tokenHash: hashToken(refreshToken),
+        familyId,
+        expiresAt: new Date(now.getTime() + ttlToMs(config.refreshTokenTtl)),
+        createdAt: now,
+      })
+      .returning({ id: refreshTokens.id });
+    if (!row) throw new Error('session insert failed');
+    return {
+      response: { user: toApiUser(user), tokens: { accessToken, refreshToken } },
+      tokenId: row.id,
+    };
   }
+
+  /**
+   * Rotates a refresh token: each one works once. Presenting one that was already used means
+   * it was copied, so the whole session is revoked: the thief's copy and the real user's.
+   */
+  async refresh(refreshToken: string): Promise<AuthResponse> {
+    const now = this.now();
+    const outcome = await this.deps.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(refreshTokens)
+        .where(eq(refreshTokens.tokenHash, hashToken(refreshToken)))
+        .for('update');
+      if (!row) return { kind: 'invalid' } as const;
+      if (row.revokedAt) {
+        await revokeFamily(tx, row.familyId, now);
+        return { kind: 'reused' } as const;
+      }
+      if (row.expiresAt.getTime() <= now.getTime()) return { kind: 'expired' } as const;
+
+      const [user] = await tx.select().from(users).where(eq(users.id, row.userId));
+      if (!user?.isActive) return { kind: 'disabled' } as const;
+
+      const next = await this.createSession(tx, user, row.familyId);
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: now, replacedBy: next.tokenId })
+        .where(eq(refreshTokens.id, row.id));
+      return { kind: 'ok', response: next.response } as const;
+    });
+
+    switch (outcome.kind) {
+      case 'ok':
+        return outcome.response;
+      case 'reused':
+        throw unauthorized('REFRESH_REUSED', 'Please sign in again.');
+      case 'expired':
+        throw unauthorized('REFRESH_EXPIRED', 'Your session has expired. Please sign in again.');
+      case 'disabled':
+        throw forbidden('ACCOUNT_DISABLED', 'This account has been disabled.');
+      case 'invalid':
+        throw unauthorized('REFRESH_INVALID', 'Please sign in again.');
+    }
+  }
+
+  /** Ends the session the token belongs to. Says nothing about whether it existed. */
+  async logout(refreshToken: string): Promise<void> {
+    const [row] = await this.deps.db
+      .select({ familyId: refreshTokens.familyId })
+      .from(refreshTokens)
+      .where(eq(refreshTokens.tokenHash, hashToken(refreshToken)));
+    if (row) await revokeFamily(this.deps.db, row.familyId, this.now());
+  }
+}
+
+async function revokeFamily(exec: Executor, familyId: string, now: Date): Promise<void> {
+  await exec
+    .update(refreshTokens)
+    .set({ revokedAt: now })
+    .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)));
 }
 
 /**

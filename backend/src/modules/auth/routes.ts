@@ -8,6 +8,7 @@ import {
   otpSendBody,
   otpSendResponse,
   otpVerifyBody,
+  refreshTokenBody,
 } from './schemas.js';
 import { AuthService, OTP_COOLDOWN_MS, OTP_TTL_MS } from './service.js';
 
@@ -54,6 +55,21 @@ export function authRoutes(app: FastifyInstance, deps: AppDeps): void {
     (request) => {
       const { user, sessionId } = authOf(request);
       return auth.completeProfile(user, sessionId, request.body);
+    },
+  );
+
+  r.post(
+    '/auth/refresh',
+    { schema: { tags: ['auth'], body: refreshTokenBody, response: { 200: authResponse } } },
+    (request) => auth.refresh(request.body.refreshToken),
+  );
+
+  r.post(
+    '/auth/logout',
+    { schema: { tags: ['auth'], body: refreshTokenBody } },
+    async (request, reply) => {
+      await auth.logout(request.body.refreshToken);
+      return reply.status(204).send();
     },
   );
 }

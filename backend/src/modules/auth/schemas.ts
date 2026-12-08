@@ -43,3 +43,5 @@ export const completeProfileBody = z.object({
   photoUrl: z.string().max(500).nullable().optional(),
 });
 export type CompleteProfileBody = z.infer<typeof completeProfileBody>;
+
+export const refreshTokenBody = z.object({ refreshToken: z.string().min(1).max(200) });

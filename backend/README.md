@@ -33,11 +33,20 @@ docker compose down                  # stop (data is kept in the pgdata volume)
 
 ## Run the app against this server
 
-Your phone and PC must be on the same Wi-Fi. Find your PC's address with `ip -4 addr`, then:
+**Easiest: over the USB cable** (no Wi-Fi setup, no firewall change). Turn on USB debugging on the phone, plug it in, then:
 
 ```bash
+adb reverse tcp:3000 tcp:3000                                   # phone's localhost:3000 → this PC
 cd app
-flutter run --dart-define=API_URL=http://<your-PC-IP>:3000      # real phone
+flutter run --dart-define=API_URL=http://localhost:3000
+```
+
+Debug builds may use plain `http`; release builds are HTTPS-only. The login code is printed in the server's log (`[mock SMS] login code for …`).
+
+Other ways:
+
+```bash
+flutter run --dart-define=API_URL=http://<your-PC-IP>:3000      # same Wi-Fi; open port 3000 in the firewall
 flutter run --dart-define=API_URL=http://10.0.2.2:3000          # Android emulator
 ```
 

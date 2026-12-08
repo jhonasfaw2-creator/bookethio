@@ -18,6 +18,7 @@ import { AppError } from './lib/errors.js';
 import { loggerOptions } from './lib/logger.js';
 import type { SmsSender } from './lib/sms.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { categoryRoutes } from './modules/categories/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppDeps {
@@ -78,6 +79,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   healthRoutes(app, deps.db);
   authRoutes(app, deps);
+  categoryRoutes(app, deps);
 
   return app;
 }

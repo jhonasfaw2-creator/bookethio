@@ -47,6 +47,7 @@
     "fastify": "5.12.8",
     "fastify-type-provider-zod": "7.0.0",
     "jose": "6.3.0",
+    "marked": "^18.4.1",
     "pino": "10.4.0",
     "postgres": "4.2.0",
     "zod": "4.6.7"

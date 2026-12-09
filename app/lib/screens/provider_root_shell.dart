@@ -94,6 +94,13 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     } on ApiException catch (e) {
       debugPrint('❌ [_loadAll] ApiException: ${e.code} — ${e.message}');
       if (!mounted) return;
+      if (e.code == 'BUSINESS_NOT_FOUND') {
+        // Signed up as a provider but never created the business: finish it.
+        Navigator.of(context).pushReplacement(
+          AppPageRoute<void>(builder: (_) => const ProviderOnboardingScreen()),
+        );
+        return;
+      }
       setState(() {
         _error = e.message;
         _loading = false;

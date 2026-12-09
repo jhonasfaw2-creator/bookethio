@@ -7,6 +7,7 @@ import '../../models/auth_models.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_widgets.dart';
 import 'account_type_screen.dart';
+import '../session_home.dart';
 import '../../widgets/app_page_route.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -66,11 +67,20 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _verifying = false);
 
     if (result.success) {
-      Navigator.of(context).pushReplacement(
-        AppPageRoute<void>(
-          builder: (_) => AccountTypeScreen(phoneE164: widget.phoneE164),
-        ),
-      );
+      // Returning users go straight home; only new users set up an account.
+      final session = _auth.session;
+      if (session == null || session.isNewUser) {
+        Navigator.of(context).pushReplacement(
+          AppPageRoute<void>(
+            builder: (_) => AccountTypeScreen(phoneE164: widget.phoneE164),
+          ),
+        );
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          AppPageRoute<void>(builder: (_) => sessionHome(session)),
+          (Route<dynamic> route) => false,
+        );
+      }
     } else {
       setState(() {
         _errorKind = result.errorKind;

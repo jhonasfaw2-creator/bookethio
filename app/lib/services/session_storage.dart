@@ -19,6 +19,7 @@ class SessionStorage {
   static const _kRole      = 'auth.role';
   static const _kName      = 'auth.name';
   static const _kPhotoUrl  = 'auth.photo_url';
+  static const _kIsNew     = 'auth.is_new_user';
 
   SharedPreferences? _prefs;
 
@@ -47,6 +48,7 @@ class SessionStorage {
       accountType: AccountTypeX.fromApi(role),
       displayName: p.getString(_kName),
       photoPath: p.getString(_kPhotoUrl),
+      isNewUser: p.getBool(_kIsNew) ?? false,
       accessToken: access,
       refreshToken: refresh,
     );
@@ -59,6 +61,7 @@ class SessionStorage {
     await p.setString(_kUserId,  session.userId);
     await p.setString(_kPhone,   session.phoneNumber);
     await p.setString(_kRole,    session.accountType.apiValue);
+    await p.setBool(_kIsNew,     session.isNewUser);
     if (session.displayName != null) {
       await p.setString(_kName, session.displayName!);
     } else {
@@ -80,6 +83,7 @@ class SessionStorage {
     await p.remove(_kRole);
     await p.remove(_kName);
     await p.remove(_kPhotoUrl);
+    await p.remove(_kIsNew);
   }
 
   /// Exposed so the client can read the access token on cold boot.

@@ -64,6 +64,13 @@
       "when": 1796803953081,
       "tag": "0008_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796838887826,
+      "tag": "0009_reviews",
+      "breakpoints": true
     }
   ]
 }

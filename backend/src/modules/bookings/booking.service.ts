@@ -21,6 +21,7 @@ import { isUuid } from '../../lib/uuid.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { notify } from '../notifications/service.js';
+import { isReviewable, reviewsByBooking } from '../reviews/eligibility.js';
 import { findBookable, isBookableSlot } from './availability.service.js';
 import type { ChangeMyBookingBody, CreateBookingBody, CustomerBooking } from './schemas.js';
 
@@ -50,6 +51,8 @@ export function toCustomerBooking(
   b: Booking,
   business: Pick<Business, 'id' | 'name' | 'location'>,
   service: Pick<Service, 'id' | 'name'>,
+  now: Date,
+  review: { rating: number; comment: string | null } | null = null,
 ): CustomerBooking {
   return {
     id: b.id,
@@ -62,6 +65,8 @@ export function toCustomerBooking(
     service: { id: service.id, name: service.name, durationMinutes: b.durationMins },
     guestName: b.guestName,
     guestPhone: b.guestPhone,
+    canReview: isReviewable(b, review !== null, now),
+    review,
   };
 }
 
@@ -211,7 +216,7 @@ export class BookingService {
       },
       now,
     );
-    return toCustomerBooking(row, business, service);
+    return toCustomerBooking(row, business, service, now);
   }
 
   async listMine(customer: User): Promise<CustomerBooking[]> {
@@ -223,7 +228,11 @@ export class BookingService {
       .where(eq(bookings.customerId, customer.id))
       .orderBy(desc(bookings.startsAt), desc(bookings.createdAt))
       .limit(100);
-    return rows.map((r) => toCustomerBooking(r.booking, r.business, r.service));
+    const reviewed = await reviewsByBooking(this.deps.db, customer.id);
+    const now = this.now();
+    return rows.map((r) =>
+      toCustomerBooking(r.booking, r.business, r.service, now, reviewed.get(r.booking.id) ?? null),
+    );
   }
 
   /** Cancel or move one of the customer's own bookings (spec §8.3). */
@@ -288,7 +297,7 @@ export class BookingService {
           );
         }
         if (!updated) throw bookingNotFound();
-        return toCustomerBooking(updated, business, service);
+        return toCustomerBooking(updated, business, service, now);
       }),
     );
   }

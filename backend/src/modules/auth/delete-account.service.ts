@@ -9,6 +9,7 @@ import {
   notificationPrefs,
   notifications,
   refreshTokens,
+  reviews,
   services,
   users,
   type User,
@@ -16,6 +17,7 @@ import {
 import { formatAddisDateTime } from '../../lib/clock-time.js';
 import { forbidden } from '../../lib/errors.js';
 import { notify } from '../notifications/service.js';
+import { recomputeRating } from '../reviews/service.js';
 
 /**
  * Deletes a person's account (Apple App Review 5.1.1(v), Google Play account-deletion policy).
@@ -45,6 +47,15 @@ export async function deleteAccount(deps: AppDeps, user: User): Promise<void> {
 
     const [business] = await tx.select().from(businesses).where(eq(businesses.ownerId, user.id));
     if (business) await closeBusiness(tx, business.id, business.name, now);
+
+    // Reviews are the person's own words: they go too, and the ratings are corrected.
+    const reviewed = await tx
+      .delete(reviews)
+      .where(eq(reviews.customerId, user.id))
+      .returning({ businessId: reviews.businessId });
+    for (const businessId of new Set(reviewed.map((r) => r.businessId))) {
+      await recomputeRating(tx, businessId);
+    }
 
     await tx.delete(refreshTokens).where(eq(refreshTokens.userId, user.id));
     await tx.delete(notifications).where(eq(notifications.userId, user.id));

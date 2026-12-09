@@ -21,6 +21,7 @@ import { adminRoutes } from './modules/admin/routes.js';
 import { legalRoutes } from './modules/legal/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { customerBookingRoutes } from './modules/bookings/routes-customer.js';
+import { reviewRoutes } from './modules/reviews/routes.js';
 import { providerBookingRoutes } from './modules/bookings/routes-provider.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { providerMeRoutes } from './modules/providers/routes-me.js';
@@ -92,6 +93,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   providerPublicRoutes(app, deps);
   notificationRoutes(app, deps);
   customerBookingRoutes(app, deps);
+  reviewRoutes(app, deps);
   adminRoutes(app, deps);
   legalRoutes(app);
 

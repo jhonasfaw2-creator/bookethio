@@ -61,6 +61,9 @@ export const customerBookingResponse = z.object({
   service: z.object({ id: z.string(), name: z.string(), durationMinutes: z.number() }),
   guestName: z.string().nullable(),
   guestPhone: z.string().nullable(),
+  /** True for a completed visit from the last 30 days with no review yet. */
+  canReview: z.boolean(),
+  review: z.object({ rating: z.number(), comment: z.string().nullable() }).nullable(),
 });
 export type CustomerBooking = z.infer<typeof customerBookingResponse>;
 

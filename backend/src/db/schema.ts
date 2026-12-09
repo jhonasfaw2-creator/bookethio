@@ -304,6 +304,41 @@ export const notifications = pgTable(
 );
 export type Notification = typeof notifications.$inferSelect;
 
+// ── Reviews ──────────────────────────────────────────────────────────────────
+
+/**
+ * One review per completed booking, written by that booking's customer (Fresha's rule: only
+ * clients with a completed appointment can review). The business may reply once.
+ */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .unique()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    rating: smallint('rating').notNull(),
+    comment: text('comment'),
+    reply: text('reply'),
+    repliedAt: timestamp('replied_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('reviews_rating_range', sql`${t.rating} between 1 and 5`),
+    index('reviews_business_created_idx').on(t.businessId, t.createdAt.desc()),
+  ],
+);
+export type Review = typeof reviews.$inferSelect;
+
 export const notificationPrefs = pgTable('notification_prefs', {
   userId: uuid('user_id')
     .primaryKey()

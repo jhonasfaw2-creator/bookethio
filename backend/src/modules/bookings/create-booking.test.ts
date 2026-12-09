@@ -16,6 +16,7 @@ afterAll(async () => {
   await t.close();
 });
 beforeEach(async () => {
+  t.clock.reset();
   await resetDb(t.db);
 });
 

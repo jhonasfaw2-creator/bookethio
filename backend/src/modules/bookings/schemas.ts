@@ -65,3 +65,22 @@ export const customerBookingResponse = z.object({
 export type CustomerBooking = z.infer<typeof customerBookingResponse>;
 
 export const customerBookingsResponse = z.object({ bookings: z.array(customerBookingResponse) });
+
+export const bookingIdParams = z.object({ id: z.string() });
+
+/** Either cancel (`{ status: 'CANCELLED' }`) or move (`{ scheduledAt }`), never both. */
+export const changeMyBookingBody = z
+  .object({
+    status: z.literal('CANCELLED').optional(),
+    scheduledAt: z.iso.datetime({ offset: true }).optional(),
+  })
+  .superRefine((d, ctx) => {
+    if ((d.status === undefined) === (d.scheduledAt === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['status'],
+        message: 'Send either status CANCELLED or a new scheduledAt',
+      });
+    }
+  });
+export type ChangeMyBookingBody = z.infer<typeof changeMyBookingBody>;

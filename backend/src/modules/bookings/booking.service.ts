@@ -1,10 +1,12 @@
 import { randomInt } from 'node:crypto';
-import { and, count, eq, gt, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
 import {
   ACTIVE_STATUSES,
   bookings,
+  businesses,
+  services,
   type Booking,
   type BookingStatus,
   type Business,
@@ -13,12 +15,13 @@ import {
 } from '../../db/schema.js';
 import { formatAddisDateTime } from '../../lib/clock-time.js';
 import { isExclusionViolation, isUniqueViolation } from '../../lib/db-errors.js';
-import { conflict } from '../../lib/errors.js';
+import { AppError, conflict } from '../../lib/errors.js';
+import { isUuid } from '../../lib/uuid.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { notify } from '../notifications/service.js';
 import { findBookable, isBookableSlot } from './availability.service.js';
-import type { CreateBookingBody, CustomerBooking } from './schemas.js';
+import type { ChangeMyBookingBody, CreateBookingBody, CustomerBooking } from './schemas.js';
 
 /** Upcoming active bookings one customer may hold at one business, so nobody fills a day. */
 export const MAX_ACTIVE_PER_BUSINESS = 3;
@@ -70,6 +73,38 @@ const whoIsComing = (customer: User, guestName: string | null) =>
   guestName
     ? `${guestName} (booked by ${customer.name ?? 'a customer'})`
     : (customer.name ?? 'A customer');
+
+export const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+export const invalidTransition = () =>
+  conflict('INVALID_STATUS_TRANSITION', "This booking can't be changed that way any more.");
+
+/** Statuses a customer may still cancel or move, before the start time. */
+const CUSTOMER_CHANGEABLE: readonly BookingStatus[] = ['PENDING', 'CONFIRMED'];
+
+/** A booking with its business and service, the booking row locked for the transaction. */
+export async function lockBooking(
+  exec: Executor,
+  id: string,
+  owner: { customerId: string } | { businessOwnerId: string },
+) {
+  if (!isUuid(id)) throw bookingNotFound();
+  const [row] = await exec
+    .select({ booking: bookings, business: businesses, service: services })
+    .from(bookings)
+    .innerJoin(businesses, eq(businesses.id, bookings.businessId))
+    .innerJoin(services, eq(services.id, bookings.serviceId))
+    .where(
+      and(
+        eq(bookings.id, id),
+        'customerId' in owner
+          ? eq(bookings.customerId, owner.customerId)
+          : eq(businesses.ownerId, owner.businessOwnerId),
+      ),
+    )
+    .for('update', { of: bookings });
+  if (!row) throw bookingNotFound();
+  return row;
+}
 
 /** Turns the database's no-overlap refusal into the error the app shows. */
 export async function mapSlotTaken<T>(work: () => Promise<T>): Promise<T> {
@@ -149,6 +184,85 @@ export class BookingService {
           now,
         );
         return toCustomerBooking(row, business, service);
+      }),
+    );
+  }
+
+  async listMine(customer: User): Promise<CustomerBooking[]> {
+    const rows = await this.deps.db
+      .select({ booking: bookings, business: businesses, service: services })
+      .from(bookings)
+      .innerJoin(businesses, eq(businesses.id, bookings.businessId))
+      .innerJoin(services, eq(services.id, bookings.serviceId))
+      .where(eq(bookings.customerId, customer.id))
+      .orderBy(desc(bookings.startsAt), desc(bookings.createdAt))
+      .limit(100);
+    return rows.map((r) => toCustomerBooking(r.booking, r.business, r.service));
+  }
+
+  /** Cancel or move one of the customer's own bookings (spec §8.3). */
+  async changeMine(
+    customer: User,
+    id: string,
+    body: ChangeMyBookingBody,
+  ): Promise<CustomerBooking> {
+    const now = this.now();
+    return mapSlotTaken(() =>
+      this.deps.db.transaction(async (tx) => {
+        const { booking, business, service } = await lockBooking(tx, id, {
+          customerId: customer.id,
+        });
+        if (!CUSTOMER_CHANGEABLE.includes(booking.status) || booking.startsAt <= now) {
+          throw invalidTransition();
+        }
+
+        let updated: Booking | undefined;
+        if (body.scheduledAt === undefined) {
+          [updated] = await tx
+            .update(bookings)
+            .set({ status: 'CANCELLED', cancelledBy: 'CUSTOMER', updatedAt: now })
+            .where(eq(bookings.id, booking.id))
+            .returning();
+          await notify(
+            tx,
+            {
+              userId: business.ownerId,
+              type: 'BOOKING_CANCELLED',
+              title: 'Booking cancelled',
+              body: `${whoIsComing(customer, booking.guestName)} cancelled ${service.name} on ${formatAddisDateTime(booking.startsAt)}.`,
+              bookingId: booking.id,
+            },
+            now,
+          );
+        } else {
+          const startsAt = new Date(body.scheduledAt);
+          if (!(await isBookableSlot(tx, business, booking.durationMins, startsAt, now))) {
+            throw slotUnavailable();
+          }
+          [updated] = await tx
+            .update(bookings)
+            .set({
+              startsAt,
+              endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
+              status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
+              updatedAt: now,
+            })
+            .where(eq(bookings.id, booking.id))
+            .returning();
+          await notify(
+            tx,
+            {
+              userId: business.ownerId,
+              type: 'BOOKING_RESCHEDULED',
+              title: 'Booking moved',
+              body: `${whoIsComing(customer, booking.guestName)} moved ${service.name} from ${formatAddisDateTime(booking.startsAt)} to ${formatAddisDateTime(startsAt)}.`,
+              bookingId: booking.id,
+            },
+            now,
+          );
+        }
+        if (!updated) throw bookingNotFound();
+        return toCustomerBooking(updated, business, service);
       }),
     );
   }

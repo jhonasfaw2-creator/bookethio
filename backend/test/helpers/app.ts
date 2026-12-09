@@ -10,6 +10,8 @@ export { testConfig };
 export interface TestClock {
   now: () => Date;
   advance: (ms: number) => void;
+  /** Back to the start time. Call in beforeEach when a test moves the clock. */
+  reset: () => void;
 }
 
 export const TEST_START = new Date('2026-12-08T09:00:00Z');
@@ -20,6 +22,9 @@ export function createTestClock(start: Date = TEST_START): TestClock {
     now: () => new Date(current),
     advance: (ms) => {
       current += ms;
+    },
+    reset: () => {
+      current = start.getTime();
     },
   };
 }

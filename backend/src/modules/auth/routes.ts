@@ -10,6 +10,7 @@ import {
   otpVerifyBody,
   refreshTokenBody,
 } from './schemas.js';
+import { deleteAccount } from './delete-account.service.js';
 import { AuthService, OTP_COOLDOWN_MS, OTP_TTL_MS } from './service.js';
 
 /**
@@ -62,6 +63,18 @@ export function authRoutes(app: FastifyInstance, deps: AppDeps): void {
     '/auth/refresh',
     { schema: { tags: ['auth'], body: refreshTokenBody, response: { 200: authResponse } } },
     (request) => auth.refresh(request.body.refreshToken),
+  );
+
+  r.delete(
+    '/auth/account',
+    {
+      onRequest: requireAuth(deps, { allowOnboarding: true }),
+      schema: { tags: ['auth'] },
+    },
+    async (request, reply) => {
+      await deleteAccount(deps, authOf(request).user);
+      return reply.status(204).send();
+    },
   );
 
   r.post(

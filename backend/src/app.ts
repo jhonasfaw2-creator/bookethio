@@ -17,6 +17,7 @@ import { registerErrorHandling } from './lib/error-handler.js';
 import { AppError } from './lib/errors.js';
 import { loggerOptions } from './lib/logger.js';
 import type { SmsSender } from './lib/sms.js';
+import { adminRoutes } from './modules/admin/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { customerBookingRoutes } from './modules/bookings/routes-customer.js';
 import { providerBookingRoutes } from './modules/bookings/routes-provider.js';
@@ -90,6 +91,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   providerPublicRoutes(app, deps);
   notificationRoutes(app, deps);
   customerBookingRoutes(app, deps);
+  adminRoutes(app, deps);
 
   return app;
 }

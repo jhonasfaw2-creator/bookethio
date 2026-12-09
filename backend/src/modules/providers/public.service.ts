@@ -4,11 +4,9 @@ import type { Executor } from '../../db/client.js';
 import { businesses, categories, services, users, type Business } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
 import { santimToEtb } from '../../lib/money.js';
+import { containsPattern as contains } from '../../lib/like.js';
 import { isUuid } from '../../lib/uuid.js';
 import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './schemas.js';
-
-/** Search text is matched literally: `%`, `_` and `\` lose their LIKE meaning. */
-const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
 

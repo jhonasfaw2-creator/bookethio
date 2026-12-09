@@ -131,3 +131,42 @@ export const adminCategoryResponse = z.object({
 });
 export type AdminCategoryResponse = z.infer<typeof adminCategoryResponse>;
 export const adminCategoriesResponse = z.object({ categories: z.array(adminCategoryResponse) });
+
+// ── Overview and reports ──
+export const adminStatsResponse = z.object({
+  totalUsers: z.number(),
+  activeBusinesses: z.number(),
+  totalBookings: z.number(),
+  pendingVerifications: z.number(),
+  totalRevenueETB: z.number(),
+  newUsersThisWeek: z.number(),
+  newBusinessesThisWeek: z.number(),
+});
+export type AdminStats = z.infer<typeof adminStatsResponse>;
+
+const activityItem = z.object({
+  id: z.string(),
+  adminName: z.string(),
+  action: z.string(),
+  entityType: z.string(),
+  entityId: z.string(),
+  createdAt: z.string(),
+});
+
+export const adminOverviewResponse = z.object({
+  stats: adminStatsResponse,
+  recentBookings: z.array(adminBookingResponse),
+  pendingBusinesses: z.array(adminBusinessResponse),
+  recentActivity: z.array(activityItem),
+});
+
+export const adminReportsResponse = z.object({
+  stats: adminStatsResponse,
+  bookingStatuses: z.object({
+    pending: z.number(),
+    confirmed: z.number(),
+    completed: z.number(),
+    cancelled: z.number(),
+  }),
+  recentActivity: z.array(activityItem),
+});

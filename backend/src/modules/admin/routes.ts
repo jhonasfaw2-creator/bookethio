@@ -5,7 +5,10 @@ import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { AdminBookingsService } from './bookings.service.js';
 import { AdminBusinessesService } from './businesses.service.js';
 import { AdminCategoriesService } from './categories.service.js';
+import { AdminOverviewService } from './overview.service.js';
 import {
+  adminOverviewResponse,
+  adminReportsResponse,
   adminCategoriesResponse,
   adminCategoryResponse,
   createCategoryBody,
@@ -36,6 +39,7 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
   const businessesSvc = new AdminBusinessesService(deps);
   const bookingsSvc = new AdminBookingsService(deps);
   const categoriesSvc = new AdminCategoriesService(deps);
+  const overviewSvc = new AdminOverviewService(deps);
 
   r.get(
     '/admin/users',
@@ -118,5 +122,17 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
       },
     },
     (request) => categoriesSvc.update(authOf(request).user, request.params.id, request.body),
+  );
+
+  r.get(
+    '/admin/overview',
+    { onRequest, schema: { tags, response: { 200: adminOverviewResponse } } },
+    () => overviewSvc.overview(),
+  );
+
+  r.get(
+    '/admin/reports',
+    { onRequest, schema: { tags, response: { 200: adminReportsResponse } } },
+    () => overviewSvc.reports(),
   );
 }

@@ -22,10 +22,11 @@ import type { AdminBusinessResponse, BusinessesQuery } from './schemas.js';
 const hhmmOrNull = (m: number | null) => (m === null ? null : minutesToHhmm(m));
 
 /** Loads businesses with everything the admin screen shows, in four queries for the whole page. */
-async function loadBusinesses(
+export async function loadBusinesses(
   exec: Executor,
   where: SQL | undefined,
   page: { limit: number; offset: number },
+  order: 'newest' | 'oldest' = 'newest',
 ): Promise<AdminBusinessResponse[]> {
   const rows = await exec
     .select({ business: businesses, categoryName: categories.name, owner: users })
@@ -33,7 +34,11 @@ async function loadBusinesses(
     .innerJoin(categories, eq(categories.id, businesses.categoryId))
     .innerJoin(users, eq(users.id, businesses.ownerId))
     .where(where)
-    .orderBy(desc(businesses.createdAt), desc(businesses.id))
+    .orderBy(
+      ...(order === 'newest'
+        ? [desc(businesses.createdAt), desc(businesses.id)]
+        : [asc(businesses.createdAt), asc(businesses.id)]),
+    )
     .limit(page.limit)
     .offset(page.offset);
   const ids = rows.map((r) => r.business.id);

@@ -91,3 +91,34 @@ export const adminCategoryContract = z.object({
   isActive: z.boolean(),
 });
 export const adminCategoriesContract = z.object({ categories: z.array(adminCategoryContract) });
+
+/** `AdminApi._stats`. */
+export const adminStatsContract = z.object({
+  totalUsers: z.number().int(),
+  activeBusinesses: z.number().int(),
+  totalBookings: z.number().int(),
+  pendingVerifications: z.number().int(),
+  totalRevenueETB: z.number(),
+  newUsersThisWeek: z.number().int(),
+  newBusinessesThisWeek: z.number().int(),
+});
+
+/** `AdminApi.overview`. */
+export const adminOverviewContract = z.object({
+  stats: adminStatsContract,
+  recentBookings: z.array(adminBookingContract),
+  pendingBusinesses: z.array(adminBusinessContract),
+  recentActivity: z.array(activityContract),
+});
+
+/** `AdminReportsScreen`: stats, `bookingStatuses` and `recentActivity`. */
+export const adminReportsContract = z.object({
+  stats: adminStatsContract,
+  bookingStatuses: z.object({
+    pending: z.number().int(),
+    confirmed: z.number().int(),
+    completed: z.number().int(),
+    cancelled: z.number().int(),
+  }),
+  recentActivity: z.array(activityContract),
+});

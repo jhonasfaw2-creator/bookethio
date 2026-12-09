@@ -29,6 +29,19 @@ export async function findVisibleBusiness(db: Executor, id: string): Promise<Bus
  * What customers can browse: new and verified businesses (§15) whose owner's account is active
  * and that offer at least one bookable service.
  */
+/** How many "average" reviews every business starts with in the rating sort. */
+export const RATING_PRIOR_REVIEWS = 5;
+
+/**
+ * A business's rating pulled toward the average of all reviews, strongly when it has few reviews
+ * and barely when it has many (Bayesian average; Evan Miller, Algolia). One 5-star review no
+ * longer outranks two hundred at 4.8.
+ */
+function bayesianRating(): SQL {
+  const mean = sql`(select coalesce(sum(b2.rating_avg * b2.rating_count) / nullif(sum(b2.rating_count), 0), 0) from businesses b2)`;
+  return sql`((${RATING_PRIOR_REVIEWS} * ${mean} + ${businesses.ratingAvg} * ${businesses.ratingCount}) / (${RATING_PRIOR_REVIEWS} + ${businesses.ratingCount}))`;
+}
+
 export class PublicProvidersService {
   constructor(private readonly deps: AppDeps) {}
 
@@ -73,7 +86,8 @@ export class PublicProvidersService {
     const order = {
       recent: [sql`(${businesses.status} = 'APPROVED') desc`, desc(businesses.createdAt)],
       rating: [
-        desc(businesses.ratingAvg),
+        sql`(${businesses.ratingCount} > 0) desc`,
+        desc(bayesianRating()),
         desc(businesses.ratingCount),
         desc(businesses.createdAt),
       ],

@@ -127,6 +127,21 @@ describe('GET /providers', () => {
     expect((await names('?sort=popular')).slice(0, 2)).toEqual(['Abebe Barber', 'Bole Fitness']);
   });
 
+  test('rating sort trusts many reviews over one: 200 at 4.8 beats 1 at 5.0', async () => {
+    const [abebe, selam, kebede] = await seedFive();
+    if (!abebe || !selam || !kebede) throw new Error('seed failed');
+    const rate = (id: string, ratingAvg: number, ratingCount: number) =>
+      t.db.update(businesses).set({ ratingAvg, ratingCount }).where(eq(businesses.id, id));
+    await rate(abebe.business.id, 5, 1);
+    await rate(selam.business.id, 4.8, 200);
+    await rate(kebede.business.id, 3.9, 12);
+
+    const ranked = await names('?sort=rating');
+    expect(ranked.slice(0, 3)).toEqual(['Selam Beauty', 'Abebe Barber', 'Kebede Cuts']);
+    // Businesses without reviews come after every reviewed one.
+    expect(ranked.slice(3).sort()).toEqual(['Bole Fitness', "O'Neil Garage"]);
+  });
+
   test.each(['?limit=51', '?limit=0', '?offset=-1', '?sort=nope'])('%s is a 400', async (q) => {
     const res = await t.app.inject({ method: 'GET', url: `/providers${q}` });
     expect(res.statusCode).toBe(400);

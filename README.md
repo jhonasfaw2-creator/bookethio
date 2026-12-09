@@ -20,10 +20,10 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 54% of the roadmap to launch**
+**Overall: 61% of the roadmap to launch**
 
 ```
-[███████████░░░░░░░░░]  54%
+[████████████░░░░░░░░]  61%
 ```
 
 | # | Step | Weight | Status |
@@ -32,7 +32,7 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | ✅ All 5 pieces done · full phone run comes with app wiring |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | 🟡 Login expiry and phones done · HTTPS comes with hosting |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ✅ Calendar tab shows real bookings; hours, breaks and days off are real |
-| 4 | Reviews, edit profile, photo uploads | 8% | 🟡 Edit name done · reviews and photos next |
+| 4 | Reviews, edit profile, photo uploads | 8% | ✅ Reviews with replies, profile photo, business cover and gallery |
 | 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
 | 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | ⏳ |
@@ -44,6 +44,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
 ## Launch plan (decided 2026-12-08)
 
 **Deadline: submit to the App Store and Google Play by 2026-12-23** (15 days: 10 to build, 5 for UI/UX).
+
+**Order of the remaining work (agreed 2026-12-09):**
+1. Finish every feature: payments (Chapa), share links and QR codes, promos, Amharic, push notifications.
+2. Real SMS.
+3. Hosting.
+4. **UI/UX from scratch**: not a restyle. New spacing, type, fonts, colours and layouts, designed around how people decide and build habits. The name and icon are chosen in this step.
+5. iOS build and store submission on a rented or borrowed Mac.
 
 | Dates | Work |
 |---|---|
@@ -154,6 +161,12 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - A customer can list a business with the same account, and a provider can switch to booking, as on Airbnb.
   - "Log out" really signs out; providers got a "Sign out" button.
 
+- **2026-12-09: reviews and photos.**
+  - **Reviews:** customers rate a completed visit (stars and an optional comment) within 30 days, one per booking, as Fresha does. Business pages show real reviews. Businesses reply once, in public. Ratings update in the same transaction (decision 14).
+  - **Photos:** profile photo, business cover and a gallery of up to 8. The server re-encodes every photo, so fake files are refused and the GPS position and phone details are removed. Photos are shrunk for mobile data (decision 15).
+  - **Security fix:** photos can only be set through the upload routes. Before, someone could claim another person's photo and get it deleted.
+  - The business sign-up's fake "upload logo/cover" tiles are now a real cover photo.
+  - Backend: 342 tests. App: 82 tests.
 - **2026-12-09: full check and account deletion.** Every screen was checked for demo text, made-up data and errors. Fixed:
   - **Delete account**, which Apple and Google Play require: on the You tab and the Business tab, with a web page at `/legal/delete-account` for the Play Console. It erases the person, ends every session and cancels upcoming bookings (decision 13).
   - The business **Calendar tab** showed invented appointments. It now shows the real bookings for each day.
@@ -194,8 +207,6 @@ Each step's weight is a rough share of the total work. A step only counts once i
 ## What's left
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list. Biggest items:
-- Reviews
-- Photo uploads
 - Booking-fee payments (Chapa)
 - Share links, QR codes, promos and referrals
 - Real SMS

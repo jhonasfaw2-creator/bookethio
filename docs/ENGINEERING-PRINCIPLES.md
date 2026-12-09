@@ -177,6 +177,32 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - The app asks people to type DELETE before it deletes, the same check GitHub uses before deleting a repository.
   - `/legal/delete-account` is the web page for the Play Console.
 
+### 14. Reviews: only real customers, after a real visit ✅
+- **The rule:** only the customer of a completed booking can review it, once, within 30 days. The business can reply once, in public. Businesses can't choose who gets asked.
+- **Sources:**
+  - [Fresha: how clients leave reviews](https://www.fresha.com/help-center/knowledge-base/clients/102378-client-reviews-overview) (completed appointments only, one per appointment, 30 days)
+  - [Fresha review policy](https://terms.fresha.com/review-policy) (no filtering who is asked)
+  - [Airbnb: how reviews work](https://www.airbnb.com/help/article/13) (30 days after a service; public responses)
+- **What we did:**
+  - A `reviews` table with one row per booking (a unique key) and a 1–5 check in the database.
+  - The business's average and count are recomputed in the same transaction as each review.
+  - Reviewers are shown as "Selam T.", never with a phone number.
+  - Deleting an account deletes its reviews and corrects the ratings.
+- **Not yet:** editing a review (Fresha allows 7 days), reporting a review.
+
+### 15. Photo uploads: re-encode everything, keep nothing hidden ✅
+- **The rules (OWASP):** don't trust the file name or Content-Type, use names the app generates, limit the size, and enforce limits in more than one layer.
+- **Sources:**
+  - [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+  - [sharp](https://sharp.pixelplumbing.com/), the image library used by many Node services; output carries no EXIF unless asked
+- **What we did:**
+  - Every upload is decoded and re-encoded as WebP with sharp. A file that isn't really an image fails to decode and is refused, and the new file carries no camera data (GPS position, phone model).
+  - Sizes are cut for mobile data: 512 px profile photos, 1600 px business photos. The phone also shrinks before sending.
+  - Random 32-character names, a 10 MB limit, one file per request, up to 8 gallery photos.
+  - Old files are removed when replaced, and a person's photo when the account is deleted.
+  - Photos can only be set through the upload routes. An earlier version also accepted photo addresses in profile and business edits. That would have let someone claim another person's file and get it deleted. Fixed, with a regression test.
+  - Storage sits behind `PhotoStore`: disk now (a Docker volume), cloud storage once hosting is chosen (decision 12).
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

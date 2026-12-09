@@ -5,6 +5,12 @@ import * as schema from './schema.js';
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql };
 
+/** A transaction on the database. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** The database, or a transaction on it. */
+export type Executor = Db | Tx;
+
 export interface DbOptions {
   /** Pool size. Default 10. */
   max?: number;

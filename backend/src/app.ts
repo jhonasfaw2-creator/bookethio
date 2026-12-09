@@ -22,6 +22,7 @@ import { categoryRoutes } from './modules/categories/routes.js';
 import { providerMeRoutes } from './modules/providers/routes-me.js';
 import { providerPublicRoutes } from './modules/providers/routes-public.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { notificationRoutes } from './modules/notifications/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -84,6 +85,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   categoryRoutes(app, deps);
   providerMeRoutes(app, deps);
   providerPublicRoutes(app, deps);
+  notificationRoutes(app, deps);
 
   return app;
 }

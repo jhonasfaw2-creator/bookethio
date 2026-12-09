@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
-import type { Db } from '../../db/client.js';
+import type { Executor } from '../../db/client.js';
 import { otpCodes, refreshTokens, users, type Role, type User } from '../../db/schema.js';
 import {
   generateOtp,
@@ -31,9 +31,6 @@ export function requirePhone(raw: string): string {
   }
   return phone;
 }
-
-/** The database, or a transaction on it. */
-type Executor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const otpError = (code: string, message: string) => new AppError(400, code, message);
 

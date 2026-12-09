@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+/**
+ * Mirror what the Flutter app's parsers read (app/lib/models/*.dart) for slots, bookings and
+ * notifications. Written independently of the server's schemas, so a breaking change fails here.
+ */
+
+const isoUtc = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+
+/** `AppNotification.fromApi`. */
+export const notificationContract = z.object({
+  id: z.string().min(1),
+  type: z.enum([
+    'BOOKING_REQUESTED',
+    'BOOKING_CONFIRMED',
+    'BOOKING_DECLINED',
+    'BOOKING_CANCELLED',
+    'BOOKING_RESCHEDULED',
+  ]),
+  title: z.string().min(1),
+  body: z.string().min(1),
+  bookingId: z.string().nullable(),
+  readAt: isoUtc.nullable(),
+  createdAt: isoUtc,
+});
+
+/** `NotificationApi.listMine`. */
+export const notificationListContract = z.object({
+  notifications: z.array(notificationContract),
+  unreadCount: z.number().int().min(0),
+});
+
+/** `NotificationApi.getInAppEnabled` / `setInAppEnabled`. */
+export const notificationPrefsContract = z.object({ inAppNotificationsEnabled: z.boolean() });

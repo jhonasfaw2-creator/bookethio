@@ -20,7 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "admin:create": "tsx --env-file-if-exists=.env src/cli/create-admin.ts",
-    "db:seed-demo": "tsx --env-file-if-exists=.env src/cli/seed-demo.ts"
+    "db:seed-demo": "tsx --env-file-if-exists=.env src/cli/seed-demo.ts",
+    "db:prune-idempotency": "tsx --env-file-if-exists=.env src/cli/prune-idempotency.ts"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "12.2.2",

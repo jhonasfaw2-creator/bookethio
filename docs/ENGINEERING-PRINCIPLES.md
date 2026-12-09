@@ -1,0 +1,109 @@
+# Engineering principles: what we copy from the big booking platforms
+
+**The rule:**
+- Every engineering decision in BookEthio is backed by a real reference: open-source code, official docs, or published engineering writing from companies running booking or payment systems at scale.
+- Each source below was checked to exist.
+- When no public source exists, we say so instead of guessing.
+
+**Our filter:**
+- We copy the decisions that work at **any** size.
+- We skip the ones that only pay off at millions of users. Those cost weeks we don't have, and money we don't need to spend.
+
+## Where we look
+
+| Kind | Examples | What it gives us |
+|---|---|---|
+| Open-source booking platforms | [Cal.com](https://github.com/calcom/cal.com), [Easy!Appointments](https://github.com/alextselegidis/easyappointments) | Real booking code we can read line by line |
+| Engineering blogs | Stripe, Airbnb, Shopify, Uber, Booking.com | Why they chose an approach, and what went wrong first |
+| Official docs | PostgreSQL, Stripe API, Booking.com policies | Exact behaviour and rules |
+
+Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish their booking code**. Their blogs, policies and help centres are the public record of their decisions.
+
+## Decisions
+
+### 1. One well-organised server, not microservices: ✅ done
+- **What the big ones did:**
+  - Shopify kept one codebase and enforced boundaries between components (a "modular monolith").
+  - They ruled out microservices because of the complexity of distributed systems.
+- **Sources:**
+  - [Shopify Engineering: Deconstructing the Monolith](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity)
+  - [InfoQ summary](https://www.infoq.com/news/2019/07/shopify-modular-monolith)
+- **BookEthio:**
+  - One Fastify server with modules (`auth`, `providers`, `bookings`, `notifications`).
+  - Each module has its own routes, rules and schemas.
+
+### 2. The database refuses double bookings: ✅ done
+- **The technique:**
+  - A PostgreSQL exclusion constraint on (business, time range), using `btree_gist`.
+  - `'[)'` ranges, so back-to-back bookings don't clash.
+  - Cancelled rows are left out of the check.
+- **Sources:**
+  - [Django's PostgreSQL constraints docs](https://docs.djangoproject.com/en/5.2/ref/contrib/postgres/constraints/) show this exact reservation pattern.
+  - [A community reference](https://gist.github.com/rcanepa/53eb6a3b0e3b5269ded5) shows the same pattern for room bookings.
+- **Compared with Cal.com:**
+  - Cal.com's [blog](https://cal.com/blog/double-booking) describes checking availability before confirming.
+  - A public pull request fixed a case where reschedules skipped that check.
+  - That is the weakness of app-level checks. Ours can't be skipped, because the database enforces it.
+- **BookEthio:** `bookings_no_overlap` in `backend/drizzle/0005_bookings_no_overlap.sql`. Proven by a test where two people book the same slot at the same moment.
+
+### 3. Idempotency keys on actions that create things: ⏭ next
+- **The problem:**
+  - On a weak network the app may send "book" twice.
+  - Today the second copy returns `SLOT_TAKEN` to the very person whose booking worked.
+  - With payments, a repeat could charge twice.
+- **What the big ones did:**
+  - Stripe accepts an `Idempotency-Key` header on every POST. It saves the first response for that key and replays it on retries.
+  - Airbnb built a shared idempotency library (Orpheus) for its payment services, to avoid double charges and payouts.
+- **Sources:**
+  - [Stripe: Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency)
+  - [Stripe API docs](https://docs.stripe.com/api/idempotent_requests)
+  - [Implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys), by the Stripe engineer who wrote the Stripe post
+  - [Airbnb: Avoiding Double Payments in a Distributed Payments System](https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb)
+- **Plan:**
+  - The app sends a random key with `POST /bookings` (and later with payments).
+  - The server stores the key, the user and the response, and replays the response on a repeat.
+
+### 4. Reminders before the appointment: 🗓 with real SMS (roadmap step 7)
+- **What the big ones did:**
+  - Fresha sends up to three automated reminders ahead of an appointment.
+  - Booksy claims reminders cut no-shows by up to 70%. That is vendor marketing with no study given. Independent-looking figures across vendors cluster around 30–40%.
+- **Sources:**
+  - [Fresha help centre: automated messages](https://www.fresha.com/help-center/knowledge-base/marketing/125-automated-messages-overview)
+  - [Booksy: appointment reminders](https://biz.booksy.com/blog/appointment-reminders-help-you-cut-no-shows)
+- **Plan:** reminders 24 hours and 2 hours before. Together with the booking fee, this is our answer to no-shows.
+
+### 5. Only people who really booked can review: 🗓 with reviews (roadmap step 4)
+- **What the big ones did:**
+  - Booking.com lets only customers who booked through it write a review, after the stay.
+  - It removes reviews from guests who cancelled and never came.
+- **Source:** [Booking.com content guidelines](https://www.booking.com/content-moderation-policy/content-guidelines.en-gb.html)
+- **Plan:**
+  - A review is allowed only on a booking marked `COMPLETED`, by the account that made it.
+  - `NO_SHOW` and `CANCELLED` bookings can't be reviewed.
+
+### 6. Built for weak networks and older phones: 🗓 app-wiring days
+- **What the big ones did:**
+  - Uber built Uber Lite for older Android phones and unreliable connections.
+  - It was about 5 MB, maps were only shown on request, and it learned frequent destinations to save typing.
+- **Sources:**
+  - [Uber Engineering: Engineering Uber Lite](https://eng.uber.com/blog/engineering-uber-lite/)
+  - [CNBC launch report](https://www.cnbc.com/2018/06/12/uber-5mb-lite-app-for-emerging-market-users-pilots-in-india.html)
+- **Plan:**
+  - Small responses.
+  - Retries with the same idempotency key (decision 3).
+  - Cache the categories and the provider list.
+  - Don't load images until they're needed.
+
+## Skipped on purpose (for now)
+
+| Thing | Who uses it | Why not yet |
+|---|---|---|
+| Microservices | Uber, Netflix | Shopify chose against them at far bigger size (decision 1) |
+| Kafka / event streaming | Uber, Airbnb | We have one database. Notifications are written in the same transaction |
+| Kubernetes, many regions | Everyone large | One server plus managed PostgreSQL covers Ethiopia's launch |
+
+## How every new piece uses this file
+
+1. Before planning, find the reference for each major decision and check that it exists.
+2. The plan gets a **References** section that maps each decision to its sources.
+3. Add the decision here with its status (✅ done, ⏭ next, 🗓 planned).

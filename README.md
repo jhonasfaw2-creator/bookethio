@@ -12,6 +12,7 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | `backend/` | API server: TypeScript, Fastify, PostgreSQL (being rebuilt in step 1) |
 | `docs/ROADMAP.md` | Full list of known issues and missing features |
 | `docs/MARKET.md` | Competitors in Ethiopia and how we are different |
+| `docs/ENGINEERING-PRINCIPLES.md` | Each engineering decision, and the real platform or open-source reference it follows |
 | `docs/BUSINESS-PLAN.md` | Costs, Play Store testers, value for providers and customers, marketing, risks |
 | `docs/superpowers/specs/` | Approved designs |
 | `docs/superpowers/plans/` | Step-by-step build plans |

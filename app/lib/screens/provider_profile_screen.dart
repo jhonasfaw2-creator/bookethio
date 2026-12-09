@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/availability_models.dart';
+import '../services/links.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/favorite_storage.dart';
@@ -1138,7 +1139,7 @@ class _ContactCard extends StatelessWidget {
                     icon: Icons.phone_outlined,
                     title: isAmharic ? 'ስልክ' : 'Phone',
                     value: provider.phone!,
-                    onTap: () => _showComingSoon(context, isAmharic),
+                    onTap: () => openLink(context, phoneUri(provider.phone!)),
                   ),
                 if (provider.fullAddress != null) ...<Widget>[
                   if (provider.phone != null)
@@ -1147,7 +1148,8 @@ class _ContactCard extends StatelessWidget {
                     icon: Icons.location_on_outlined,
                     title: isAmharic ? 'አድራሻ' : 'Address',
                     value: provider.fullAddress!,
-                    onTap: () => _showComingSoon(context, isAmharic),
+                    onTap: () =>
+                        openLink(context, mapsUri(provider.fullAddress!)),
                   ),
                 ],
                 if (provider.openTime != null &&
@@ -1167,15 +1169,6 @@ class _ContactCard extends StatelessWidget {
     );
   }
 
-  void _showComingSoon(BuildContext context, bool isAmharic) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isAmharic ? 'በቅርቡ ይመጣል።' : 'Coming soon in a later prompt.',
-        ),
-      ),
-    );
-  }
 }
 
 /// One tappable row inside [_ContactCard].

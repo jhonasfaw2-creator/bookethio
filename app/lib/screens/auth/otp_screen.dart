@@ -244,34 +244,36 @@ class _OtpScreenState extends State<OtpScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.infoSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              children: [
-                Icon(
-                  Icons.tips_and_updates_outlined,
-                  size: 18,
-                  color: AppColors.onInfoSoft,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Demo code: 123456  ·  Try 999999 for expired, 000000 for network error.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.onInfoSoft,
-                      height: 1.4,
+          if (widget.mockDelivery) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.infoSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.tips_and_updates_outlined,
+                    size: 18,
+                    color: AppColors.onInfoSoft,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Test mode: no SMS was sent. Ask the BookEthio team for the code.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.onInfoSoft,
+                        height: 1.4,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

@@ -27,7 +27,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _auth = AuthService.instance;
 
   String? _nameError;
-  String? _photoPath;
   bool _saving = false;
 
   bool get _canContinue => _nameCtrl.text.trim().length >= 2;
@@ -35,8 +34,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Future<void> _finish() async {
     final name = _nameCtrl.text.trim();
     if (name.length < 2) {
-      setState(() => _nameError =
-          'Please enter your name (at least 2 characters).');
+      setState(
+        () => _nameError = 'Please enter your name (at least 2 characters).',
+      );
       return;
     }
     setState(() {
@@ -44,12 +44,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _saving = true;
     });
 
-   final session = await _auth.completeProfile(
-  e164Phone: widget.phoneE164,
-  accountType: widget.accountType,
-  name: name,
-  photoUrl: _photoPath,
-);
+    final session = await _auth.completeProfile(
+      e164Phone: widget.phoneE164,
+      accountType: widget.accountType,
+      name: name,
+    );
     if (!mounted) return;
     setState(() => _saving = false);
     _showDoneDialog(session);
@@ -60,13 +59,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Column(
           children: [
-            Icon(Icons.check_circle_rounded,
-                color: AppColors.success, size: 56),
+            Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.success,
+              size: 56,
+            ),
             SizedBox(height: 12),
             Text(
               'You\'re all set!',
@@ -121,31 +121,24 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   /// Sends the newly-authenticated user into the correct shell and clears
   /// the entire auth stack — no way to back into Welcome / OTP / Profile.
- void _routeAfterAuth(AuthSession session) {
-  final Widget destination;
-  switch (session.accountType) {
-    case AccountType.provider:
-      destination = const ProviderOnboardingScreen();
-      break;
-    case AccountType.admin:
-      destination = const AdminRootShell();
-      break;
-    case AccountType.customer:
-      destination = const RootShell();
-      break;
-  }
+  void _routeAfterAuth(AuthSession session) {
+    final Widget destination;
+    switch (session.accountType) {
+      case AccountType.provider:
+        destination = const ProviderOnboardingScreen();
+        break;
+      case AccountType.admin:
+        destination = const AdminRootShell();
+        break;
+      case AccountType.customer:
+        destination = const RootShell();
+        break;
+    }
 
-  Navigator.of(context).pushAndRemoveUntil(
-    AppPageRoute<void>(builder: (_) => destination),
-    (Route<dynamic> route) => false,
-  );
-}
-
-  void _pickPhoto() {
-    // TODO: Wire real image_picker later.
-    setState(() {
-      _photoPath = _photoPath == null ? 'mock://photo.jpg' : null;
-    });
+    Navigator.of(context).pushAndRemoveUntil(
+      AppPageRoute<void>(builder: (_) => destination),
+      (Route<dynamic> route) => false,
+    );
   }
 
   @override
@@ -173,76 +166,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             subtitle:
                 'This is how you\'ll appear on BookEthio. You can update it anytime.',
           ),
-          const SizedBox(height: 32),
-
-          Center(
-            child: GestureDetector(
-              onTap: _pickPhoto,
-              child: Stack(
-                children: [
-                  Container(
-                    width: 108,
-                    height: 108,
-                    decoration: BoxDecoration(
-                      color: _photoPath != null
-                          ? AppColors.primarySoft
-                          : AppColors.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _photoPath != null
-                            ? AppColors.primary
-                            : AppColors.border,
-                        width: 1.6,
-                      ),
-                    ),
-                    child: Icon(
-                      _photoPath != null
-                          ? Icons.person
-                          : Icons.add_a_photo_outlined,
-                      size: 40,
-                      color: _photoPath != null
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.surface,
-                          width: 3,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.camera_alt_rounded,
-                        size: 16,
-                        color: AppColors.onPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-              _photoPath == null
-                  ? 'Add a profile photo (optional)'
-                  : 'Photo added — tap to remove',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-
           const SizedBox(height: 32),
 
           const Text(

@@ -44,6 +44,8 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (booking.reference != null)
+              Text('Reference: ${booking.reference}'),
             Text('Customer: ${booking.customerName}'),
             if (booking.customerPhone != null)
               Text('Customer phone: ${booking.customerPhone}'),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/admin_models.dart';
 import 'api_client.dart';
 
@@ -25,7 +26,7 @@ class AdminApi {
       stats: _stats(json['stats'] as Map<String, dynamic>),
       recentBookings: (json['recentBookings'] as List)
           .cast<Map<String, dynamic>>()
-          .map(_booking)
+          .map(bookingFromJson)
           .toList(),
       pendingBusinesses: (json['pendingBusinesses'] as List)
           .cast<Map<String, dynamic>>()
@@ -96,7 +97,7 @@ class AdminApi {
     );
     return (json['bookings'] as List)
         .cast<Map<String, dynamic>>()
-        .map(_booking)
+        .map(bookingFromJson)
         .toList();
   }
 
@@ -200,19 +201,22 @@ class AdminApi {
         .cast<Map<String, dynamic>>(),
   );
 
-  static AdminBooking _booking(Map<String, dynamic> json) => AdminBooking(
-    id: json['id'] as String,
-    customerName: (json['customerName'] as String?) ?? '',
-    businessName: (json['businessName'] as String?) ?? '',
-    serviceName: (json['serviceName'] as String?) ?? '',
-    amountETB: _double(json['amountETB']),
-    scheduledAt: DateTime.parse(json['scheduledAt'] as String).toLocal(),
-    status: _bookingStatus(json['status'] as String?),
-    customerPhone: json['customerPhone'] as String?,
-    providerPhone: json['providerPhone'] as String?,
-    durationMinutes: _int(json['durationMinutes']),
-    notes: json['notes'] as String?,
-  );
+  @visibleForTesting
+  static AdminBooking bookingFromJson(Map<String, dynamic> json) =>
+      AdminBooking(
+        id: json['id'] as String,
+        reference: json['reference'] as String?,
+        customerName: (json['customerName'] as String?) ?? '',
+        businessName: (json['businessName'] as String?) ?? '',
+        serviceName: (json['serviceName'] as String?) ?? '',
+        amountETB: _double(json['amountETB']),
+        scheduledAt: DateTime.parse(json['scheduledAt'] as String).toLocal(),
+        status: _bookingStatus(json['status'] as String?),
+        customerPhone: json['customerPhone'] as String?,
+        providerPhone: json['providerPhone'] as String?,
+        durationMinutes: _int(json['durationMinutes']),
+        notes: json['notes'] as String?,
+      );
 
   static AdminCategory _category(Map<String, dynamic> json) => AdminCategory(
     id: json['id'] as String,

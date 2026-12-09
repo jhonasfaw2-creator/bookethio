@@ -111,7 +111,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     if (mounted) {
       setState(() {
         _pendingApproval = booking!.status == BookingStatus.pending;
-        _reference = 'BE-${booking.id.substring(0, 8).toUpperCase()}';
+        _reference = booking.reference ?? booking.id;
       });
     }
   }

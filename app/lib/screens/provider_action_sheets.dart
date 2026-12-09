@@ -467,6 +467,8 @@ class _AppointmentDetailsSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            if (appointment.reference != null)
+              _DetailRow(label: 'Reference', value: appointment.reference!),
             _DetailRow(label: 'Customer', value: appointment.customerName),
             _DetailRow(label: 'Phone', value: appointment.customerPhone),
             _DetailRow(label: 'Service', value: appointment.serviceName),

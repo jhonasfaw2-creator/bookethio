@@ -686,6 +686,15 @@ class _BookingCard extends StatelessWidget {
                         booking.provider.location,
                         style: AppTypography.bodySmall,
                       ),
+                      if (booking.reference != null) ...<Widget>[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Ref ${booking.reference}',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

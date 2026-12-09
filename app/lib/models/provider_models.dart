@@ -299,9 +299,14 @@ final class ProviderAppointmentModel {
     required this.priceETB,
     required this.status,
     this.notes,
+    this.reference,
   });
 
   final String id;
+
+  /// The server's booking reference, e.g. "BE-7KQ2MX". Null for walk-ins
+  /// added on the device.
+  final String? reference;
 
   /// Customer display name.
   final String customerName;
@@ -374,6 +379,7 @@ final class ProviderAppointmentModel {
       priceETB: parseDouble(json['priceETB']),
       status: ProviderAppointmentStatus.fromApi(json['status'] as String),
       notes: json['notes'] as String?,
+      reference: json['reference'] as String?,
     );
   }
 
@@ -398,6 +404,7 @@ final class ProviderAppointmentModel {
       priceETB: priceETB ?? this.priceETB,
       status: status ?? this.status,
       notes: notes ?? this.notes,
+      reference: reference,
     );
   }
 

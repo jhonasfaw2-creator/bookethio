@@ -24,6 +24,7 @@ final class CustomerBookingModel {
     required this.date,
     required this.slot,
     required this.status,
+    this.reference,
     this.customerName,
     this.canCancel = false,
     this.canReschedule = false,
@@ -35,6 +36,9 @@ final class CustomerBookingModel {
   final DateTime date;
   final TimeSlotModel slot;
   final BookingStatus status;
+
+  /// The server's booking reference, e.g. "BE-7KQ2MX". Null on demo records.
+  final String? reference;
 
   /// Who the appointment is for — shown on the provider dashboard's
   /// appointment list. Null on older demo records renders as "Customer".
@@ -62,6 +66,7 @@ final class CustomerBookingModel {
 
     return CustomerBookingModel(
       id: json['id'] as String,
+      reference: json['reference'] as String?,
       provider: ServiceProviderModel(
         id: provider['id'] as String,
         name: provider['name'] as String,
@@ -212,19 +217,4 @@ final class BookingDraftModel {
   String toString() =>
       'BookingDraftModel(${service.name}, '
       '${provider.name}, $formattedDate $formattedTime)';
-}
-
-/// Generates a demo booking reference ("BE-0K3M9A").
-///
-/// Base-36 encoding of the millisecond timestamp mod 36⁶ — unique enough
-/// for demos and deterministic for a given [now]. The real backend will
-/// issue references; this keeps the UI contract stable until then.
-String generateBookingReference({DateTime? now}) {
-  final DateTime at = now ?? DateTime.now();
-  const int modulus = 2176782336; // 36^6
-  final String digits = (at.millisecondsSinceEpoch % modulus)
-      .toRadixString(36)
-      .padLeft(6, '0')
-      .toUpperCase();
-  return 'BE-$digits';
 }

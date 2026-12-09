@@ -132,7 +132,11 @@ class AdminBooking {
     this.providerPhone,
     this.durationMinutes,
     this.notes,
+    this.reference,
   });
+
+  /// The server's booking reference, e.g. "BE-7KQ2MX".
+  final String? reference;
 }
 
 // -----------------------------------------------------------------------------

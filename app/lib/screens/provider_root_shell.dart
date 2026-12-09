@@ -9,6 +9,8 @@ import '../services/provider_api.dart';
 import '../services/notification_api.dart';
 import 'provider_onboarding_screen.dart';
 import 'root_shell.dart';
+import '../models/provider_insights.dart';
+import '../widgets/insights_sheet.dart';
 import '../screens/auth/welcome_screen.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
@@ -545,6 +547,13 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
               (Route<dynamic> route) => false,
             ),
             onSignOut: _signOut,
+            onOpenInsights: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (_) => InsightsSheet(
+                insights: ProviderInsights.from(_allAppointments),
+              ),
+            ),
           ),
         ],
       ),

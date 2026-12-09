@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'help_screen.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
@@ -23,6 +24,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onEditAvailability,
     this.onEditService,
     this.onSwitchToBooking,
+    this.onOpenInsights,
     this.onSignOut,
   });
 
@@ -41,6 +43,32 @@ class ProviderBusinessScreen extends StatelessWidget {
   final VoidCallback? onSwitchToBooking;
   final VoidCallback? onSignOut;
 
+  /// Opens this month's numbers from the provider's own appointments.
+  final VoidCallback? onOpenInsights;
+
+  void _explainVerification(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(business.isVerified ? 'Verified' : 'Pending review'),
+        content: Text(
+          business.isVerified
+              ? 'Our team has reviewed your business. Customers see a '
+                    'Verified badge next to its name.'
+              : 'Your business is live and customers can book it. Our team '
+                    'will review it soon; once approved, customers see a '
+                    'Verified badge next to its name.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     void demo(String message) => ScaffoldMessenger.of(context)
@@ -53,8 +81,7 @@ class ProviderBusinessScreen extends StatelessWidget {
         title: const Text('Business'),
         actions: <Widget>[
           IconButton(
-            onPressed:
-                onEditDetails ?? () => demo('Business editing is coming soon.'),
+            onPressed: onEditDetails,
             tooltip: 'Edit business',
             icon: const Icon(Icons.edit_outlined),
           ),
@@ -116,9 +143,7 @@ class ProviderBusinessScreen extends StatelessWidget {
                   business.formattedHourRange,
                   style: AppTypography.bodySmall,
                 ),
-                onTap:
-                    onEditAvailability ??
-                    () => demo('Opening hours editing is coming soon.'),
+                onTap: onEditAvailability,
               ),
               ListTile(
                 leading: const Icon(
@@ -126,12 +151,13 @@ class ProviderBusinessScreen extends StatelessWidget {
                   size: 20,
                   color: AppColors.textSecondary,
                 ),
-                title: const Text('Service area'),
+                title: const Text('Location'),
                 trailing: Text(
                   '${business.area}, Addis Ababa',
                   style: AppTypography.bodySmall,
                 ),
-                onTap: () => demo('Service area editing is coming soon.'),
+                // The location is part of the business details.
+                onTap: onEditDetails,
               ),
             ],
           ),
@@ -212,7 +238,7 @@ class ProviderBusinessScreen extends StatelessWidget {
                   size: 20,
                   color: AppColors.textSecondary,
                 ),
-                onTap: () => demo('Insights arrive with analytics.'),
+                onTap: onOpenInsights,
               ),
             ],
           ),
@@ -221,20 +247,6 @@ class ProviderBusinessScreen extends StatelessWidget {
           // ── Account ──────────────────────────────────────────────────
           _Group(
             children: <Widget>[
-              ListTile(
-                leading: const Icon(
-                  Icons.account_balance_outlined,
-                  size: 20,
-                  color: AppColors.textSecondary,
-                ),
-                title: const Text('Payouts'),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: AppColors.textSecondary,
-                ),
-                onTap: () => demo('Payouts arrive with payments.'),
-              ),
               ListTile(
                 leading: const Icon(
                   Icons.verified_outlined,
@@ -250,7 +262,7 @@ class ProviderBusinessScreen extends StatelessWidget {
                         : AppColors.warning,
                   ),
                 ),
-                onTap: () => demo('Verification details are coming soon.'),
+                onTap: () => _explainVerification(context),
               ),
               ListTile(
                 leading: const Icon(
@@ -264,7 +276,11 @@ class ProviderBusinessScreen extends StatelessWidget {
                   size: 20,
                   color: AppColors.textSecondary,
                 ),
-                onTap: () => demo('Business support is coming soon.'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HelpScreen(forBusiness: true),
+                  ),
+                ),
               ),
               ListTile(
                 leading: const Icon(

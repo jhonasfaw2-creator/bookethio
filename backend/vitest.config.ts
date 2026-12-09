@@ -22,6 +22,8 @@ export default defineConfig({
         // So is everything customers and providers touch.
         'src/modules/providers/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
         'src/modules/categories/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        'src/modules/bookings/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        'src/modules/notifications/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
       },
     },
   },

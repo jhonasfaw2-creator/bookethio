@@ -1,7 +1,16 @@
 import { pathToFileURL } from 'node:url';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { closeDb, createDb, type Db } from '../db/client.js';
-import { businesses, services, users, workingHours } from '../db/schema.js';
+import {
+  bookings,
+  businesses,
+  services,
+  users,
+  workingHours,
+  type BookingStatus,
+} from '../db/schema.js';
+import { addDays, addisDayStart, addisToday, addisWeekday } from '../lib/clock-time.js';
+import { newReference } from '../modules/bookings/booking.service.js';
 import { etbToSantim } from '../lib/money.js';
 
 interface DemoProvider {
@@ -100,8 +109,72 @@ const DEMO: DemoProvider[] = [
   },
 ];
 
-/** Creates the demo providers that don't exist yet. Safe to run again. */
-export async function seedDemo(db: Db, opts: { env: string }): Promise<{ created: number }> {
+const DEMO_CUSTOMER = { phone: '+251911000010', name: 'Demo Customer' };
+
+/** Bookings for the demo customer: [provider slug, service, open-day index, Addis "HH:mm", status, guest]. */
+const DEMO_BOOKINGS: [string, string, number, string, BookingStatus, string | null][] = [
+  ['demo-bole-barber-studio', 'Haircut', 0, '10:00', 'CONFIRMED', null],
+  ['demo-selam-beauty-lounge', 'Braids', 1, '15:00', 'PENDING', null],
+  ['demo-piassa-classic-cuts', 'Haircut', 0, '11:00', 'CONFIRMED', 'Almaz'],
+];
+
+/** The next `count` days after today that demo businesses open (Monday to Saturday). */
+function nextOpenDays(now: Date, count: number): string[] {
+  const days: string[] = [];
+  for (let d = addDays(addisToday(now), 1); days.length < count; d = addDays(d, 1)) {
+    if (addisWeekday(d) !== 0) days.push(d);
+  }
+  return days;
+}
+
+/** A demo customer with a few upcoming bookings, added once. Returns how many were added. */
+async function seedDemoBookings(db: Db, now: Date): Promise<number> {
+  return db.transaction(async (tx) => {
+    const [customer] = await tx
+      .insert(users)
+      .values({ ...DEMO_CUSTOMER, role: 'CUSTOMER' })
+      .onConflictDoUpdate({ target: users.phone, set: { name: DEMO_CUSTOMER.name } })
+      .returning();
+    if (!customer) throw new Error('demo customer insert failed');
+    const [already] = await tx.select().from(bookings).where(eq(bookings.customerId, customer.id));
+    if (already) return 0;
+
+    const openDays = nextOpenDays(now, 2);
+    let added = 0;
+    for (const [slug, serviceName, dayIndex, hhmm, status, guestName] of DEMO_BOOKINGS) {
+      const [row] = await tx
+        .select({ business: businesses, service: services })
+        .from(businesses)
+        .innerJoin(services, eq(services.businessId, businesses.id))
+        .where(and(eq(businesses.slug, slug), eq(services.name, serviceName)));
+      const day = openDays[dayIndex];
+      if (!row || !day) continue;
+      const [h = 0, m = 0] = hhmm.split(':').map(Number);
+      const startsAt = new Date(addisDayStart(day).getTime() + (h * 60 + m) * 60_000);
+      await tx.insert(bookings).values({
+        reference: newReference(),
+        customerId: customer.id,
+        businessId: row.business.id,
+        serviceId: row.service.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + row.service.durationMins * 60_000),
+        status,
+        priceSantim: row.service.priceSantim,
+        durationMins: row.service.durationMins,
+        guestName,
+        guestPhone: guestName ? '+251911000011' : null,
+      });
+      added += 1;
+    }
+    return added;
+  });
+}
+
+/** Creates the demo providers that don't exist yet, and the demo customer's bookings. Safe to run again. */
+export async function seedDemo(
+  db: Db,
+  opts: { env: string; now?: Date },
+): Promise<{ created: number; bookings: number }> {
   if (opts.env === 'production') throw new Error('Demo data is never added in production.');
   let created = 0;
   for (const demo of DEMO) {
@@ -152,7 +225,7 @@ export async function seedDemo(db: Db, opts: { env: string }): Promise<{ created
     });
     if (added) created += 1;
   }
-  return { created };
+  return { created, bookings: await seedDemoBookings(db, opts.now ?? new Date()) };
 }
 
 // pnpm db:seed-demo
@@ -165,8 +238,10 @@ if (invokedDirectly) {
   }
   const db = createDb(url, { max: 1 });
   seedDemo(db, { env: process.env.NODE_ENV ?? 'development' })
-    .then(({ created }) => {
-      console.log(`Demo providers added: ${String(created)}`);
+    .then(({ created, bookings: added }) => {
+      console.log(
+        `Demo providers added: ${String(created)}, demo bookings added: ${String(added)}`,
+      );
     })
     .catch((err: unknown) => {
       console.error(err instanceof Error ? err.message : err);

@@ -14,6 +14,21 @@ class DeliveryArea {
   /// The whole city: no location filter, so every business shows.
   static const DeliveryArea all = DeliveryArea(id: 'all', name: 'All areas');
 
+  /// Every area the app offers, the whole city first.
+  static const List<DeliveryArea> known = <DeliveryArea>[
+    all,
+    DeliveryArea(id: 'bole', name: 'Bole'),
+    DeliveryArea(id: 'kazanchis', name: 'Kazanchis'),
+    DeliveryArea(id: 'piassa', name: 'Piassa'),
+    DeliveryArea(id: 'megenagna', name: 'Megenagna'),
+    DeliveryArea(id: 'sarbet', name: 'Sarbet'),
+    DeliveryArea(id: 'gerji', name: 'Gerji'),
+  ];
+
+  /// The known area with [id], or the whole city.
+  static DeliveryArea byId(String? id) =>
+      known.firstWhere((a) => a.id == id, orElse: () => all);
+
   /// The `location` filter to send, or null for the whole city.
   String? get queryValue => id == all.id ? null : name;
 }
@@ -27,15 +42,7 @@ class LocationSelectorBar extends StatelessWidget {
     required this.areaName,
     this.cityName = 'Addis Ababa',
     required this.onAreaChanged,
-    this.areas = const <DeliveryArea>[
-      DeliveryArea.all,
-      DeliveryArea(id: 'bole', name: 'Bole'),
-      DeliveryArea(id: 'kazanchis', name: 'Kazanchis'),
-      DeliveryArea(id: 'piassa', name: 'Piassa'),
-      DeliveryArea(id: 'megenagna', name: 'Megenagna'),
-      DeliveryArea(id: 'sarbet', name: 'Sarbet'),
-      DeliveryArea(id: 'gerji', name: 'Gerji'),
-    ],
+    this.areas = DeliveryArea.known,
   });
 
   /// Currently selected area display name.

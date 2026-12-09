@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../services/area_preference.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
@@ -73,7 +74,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _start();
+  }
+
+  /// Starts in the customer's preferred area (whole city until they pick).
+  Future<void> _start() async {
+    final DeliveryArea area = await AreaPreference.instance.load();
+    if (!mounted) return;
+    _area = area;
+    await _load();
   }
 
   Future<void> _load() async {
@@ -128,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpenNotifications: widget.onOpenNotifications,
         onAreaChanged: (DeliveryArea area) {
           setState(() => _area = area);
+          AreaPreference.instance.save(area);
           _load();
         },
       ),

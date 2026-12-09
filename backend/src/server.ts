@@ -1,7 +1,9 @@
 import { buildApp } from './app.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { closeDb, createDb } from './db/client.js';
+import { startJobs } from './jobs/scheduler.js';
 import { MockSmsSender } from './lib/sms.js';
+import { expireRequests } from './modules/bookings/expire.js';
 
 function readConfig(): Config {
   try {
@@ -17,6 +19,8 @@ function readConfig(): Config {
 }
 
 const SHUTDOWN_GRACE_MS = 10_000;
+/** How often background jobs run. */
+const JOBS_EVERY_MS = 60_000;
 
 async function main(): Promise<void> {
   const config = readConfig();
@@ -26,6 +30,14 @@ async function main(): Promise<void> {
     app.log.info(msg);
   });
   const app = await buildApp({ config, db, sms });
+  const stopJobs = startJobs(
+    [{ name: 'expire-requests', run: (now) => expireRequests({ db }, now) }],
+    {
+      everyMs: JOBS_EVERY_MS,
+      now: () => new Date(),
+      log: app.log,
+    },
+  );
 
   let shuttingDown = false;
   const shutdown = (signal: NodeJS.Signals): void => {
@@ -36,8 +48,8 @@ async function main(): Promise<void> {
       app.log.error('shutdown took too long, forcing exit');
       process.exit(1);
     }, SHUTDOWN_GRACE_MS).unref();
-    app
-      .close()
+    stopJobs()
+      .then(() => app.close())
       .then(() => closeDb(db))
       .then(() => process.exit(0))
       .catch((err: unknown) => {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../models/category_model.dart';
+
 import '../../design_system/app_colors.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
@@ -26,7 +28,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
 
   Future<void> _edit([AdminCategory? category]) async {
     final name = TextEditingController(text: category?.name ?? '');
-    final icon = TextEditingController(text: category?.iconName ?? '🏷️');
+    String icon = CategoryModel.iconKeys.contains(category?.iconName)
+        ? category!.iconName
+        : 'other';
     final result = await showDialog<(String, String)?>(
       context: context,
       builder: (context) => AlertDialog(
@@ -36,13 +40,25 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
           children: [
             TextField(
               controller: name,
-              maxLength: 60,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-            TextField(
-              controller: icon,
               maxLength: 40,
-              decoration: const InputDecoration(labelText: 'Icon or emoji'),
+              decoration: const InputDecoration(labelText: 'Name (English)'),
+            ),
+            const SizedBox(height: 8),
+            // The same icons customers see on the home screen.
+            StatefulBuilder(
+              builder: (context, setIcon) => Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final key in CategoryModel.iconKeys)
+                    ChoiceChip(
+                      label: Icon(CategoryModel.iconFor(key), size: 20),
+                      tooltip: key,
+                      selected: icon == key,
+                      onSelected: (_) => setIcon(() => icon = key),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -53,14 +69,13 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
           ),
           FilledButton(
             onPressed: () =>
-                Navigator.pop(context, (name.text.trim(), icon.text.trim())),
+                Navigator.pop(context, (name.text.trim(), icon)),
             child: const Text('Save'),
           ),
         ],
       ),
     );
     name.dispose();
-    icon.dispose();
     if (result == null || result.$1.length < 2 || result.$2.isEmpty) return;
     try {
       if (category == null) {
@@ -183,9 +198,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                       color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(
-                      category.iconName,
-                      style: const TextStyle(fontSize: 22),
+                    child: Icon(
+                      CategoryModel.iconFor(category.iconName),
+                      color: AppColors.primary,
                     ),
                   ),
                   const SizedBox(width: 12),

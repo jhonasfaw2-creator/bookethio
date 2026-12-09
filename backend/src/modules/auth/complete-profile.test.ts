@@ -62,6 +62,7 @@ describe('POST /auth/complete-profile', () => {
     const res = await complete(session.tokens.accessToken, {
       accountType: 'PROVIDER',
       name: '  Abebe Kebede ',
+      // Ignored: photos change only through PUT /me/photo.
       photoUrl: 'mock://photo.jpg',
     });
     expect(res.statusCode).toBe(200);
@@ -69,7 +70,7 @@ describe('POST /auth/complete-profile', () => {
     expect(body.user).toMatchObject({
       role: 'PROVIDER',
       name: 'Abebe Kebede',
-      photoUrl: 'mock://photo.jpg',
+      photoUrl: null,
       isNewUser: false,
     });
     expect((await claimsOf(t, body.tokens.accessToken)).scope).toBe('full');

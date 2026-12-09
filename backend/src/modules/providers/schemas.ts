@@ -11,7 +11,6 @@ const isCalendarDate = (v: string) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
 };
 
-const mediaUrl = z.string().max(500);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
 /** One weekday's hours, as the app sends them; breaks are both-or-neither, inside opening hours. */
@@ -81,6 +80,8 @@ export type ServiceInput = z.infer<typeof serviceInput>;
 
 // ── Business ─────────────────────────────────────────────────────────────────
 
+// Photos are not here: they change only through the upload routes (modules/photos), so a
+// request can't point a business at someone else's file.
 const businessFields = {
   businessName: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
   categoryId: z.string().min(1).max(40),
@@ -88,9 +89,6 @@ const businessFields = {
   location: z.string().trim().min(2).max(120),
   fullAddress: optionalText(200),
   description: optionalText(1000),
-  logoUrl: mediaUrl.nullable().optional(),
-  coverUrl: mediaUrl.nullable().optional(),
-  gallery: z.array(mediaUrl).max(10).optional(),
   openTime: z.number().int().min(0).max(23),
   closeTime: z.number().int().min(1).max(24),
 };
@@ -120,9 +118,6 @@ export const updateBusinessBody = z.object({
   location: businessFields.location.optional(),
   fullAddress: businessFields.fullAddress,
   description: businessFields.description,
-  logoUrl: businessFields.logoUrl,
-  coverUrl: businessFields.coverUrl,
-  gallery: businessFields.gallery,
   openTime: businessFields.openTime.optional(),
   closeTime: businessFields.closeTime.optional(),
   instantBooking: z.boolean().optional(),

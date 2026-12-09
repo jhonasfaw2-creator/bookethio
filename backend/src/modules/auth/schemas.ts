@@ -40,7 +40,6 @@ export const completeProfileBody = z.object({
     .min(2, 'Name must be at least 2 characters')
     .max(60, 'Name must be at most 60 characters'),
   /** Real uploads arrive in step 4; until then the app sends placeholders like mock://photo.jpg. */
-  photoUrl: z.string().max(500).nullable().optional(),
 });
 export type CompleteProfileBody = z.infer<typeof completeProfileBody>;
 

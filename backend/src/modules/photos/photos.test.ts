@@ -156,3 +156,33 @@ test('deleting an account deletes its photo', async () => {
   await t.app.inject({ method: 'DELETE', url: '/auth/account', headers: bearer(token) });
   expect((await fetchPhoto(photoUrl)).statusCode).toBe(404);
 });
+
+describe("nobody can point at, or delete, someone else's photo", () => {
+  test('profile and business edits ignore hand-written photo addresses', async () => {
+    const victim = await customerToken();
+    const victimPhoto = (await upload('PUT', '/me/photo', victim, photoForm(jpeg))).json<{
+      user: { photoUrl: string };
+    }>().user.photoUrl;
+
+    // An attacker claims the victim's file as their own photo, cover and gallery...
+    const attacker = await createBusiness(t);
+    await t.app.inject({
+      method: 'POST',
+      url: '/auth/complete-profile',
+      headers: bearer(attacker.token),
+      payload: { accountType: 'PROVIDER', name: 'Mallory', photoUrl: victimPhoto },
+    });
+    const patched = await t.app.inject({
+      method: 'PATCH',
+      url: '/providers/me',
+      headers: bearer(attacker.token),
+      payload: { coverUrl: victimPhoto, gallery: [victimPhoto] },
+    });
+    expect(patched.json()).toMatchObject({ coverUrl: null, gallery: [] });
+
+    // ...then replaces them, which deletes the old files. The victim's must survive.
+    await upload('PUT', '/me/photo', attacker.token, photoForm(jpeg));
+    await upload('PUT', '/providers/me/cover', attacker.token, photoForm(jpeg));
+    expect((await fetchPhoto(victimPhoto)).statusCode).toBe(200);
+  });
+});

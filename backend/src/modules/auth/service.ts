@@ -196,7 +196,6 @@ export class AuthService {
         .set({
           role,
           name: body.name,
-          ...(body.photoUrl !== undefined ? { photoUrl: body.photoUrl } : {}),
           updatedAt: now,
         })
         .where(eq(users.id, user.id))

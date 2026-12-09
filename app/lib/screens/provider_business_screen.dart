@@ -22,6 +22,8 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onEditDetails,
     this.onEditAvailability,
     this.onEditService,
+    this.onSwitchToBooking,
+    this.onSignOut,
   });
 
   final ProviderBusinessModel business;
@@ -33,6 +35,11 @@ class ProviderBusinessScreen extends StatelessWidget {
   final VoidCallback? onEditDetails;
   final VoidCallback? onEditAvailability;
   final ValueChanged<ProviderServiceModel>? onEditService;
+
+  /// Opens the customer side with the same account (Airbnb's "Switch to
+  /// traveling").
+  final VoidCallback? onSwitchToBooking;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +265,33 @@ class ProviderBusinessScreen extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
                 onTap: () => demo('Business support is coming soon.'),
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.event_available_outlined,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+                title: const Text('Switch to booking'),
+                subtitle: Text(
+                  'Book services with this same account',
+                  style: AppTypography.bodySmall,
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+                onTap: onSwitchToBooking,
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.logout,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Sign out'),
+                onTap: onSignOut,
               ),
             ],
           ),

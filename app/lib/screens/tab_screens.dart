@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
@@ -945,6 +944,7 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenNotificationSettings,
     this.onOpenBookingHistory,
     this.onOpenBusinessDashboard,
+    this.isProvider = false,
     this.onLocaleChanged,
     this.onLogout,
   });
@@ -966,6 +966,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Demo entry into the provider-side shell (§26); debug builds only.
   final VoidCallback? onOpenBusinessDashboard;
+
+  /// Whether this account already runs a business (labels the business row).
+  final bool isProvider;
   final ValueChanged<Locale>? onLocaleChanged;
   final VoidCallback? onLogout;
 
@@ -1343,36 +1346,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     onTap: widget.onOpenNotificationSettings,
                   ),
-                  if (kDebugMode)
-                    ListTile(
-                      leading: const Icon(
-                        Icons.storefront_outlined,
-                        size: 20,
-                        color: AppColors.textSecondary,
-                      ),
-                      title: Text(
-                        isAmharic ? 'የቢዝነስ ዳሽቦርድ' : 'Business dashboard',
-                      ),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'DEMO',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                      onTap: widget.onOpenBusinessDashboard,
-                    ),
                   ListTile(
                     leading: const Icon(
                       Icons.storefront_outlined,
@@ -1380,12 +1353,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.primary,
                     ),
                     title: Text(
-                      isAmharic ? 'የቢዝነስ ዳሽቦርድ' : 'Business dashboard',
+                      widget.isProvider
+                          ? (isAmharic ? 'የቢዝነስ ዳሽቦርድ' : 'Business dashboard')
+                          : (isAmharic ? 'ቢዝነስዎን ያስመዝግቡ' : 'List your business'),
                     ),
                     subtitle: Text(
-                      isAmharic
-                          ? 'እንደ አገልግሎት ሰጪ ይመልከቱ'
-                          : 'Switch to the provider view',
+                      widget.isProvider
+                          ? (isAmharic
+                                ? 'ወደ ቢዝነስዎ ይቀይሩ'
+                                : 'Switch to managing your business')
+                          : (isAmharic
+                                ? 'በዚሁ መለያ ቀጠሮዎችን ይቀበሉ'
+                                : 'Take bookings with this same account'),
                       style: AppTypography.bodySmall,
                     ),
                     trailing: const Icon(

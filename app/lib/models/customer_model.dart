@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'auth_models.dart';
+
 /// The signed-in customer's demo identity, shown on the You / profile tab
 /// (§19.5). Placeholder values until the account feature lands (Prompt 9) —
 /// every field is overridable so a repository or auth provider can supply
@@ -13,6 +15,16 @@ final class CustomerModel {
     this.city = 'Addis Ababa',
     this.area = 'Bole',
   });
+
+  /// The signed-in person. Falls back to the phone number until they've
+  /// given a name.
+  factory CustomerModel.fromSession(AuthSession session) => CustomerModel(
+    name: (session.displayName?.trim().isNotEmpty ?? false)
+        ? session.displayName!.trim()
+        : session.phoneNumber,
+    phone: session.phoneNumber,
+    photoUrl: session.photoPath,
+  );
 
   /// Display name, Amharic or Latin; rendered via font fallback.
   final String name;

@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/provider_api.dart';
 import '../services/notification_api.dart';
 import 'provider_onboarding_screen.dart';
+import 'root_shell.dart';
 import '../screens/auth/welcome_screen.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
@@ -67,6 +68,15 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     await Navigator.of(context)
         .push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshNotificationCount();
+  }
+
+  Future<void> _signOut() async {
+    final navigator = Navigator.of(context);
+    await AuthService.instance.logout();
+    navigator.pushAndRemoveUntil(
+      AppPageRoute<void>(builder: (_) => const WelcomeScreen()),
+      (Route<dynamic> route) => false,
+    );
   }
 
   Future<void> _loadAll() async {
@@ -530,6 +540,11 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             onEditDetails: _openEditBusiness,
             onEditAvailability: _openEditAvailability,
             onEditService: _openEditService,
+            onSwitchToBooking: () => Navigator.of(context).pushAndRemoveUntil(
+              AppPageRoute<void>(builder: (_) => const RootShell()),
+              (Route<dynamic> route) => false,
+            ),
+            onSignOut: _signOut,
           ),
         ],
       ),

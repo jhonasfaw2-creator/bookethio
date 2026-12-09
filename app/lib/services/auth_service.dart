@@ -128,6 +128,43 @@ class AuthService {
     return session;
   }
 
+  /// Changes the signed-in person's name (2–60 characters). The server's
+  /// complete-profile call updates a returning user and keeps their role.
+  Future<AuthSession> updateName(String name) {
+    final current = _requireSession();
+    return completeProfile(
+      e164Phone: current.phoneNumber,
+      accountType: current.accountType,
+      name: name.trim(),
+      photoUrl: current.photoPath,
+    );
+  }
+
+  /// Turns a customer account into a provider account, so the same person
+  /// can run a business and still book (as Airbnb does with "Switch to
+  /// hosting"). The server allows only CUSTOMER → PROVIDER.
+  Future<AuthSession> becomeProvider() {
+    final current = _requireSession();
+    return completeProfile(
+      e164Phone: current.phoneNumber,
+      accountType: AccountType.provider,
+      name: current.displayName ?? '',
+      photoUrl: current.photoPath,
+    );
+  }
+
+  AuthSession _requireSession() {
+    final current = _session;
+    if (current == null) {
+      throw ApiException(
+        statusCode: 401,
+        message: 'Please sign in again.',
+        code: 'NO_SESSION',
+      );
+    }
+    return current;
+  }
+
   Future<AuthSession?> existingSession(String e164Phone) async {
     if (_session != null && _session!.phoneNumber == e164Phone) {
       return _session;

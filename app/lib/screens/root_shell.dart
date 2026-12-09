@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../services/api_client.dart';
 import '../models/availability_models.dart';
+import '../models/auth_models.dart';
 import '../models/booking_models.dart';
+import '../models/customer_model.dart';
+import '../services/auth_service.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
 import '../widgets/app_page_route.dart';
@@ -13,7 +16,9 @@ import 'booking_confirmation_screen.dart';
 import 'booking_screen.dart';
 import 'home_screen.dart';
 import 'launch_screen.dart';
+import 'provider_onboarding_screen.dart';
 import 'provider_profile_screen.dart';
+import '../widgets/edit_name_dialog.dart';
 import 'provider_root_shell.dart';
 import 'notifications_screen.dart';
 import 'tab_screens.dart';
@@ -59,8 +64,9 @@ class _RootShellState extends State<RootShell> {
   }
 
   Future<void> _openNotifications() async {
-    await Navigator.of(context)
-        .push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
+    await Navigator.of(
+      context,
+    ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshUnreadNotifications();
   }
 
@@ -71,6 +77,27 @@ class _RootShellState extends State<RootShell> {
     await _refreshUnreadNotifications();
   }
 
+  /// The business, its services, and the open times of its first service.
+  /// Open times are a bonus: if they fail to load the page still shows.
+  Future<(ServiceProviderModel, List<ServiceModel>, ProviderAvailabilityModel?)>
+  _loadProfile(String providerId) async {
+    final (detail, services) = await CustomerApi.instance.getProviderCatalog(
+      providerId,
+    );
+    ProviderAvailabilityModel? availability;
+    if (services.isNotEmpty) {
+      try {
+        availability = await CustomerApi.instance.getProviderAvailability(
+          providerId: providerId,
+          serviceId: services.first.id,
+        );
+      } on ApiException {
+        availability = null;
+      }
+    }
+    return (detail, services, availability);
+  }
+
   void _pushProviderProfile(
     BuildContext context,
     ServiceProviderModel provider,
@@ -78,8 +105,14 @@ class _RootShellState extends State<RootShell> {
     Navigator.of(context).push(
       AppPageRoute<void>(
         builder: (BuildContext context) =>
-            FutureBuilder<(ServiceProviderModel, List<ServiceModel>)>(
-              future: CustomerApi.instance.getProviderCatalog(provider.id),
+            FutureBuilder<
+              (
+                ServiceProviderModel,
+                List<ServiceModel>,
+                ProviderAvailabilityModel?,
+              )
+            >(
+              future: _loadProfile(provider.id),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Scaffold(
@@ -106,10 +139,11 @@ class _RootShellState extends State<RootShell> {
                     ),
                   );
                 }
-                final (detail, services) = snapshot.data!;
+                final (detail, services, availability) = snapshot.data!;
                 return ProviderProfileScreen(
                   provider: detail,
                   services: services,
+                  availability: availability,
                   state: services.isEmpty
                       ? ProfileLoadState.empty
                       : ProfileLoadState.loaded,
@@ -165,13 +199,15 @@ class _RootShellState extends State<RootShell> {
             return booking;
           },
           onViewBooking: () {
-            Navigator.of(context)
-                .popUntil((Route<dynamic> route) => route.isFirst);
+            Navigator.of(
+              context,
+            ).popUntil((Route<dynamic> route) => route.isFirst);
             setState(() => _index = 2);
           },
           onBackToHome: () {
-            Navigator.of(context)
-                .popUntil((Route<dynamic> route) => route.isFirst);
+            Navigator.of(
+              context,
+            ).popUntil((Route<dynamic> route) => route.isFirst);
             setState(() => _index = 0);
           },
         ),
@@ -179,16 +215,88 @@ class _RootShellState extends State<RootShell> {
     );
   }
 
-  void _handleLogout() {
-    Navigator.of(context).pushAndRemoveUntil(
+  Future<void> _handleLogout() async {
+    final navigator = Navigator.of(context);
+    await AuthService.instance.logout();
+    navigator.pushAndRemoveUntil(
       AppPageRoute<void>(builder: (_) => const LaunchScreen()),
       (_) => false,
     );
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _editProfile() async {
+    final session = AuthService.instance.session;
+    if (session == null) return;
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (_) => EditNameDialog(initialName: session.displayName ?? ''),
+    );
+    if (name == null || !mounted) return;
+    try {
+      await AuthService.instance.updateName(name);
+      if (!mounted) return;
+      setState(() {});
+      _showMessage('Profile updated.');
+    } on ApiException catch (e) {
+      if (mounted) _showMessage(e.message);
+    }
+  }
+
+  /// Same account, now also a business (Airbnb's "Switch to hosting").
+  Future<void> _listBusiness() async {
+    final bool? go = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('List your business?'),
+        content: const Text(
+          'Your account will also become a business account. You can still '
+          'book with it, and switch back any time from the Business tab.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final navigator = Navigator.of(context);
+    try {
+      await AuthService.instance.becomeProvider();
+      navigator.pushAndRemoveUntil(
+        AppPageRoute<void>(builder: (_) => const ProviderOnboardingScreen()),
+        (_) => false,
+      );
+    } on ApiException catch (e) {
+      if (mounted) _showMessage(e.message);
+    }
+  }
+
+  /// A provider goes to their business; a customer is offered to list one.
+  void _openBusiness() {
+    if (AuthService.instance.session?.accountType == AccountType.provider) {
+      Navigator.of(context).pushAndRemoveUntil(
+        AppPageRoute<void>(builder: (_) => const ProviderRootShell()),
+        (_) => false,
+      );
+    } else {
+      _listBusiness();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
+    final session = AuthService.instance.session;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -219,16 +327,17 @@ class _RootShellState extends State<RootShell> {
           BookingsScreen(key: ValueKey(_bookingsRevision)),
           ProfileScreen(
             key: ValueKey(_favoritesRevision),
+            customer: session == null
+                ? null
+                : CustomerModel.fromSession(session),
+            isProvider: session?.accountType == AccountType.provider,
+            onEditProfile: _editProfile,
             upcomingBookingCount: 2,
             onOpenProvider: (provider) =>
                 _pushProviderProfile(context, provider),
             onOpenBookingHistory: () => setState(() => _index = 2),
             onOpenNotificationSettings: _openNotificationSettings,
-            onOpenBusinessDashboard: () => Navigator.of(context).push(
-              AppPageRoute<void>(
-                builder: (BuildContext context) => const ProviderRootShell(),
-              ),
-            ),
+            onOpenBusinessDashboard: _openBusiness,
             onLocaleChanged: widget.onLocaleChanged,
             onLogout: _handleLogout,
           ),

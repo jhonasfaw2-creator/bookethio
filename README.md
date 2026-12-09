@@ -42,6 +42,14 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 Each step's weight is a rough share of the total work. A step only counts once it's finished and tested.
 
+**Latest (2026-12-09): BOTA spec reviewed.** The new product spec was checked against the code in [docs/BOTA-REVIEW.md](docs/BOTA-REVIEW.md). Building is paused until four decisions are made:
+1. Payments at launch: BOTA-only booking fee (recommended) or provider deposits with commission
+2. Chair count (more than one customer at the same time) in the next phase
+3. The real deadline
+4. The final name (BOTA?), before the store app ID is set
+
+Gaps the review found in the current code: one customer at a time per business, unanswered requests block their slot forever, ranking by raw average, Amharic text not translated yet, no browsing without an account.
+
 ## Launch plan (decided 2026-12-08)
 
 **Deadline: submit to the App Store and Google Play by 2026-12-23** (15 days: 10 to build, 5 for UI/UX).

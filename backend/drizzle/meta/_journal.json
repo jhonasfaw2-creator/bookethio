@@ -43,6 +43,13 @@
       "when": 1796797367392,
       "tag": "0005_bookings_no_overlap",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796800812688,
+      "tag": "0006_idempotency_keys",
+      "breakpoints": true
     }
   ]
 }

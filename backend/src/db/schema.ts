@@ -4,6 +4,7 @@ import {
   check,
   date,
   index,
+  jsonb,
   integer,
   numeric,
   pgEnum,
@@ -12,6 +13,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -308,3 +310,32 @@ export const notificationPrefs = pgTable('notification_prefs', {
     .references(() => users.id, { onDelete: 'cascade' }),
   inAppEnabled: boolean('in_app_enabled').notNull().default(true),
 });
+
+// ── Idempotency keys ─────────────────────────────────────────────────────────
+
+/**
+ * Remembers the answer to a request the app may send more than once (weak network, double tap),
+ * so the retry gets the same answer instead of doing the work twice. Stripe's design; see
+ * docs/ENGINEERING-PRINCIPLES.md decision 3.
+ */
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    /** sha256 of method, path and body, so a key reused for another request is caught. */
+    requestHash: text('request_hash').notNull(),
+    responseCode: smallint('response_code'),
+    responseBody: jsonb('response_body'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('idempotency_keys_user_key_unique').on(t.userId, t.key),
+    index('idempotency_keys_created_idx').on(t.createdAt),
+  ],
+);

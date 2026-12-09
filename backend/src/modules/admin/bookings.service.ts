@@ -8,7 +8,7 @@ import type { AdminBookingResponse, BookingsQuery } from './schemas.js';
 
 type AppStatus = AdminBookingResponse['status'];
 
-/** The app's admin screens know four statuses: in progress shows as confirmed, no-show as cancelled. */
+/** The app's admin screens know four statuses: in progress shows as confirmed, no-show, declined and expired as cancelled. */
 export const APP_STATUS: Record<BookingStatus, AppStatus> = {
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',
@@ -16,13 +16,15 @@ export const APP_STATUS: Record<BookingStatus, AppStatus> = {
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
   NO_SHOW: 'CANCELLED',
+  DECLINED: 'CANCELLED',
+  EXPIRED: 'CANCELLED',
 };
 
 const INTERNAL: Record<AppStatus, BookingStatus[]> = {
   PENDING: ['PENDING'],
   CONFIRMED: ['CONFIRMED', 'IN_PROGRESS'],
   COMPLETED: ['COMPLETED'],
-  CANCELLED: ['CANCELLED', 'NO_SHOW'],
+  CANCELLED: ['CANCELLED', 'NO_SHOW', 'DECLINED', 'EXPIRED'],
 };
 
 /** Bookings with their customer, business and service, newest scheduled time first. */

@@ -14,7 +14,13 @@ import { santimToEtb } from '../../lib/money.js';
 import { notify } from '../notifications/service.js';
 import type { NotificationType } from '../notifications/schemas.js';
 import { bookingNotFound, invalidTransition, lockBooking } from './booking.service.js';
+import { isOverdue } from './expire.js';
+import { AppError } from '../../lib/errors.js';
+
 import type { ProviderAppointment, ProviderBookingsQuery, ProviderChangeBody } from './schemas.js';
+
+const requestExpired = () =>
+  new AppError(409, 'REQUEST_EXPIRED', 'This request was not answered in time and has expired.');
 
 /** Default window of the provider's booking list, in days around today. */
 const DAYS_BACK = 30;
@@ -39,7 +45,7 @@ const TRANSITIONS: {
   },
   {
     from: ['PENDING'],
-    to: 'CANCELLED',
+    to: 'DECLINED',
     when: 'any',
     tell: { type: 'BOOKING_DECLINED', title: 'Booking declined', verb: "couldn't take" },
   },
@@ -127,14 +133,19 @@ export class ProviderBookingService {
       const { booking, business, service } = await lockBooking(tx, id, {
         businessOwnerId: owner.id,
       });
-      const rule = TRANSITIONS.find((r) => r.to === body.status && r.from.includes(booking.status));
+      // Older app builds decline a request by sending CANCELLED.
+      const to =
+        body.status === 'CANCELLED' && booking.status === 'PENDING' ? 'DECLINED' : body.status;
+      const rule = TRANSITIONS.find((r) => r.to === to && r.from.includes(booking.status));
       if (!rule || !allowedAt(rule.when, booking.startsAt, now)) throw invalidTransition();
+      if (to === 'CONFIRMED' && isOverdue(booking, now)) throw requestExpired();
 
       const [updated] = await tx
         .update(bookings)
         .set({
-          status: body.status,
-          cancelledBy: body.status === 'CANCELLED' ? 'PROVIDER' : null,
+          status: to,
+          cancelledBy: to === 'CANCELLED' ? 'PROVIDER' : null,
+          respondBy: null,
           updatedAt: now,
         })
         .where(eq(bookings.id, booking.id))

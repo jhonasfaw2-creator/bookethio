@@ -20,6 +20,7 @@ import { requestFingerprint, withIdempotency } from '../../lib/idempotency.js';
 import { isUuid } from '../../lib/uuid.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
+import { respondByFor } from './expire.js';
 import { notify } from '../notifications/service.js';
 import { isReviewable, reviewsByBooking } from '../reviews/eligibility.js';
 import { findBookable, isBookableSlot } from './availability.service.js';
@@ -45,6 +46,8 @@ const CUSTOMER_STATUS: Record<BookingStatus, CustomerBooking['status']> = {
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
   NO_SHOW: 'cancelled',
+  DECLINED: 'declined',
+  EXPIRED: 'expired',
 };
 
 export function toCustomerBooking(
@@ -195,6 +198,7 @@ export class BookingService {
       startsAt,
       endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
       status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
+      respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
       priceSantim: service.priceSantim,
       durationMins: service.durationMins,
       notes: body.notes === undefined || body.notes === '' ? null : body.notes,
@@ -280,6 +284,7 @@ export class BookingService {
               startsAt,
               endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
               status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
+              respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
               updatedAt: now,
             })
             .where(eq(bookings.id, booking.id))

@@ -53,7 +53,7 @@ export type CreateBookingBody = z.infer<typeof createBookingBody>;
 export const customerBookingResponse = z.object({
   id: z.string(),
   reference: z.string(),
-  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled', 'declined', 'expired']),
   scheduledAt: z.string(),
   priceETB: z.number(),
   notes: z.string().nullable(),
@@ -94,7 +94,16 @@ const addisDate = z
 
 export const providerBookingsQuery = z.object({
   status: z
-    .enum(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'])
+    .enum([
+      'PENDING',
+      'CONFIRMED',
+      'IN_PROGRESS',
+      'COMPLETED',
+      'CANCELLED',
+      'NO_SHOW',
+      'DECLINED',
+      'EXPIRED',
+    ])
     .optional(),
   from: addisDate.optional(),
   to: addisDate.optional(),
@@ -110,7 +119,16 @@ export const providerAppointmentResponse = z.object({
   start: z.string(),
   durationMinutes: z.number(),
   priceETB: z.number(),
-  status: z.enum(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW']),
+  status: z.enum([
+    'PENDING',
+    'CONFIRMED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+    'NO_SHOW',
+    'DECLINED',
+    'EXPIRED',
+  ]),
   notes: z.string().nullable(),
   bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
 });
@@ -121,6 +139,6 @@ export const providerAppointmentsResponse = z.object({
 });
 
 export const providerChangeBody = z.object({
-  status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED']),
+  status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED', 'DECLINED']),
 });
 export type ProviderChangeBody = z.infer<typeof providerChangeBody>;

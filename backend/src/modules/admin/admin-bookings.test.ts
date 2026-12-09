@@ -49,6 +49,29 @@ async function scene() {
 }
 
 describe('GET /admin/bookings', () => {
+  test('declined and expired requests show as cancelled, and filter with them', async () => {
+    const { admin, barber, sara } = await scene();
+    const no = await insertBooking(t, {
+      businessId: barber.business.id,
+      serviceId: barber.haircutId,
+      start: addisTime(14, '10:00'),
+      status: 'DECLINED',
+      customerId: sara.id,
+    });
+    const late = await insertBooking(t, {
+      businessId: barber.business.id,
+      serviceId: barber.haircutId,
+      start: addisTime(15, '10:00'),
+      status: 'EXPIRED',
+      customerId: sara.id,
+    });
+    const cancelled = await list(admin.headers, '?status=CANCELLED');
+    expect(cancelled.filter((b) => [no.id, late.id].includes(b.id)).map((b) => b.status)).toEqual([
+      'CANCELLED',
+      'CANCELLED',
+    ]);
+  });
+
   test('every booking, latest time first, in the four statuses the app knows', async () => {
     const { admin, barber, sara, rows } = await scene();
     const all = await list(admin.headers);

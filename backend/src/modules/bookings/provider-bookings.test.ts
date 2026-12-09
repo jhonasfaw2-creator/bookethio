@@ -183,12 +183,12 @@ describe('PATCH /providers/me/bookings/:id', () => {
     expect(note?.body).toContain('Abebe Barber');
   });
 
-  test('declining cancels and tells the customer', async () => {
+  test('declining frees the slot and tells the customer', async () => {
     const { p, customer, booking } = await scene();
-    const res = await setStatus(p.token, booking.id, 'CANCELLED');
-    expect(res.json()).toMatchObject({ status: 'CANCELLED' });
+    const res = await setStatus(p.token, booking.id, 'DECLINED');
+    expect(res.json()).toMatchObject({ status: 'DECLINED' });
     const [row] = await t.db.select().from(bookings).where(eq(bookings.id, booking.id));
-    expect(row?.cancelledBy).toBe('PROVIDER');
+    expect(row?.status).toBe('DECLINED');
     const [note] = await notesOf(customer.user.id);
     expect(note).toMatchObject({ type: 'BOOKING_DECLINED' });
   });

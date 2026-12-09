@@ -235,6 +235,10 @@ export const bookingStatus = pgEnum('booking_status', [
   'COMPLETED',
   'CANCELLED',
   'NO_SHOW',
+  /** The provider said no to a request. */
+  'DECLINED',
+  /** Nobody answered the request by its respond-by time. */
+  'EXPIRED',
 ]);
 export type BookingStatus = (typeof bookingStatus.enumValues)[number];
 
@@ -271,12 +275,17 @@ export const bookings = pgTable(
     guestName: text('guest_name'),
     guestPhone: text('guest_phone'),
     cancelledBy: cancelledBy('cancelled_by'),
+    /** A request (PENDING) must be answered by this time, or it expires. Null otherwise. */
+    respondBy: timestamp('respond_by', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index('bookings_business_starts_idx').on(t.businessId, t.startsAt),
     index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    index('bookings_pending_respond_by_idx')
+      .on(t.respondBy)
+      .where(sql`${t.status} = 'PENDING'`),
     check('bookings_time_check', sql`${t.endsAt} > ${t.startsAt}`),
   ],
 );

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { resolve, sep } from 'node:path';
 
 /** Where photos live. Disk today; cloud storage can replace it once hosting is chosen. */
 export interface PhotoStore {
@@ -26,26 +26,41 @@ export function keyOf(path: string | null): string | null {
 }
 
 export class DiskPhotoStore implements PhotoStore {
-  constructor(private readonly dir: string) {}
+  private readonly root: string;
+
+  constructor(dir: string) {
+    this.root = resolve(dir);
+  }
+
+  /**
+   * The file for a key, or null. Two guards: the key must be one of our random names, and the
+   * resolved path must stay inside the uploads folder (OWASP path traversal).
+   */
+  private fileFor(key: string): string | null {
+    if (!isPhotoKey(key)) return null;
+    const file = resolve(this.root, key);
+    return file.startsWith(this.root + sep) ? file : null;
+  }
 
   async save(bytes: Buffer): Promise<string> {
-    await mkdir(this.dir, { recursive: true });
+    await mkdir(this.root, { recursive: true });
     const key = `${randomBytes(16).toString('hex')}.webp`;
-    await writeFile(join(this.dir, key), bytes, { flag: 'wx' });
+    await writeFile(resolve(this.root, key), bytes, { flag: 'wx' });
     return key;
   }
 
   async read(key: string): Promise<Buffer | null> {
-    if (!isPhotoKey(key)) return null;
+    const file = this.fileFor(key);
+    if (!file) return null;
     try {
-      return await readFile(join(this.dir, key));
+      return await readFile(file);
     } catch {
       return null;
     }
   }
 
   async remove(key: string): Promise<void> {
-    if (!isPhotoKey(key)) return;
-    await rm(join(this.dir, key), { force: true });
+    const file = this.fileFor(key);
+    if (file) await rm(file, { force: true });
   }
 }

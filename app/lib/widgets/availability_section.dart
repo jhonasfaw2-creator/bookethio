@@ -54,7 +54,19 @@ class _AvailabilitySectionState extends State<AvailabilitySection> {
     final bool isAmharic =
         Localizations.localeOf(context).languageCode == 'am';
     final ProviderAvailabilityModel availability = widget.availability;
-    final DayAvailabilityModel day = availability.days[_dayIndex];
+    if (availability.days.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Text(
+          isAmharic
+              ? 'በሚቀጥሉት ሁለት ሳምንታት ክፍት ሰዓት የለም።'
+              : 'No open times in the next two weeks.',
+          style: AppTypography.bodyMedium,
+        ),
+      );
+    }
+    final DayAvailabilityModel day =
+        availability.days[_dayIndex.clamp(0, availability.days.length - 1)];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -197,8 +197,6 @@ export async function seedDemo(
           phone: demo.phone,
           location: demo.location,
           description: demo.description,
-          openTime: 8,
-          closeTime: 19,
           instantBooking: true,
         })
         .returning();

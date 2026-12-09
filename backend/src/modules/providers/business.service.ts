@@ -17,7 +17,13 @@ import { etbToSantim } from '../../lib/money.js';
 import { RESERVED_SLUGS, slugify } from '../../lib/slug.js';
 import { requirePhone } from '../auth/service.js';
 import { findActiveCategory } from '../categories/service.js';
-import { dayOffRows, defaultWeek, workingHourRows } from './hours.service.js';
+import {
+  dayOffRows,
+  defaultWeek,
+  weekHours,
+  workingHourRows,
+  type HourSpan,
+} from './hours.service.js';
 import type { CreateBusinessBody, MyBusinessResponse, UpdateBusinessBody } from './schemas.js';
 
 const SLUG_ATTEMPTS = 5;
@@ -33,7 +39,7 @@ const randomSuffix = () =>
   Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[randomInt(36)]).join('');
 
 /** The provider's own business, in the shape the app's ProviderBusinessModel reads. */
-export function toMyBusiness(b: Business, category: Category): MyBusinessResponse {
+export function toMyBusiness(b: Business, category: Category, hours: HourSpan): MyBusinessResponse {
   return {
     id: b.id,
     businessName: b.name,
@@ -45,8 +51,8 @@ export function toMyBusiness(b: Business, category: Category): MyBusinessRespons
     status: b.status,
     ratingAvg: b.ratingAvg,
     ratingCount: b.ratingCount,
-    openTime: b.openTime,
-    closeTime: b.closeTime,
+    openTime: hours.openTime,
+    closeTime: hours.closeTime,
     logoUrl: b.logoUrl,
     coverUrl: b.coverUrl,
     gallery: b.gallery,
@@ -93,7 +99,7 @@ export class BusinessService {
       .from(categories)
       .where(eq(categories.id, business.categoryId));
     if (!category) throw new Error('business category missing');
-    return toMyBusiness(business, category);
+    return toMyBusiness(business, category, await weekHours(this.deps.db, business.id));
   }
 
   /**
@@ -122,7 +128,7 @@ export class BusinessService {
     for (let attempt = 1; ; attempt++) {
       try {
         const business = await this.insert(owner, body, phone, slug);
-        return toMyBusiness(business, category);
+        return toMyBusiness(business, category, await weekHours(this.deps.db, business.id));
       } catch (err) {
         if (isUniqueViolation(err, 'businesses_owner_id_unique')) throw businessExists();
         if (isUniqueViolation(err, 'businesses_slug_unique') && attempt < SLUG_ATTEMPTS) {
@@ -153,8 +159,6 @@ export class BusinessService {
           location: body.location,
           fullAddress: blankToNull(body.fullAddress),
           description: blankToNull(body.description),
-          openTime: body.openTime,
-          closeTime: body.closeTime,
           createdAt: now,
           updatedAt: now,
         })
@@ -187,13 +191,6 @@ export class BusinessService {
 
   async updateMine(owner: User, body: UpdateBusinessBody): Promise<MyBusinessResponse> {
     const current = await this.getMine(owner);
-    const openTime = body.openTime ?? current.openTime;
-    const closeTime = body.closeTime ?? current.closeTime;
-    if (openTime >= closeTime) {
-      throw badRequest('VALIDATION_ERROR', 'Validation failed', {
-        closeTime: 'Must be after opening time',
-      });
-    }
     if (body.categoryId !== undefined) await this.requireCategory(body.categoryId);
 
     const changes: Partial<typeof businesses.$inferInsert> = {
@@ -203,8 +200,6 @@ export class BusinessService {
       ...(body.location !== undefined && { location: body.location }),
       ...(body.fullAddress !== undefined && { fullAddress: blankToNull(body.fullAddress) }),
       ...(body.description !== undefined && { description: blankToNull(body.description) }),
-      ...(body.openTime !== undefined && { openTime: body.openTime }),
-      ...(body.closeTime !== undefined && { closeTime: body.closeTime }),
       ...(body.instantBooking !== undefined && { instantBooking: body.instantBooking }),
       ...(body.acceptingBookings !== undefined && { acceptingBookings: body.acceptingBookings }),
     };

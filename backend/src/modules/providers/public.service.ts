@@ -6,6 +6,7 @@ import { notFound } from '../../lib/errors.js';
 import { santimToEtb } from '../../lib/money.js';
 import { containsPattern as contains } from '../../lib/like.js';
 import { isUuid } from '../../lib/uuid.js';
+import { todayHours, type HourSpan } from './hours.service.js';
 import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './schemas.js';
 
 export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
@@ -55,6 +56,10 @@ export class PublicProvidersService {
       .where(bookableService)
       .groupBy(services.businessId)
       .as('priced');
+  }
+
+  private now(): Date {
+    return this.deps.now?.() ?? new Date();
   }
 
   private visible(extra: (SQL | undefined)[] = []) {
@@ -116,8 +121,15 @@ export class PublicProvidersService {
         .innerJoin(users, eq(users.id, businesses.ownerId))
         .where(where),
     ]);
+    const hours = await todayHours(
+      db,
+      rows.map((r) => r.business.id),
+      this.now(),
+    );
     return {
-      providers: rows.map((r) => toListItem(r.business, r.categoryName, r.minPrice)),
+      providers: rows.map((r) =>
+        toListItem(r.business, r.categoryName, r.minPrice, hours.get(r.business.id)),
+      ),
       total: counted[0]?.total ?? 0,
     };
   }
@@ -142,7 +154,12 @@ export class PublicProvidersService {
       .orderBy(asc(services.priceSantim), asc(services.name));
     const b = row.business;
     return {
-      ...toListItem(b, row.categoryName, row.minPrice),
+      ...toListItem(
+        b,
+        row.categoryName,
+        row.minPrice,
+        (await todayHours(db, [b.id], this.now())).get(b.id),
+      ),
       description: b.description,
       phone: b.phone,
       fullAddress: b.fullAddress,
@@ -158,7 +175,12 @@ export class PublicProvidersService {
   }
 }
 
-function toListItem(b: Business, categoryName: string, minPriceSantim: number): ProviderListItem {
+function toListItem(
+  b: Business,
+  categoryName: string,
+  minPriceSantim: number,
+  hours: HourSpan = { openTime: null, closeTime: null },
+): ProviderListItem {
   return {
     id: b.id,
     name: b.name,
@@ -171,8 +193,8 @@ function toListItem(b: Business, categoryName: string, minPriceSantim: number): 
     startingPriceETB: santimToEtb(minPriceSantim),
     categoryId: b.categoryId,
     categoryName,
-    openTime: b.openTime,
-    closeTime: b.closeTime,
+    openTime: hours.openTime,
+    closeTime: hours.closeTime,
     slug: b.slug,
   };
 }

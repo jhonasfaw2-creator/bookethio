@@ -31,8 +31,6 @@ async function business(ownerId: string, slug: string) {
       categoryId: 'barber',
       phone: '+251911223344',
       location: 'Bole, Addis Ababa',
-      openTime: 8,
-      closeTime: 20,
     })
     .returning();
   if (!row) throw new Error('insert failed');

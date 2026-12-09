@@ -29,8 +29,8 @@ export const myBusinessContract = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
   ratingAvg: z.number(),
   ratingCount: z.number().int(),
-  openTime: z.number().int(),
-  closeTime: z.number().int(),
+  openTime: z.number().int().nullable(),
+  closeTime: z.number().int().nullable(),
   logoUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
   gallery: z.array(z.string()),
@@ -66,8 +66,8 @@ export const providerListItemContract = z.object({
   startingPriceETB: z.number(),
   categoryId: z.string(),
   categoryName: z.string(),
-  openTime: z.number().int(),
-  closeTime: z.number().int(),
+  openTime: z.number().int().nullable(),
+  closeTime: z.number().int().nullable(),
   slug: z.string().min(1),
 });
 export const providerListContract = z.object({

@@ -110,7 +110,7 @@ export const createBusinessBody = z
   });
 export type CreateBusinessBody = z.infer<typeof createBusinessBody>;
 
-/** `PATCH /providers/me`: any subset. Opening and closing are checked against the stored values. */
+/** `PATCH /providers/me`: any subset. Opening hours are set only through the weekly hours. */
 export const updateBusinessBody = z.object({
   businessName: businessFields.businessName.optional(),
   categoryId: businessFields.categoryId.optional(),
@@ -118,8 +118,6 @@ export const updateBusinessBody = z.object({
   location: businessFields.location.optional(),
   fullAddress: businessFields.fullAddress,
   description: businessFields.description,
-  openTime: businessFields.openTime.optional(),
-  closeTime: businessFields.closeTime.optional(),
   instantBooking: z.boolean().optional(),
   acceptingBookings: z.boolean().optional(),
 });
@@ -137,8 +135,9 @@ export const myBusinessResponse = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
   ratingAvg: z.number(),
   ratingCount: z.number(),
-  openTime: z.number(),
-  closeTime: z.number(),
+  /** Earliest opening and latest closing of the week, whole hours. Null when closed all week. */
+  openTime: z.number().nullable(),
+  closeTime: z.number().nullable(),
   logoUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
   gallery: z.array(z.string()),
@@ -215,8 +214,9 @@ const providerListItem = z.object({
   startingPriceETB: z.number(),
   categoryId: z.string(),
   categoryName: z.string(),
-  openTime: z.number(),
-  closeTime: z.number(),
+  /** Today's hours (Addis Ababa), whole hours. Null when closed today. */
+  openTime: z.number().nullable(),
+  closeTime: z.number().nullable(),
   slug: z.string(),
 });
 export type ProviderListItem = z.infer<typeof providerListItem>;

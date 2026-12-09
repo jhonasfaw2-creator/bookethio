@@ -130,9 +130,6 @@ export const businesses = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    /** Whole hours, as the app sends them. */
-    openTime: smallint('open_time').notNull(),
-    closeTime: smallint('close_time').notNull(),
     /** New businesses are listed and bookable right away; APPROVED adds the verified badge. */
     status: businessStatus('status').notNull().default('PENDING'),
     instantBooking: boolean('instant_booking').notNull().default(false),
@@ -144,13 +141,7 @@ export const businesses = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    index('businesses_category_idx').on(t.categoryId),
-    check(
-      'businesses_hours_check',
-      sql`${t.openTime} >= 0 and ${t.closeTime} <= 24 and ${t.openTime} < ${t.closeTime}`,
-    ),
-  ],
+  (t) => [index('businesses_category_idx').on(t.categoryId)],
 );
 export type Business = typeof businesses.$inferSelect;
 

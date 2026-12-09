@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { businesses, users } from '../../db/schema.js';
+import { businesses, daysOff, users, workingHours } from '../../db/schema.js';
 import {
   providerDetailContract,
   providerListContract,
@@ -125,6 +125,32 @@ describe('GET /providers', () => {
       .where(eq(businesses.id, abebe.business.id));
     expect((await names('?sort=rating')).slice(0, 2)).toEqual(['Bole Fitness', 'Abebe Barber']);
     expect((await names('?sort=popular')).slice(0, 2)).toEqual(['Abebe Barber', 'Bole Fitness']);
+  });
+
+  test("shows today's opening hours from the weekly hours", async () => {
+    // The test clock is Tuesday 2026-12-08 in Addis Ababa.
+    const [abebe, selam, kebede] = await seedFive();
+    if (!abebe || !selam || !kebede) throw new Error('seed failed');
+    const setTuesday = async (id: string, openMin: number, closeMin: number) =>
+      t.db
+        .update(workingHours)
+        .set({ openMin, closeMin })
+        .where(and(eq(workingHours.businessId, id), eq(workingHours.dayOfWeek, 2)));
+    await setTuesday(abebe.business.id, 10 * 60, 16 * 60 + 30);
+    await t.db
+      .delete(workingHours)
+      .where(and(eq(workingHours.businessId, selam.business.id), eq(workingHours.dayOfWeek, 2)));
+    await t.db.insert(daysOff).values({ businessId: kebede.business.id, date: '2026-12-08' });
+
+    const hours = async (id: string) => {
+      const listed = (await list()).providers.find((p) => p.id === id);
+      const shown = providerDetailContract.parse((await detail(id)).json());
+      expect([listed?.openTime, listed?.closeTime]).toEqual([shown.openTime, shown.closeTime]);
+      return [shown.openTime, shown.closeTime];
+    };
+    expect(await hours(abebe.business.id)).toEqual([10, 17]);
+    expect(await hours(selam.business.id)).toEqual([null, null]);
+    expect(await hours(kebede.business.id)).toEqual([null, null]);
   });
 
   test('rating sort trusts many reviews over one: 200 at 4.8 beats 1 at 5.0', async () => {

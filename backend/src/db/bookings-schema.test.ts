@@ -33,8 +33,6 @@ async function setup() {
       categoryId: 'barber',
       phone: owner.phone,
       location: 'Bole',
-      openTime: 8,
-      closeTime: 20,
     })
     .returning();
   if (!biz) throw new Error('insert failed');

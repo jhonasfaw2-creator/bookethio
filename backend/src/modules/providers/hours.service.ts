@@ -1,7 +1,8 @@
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
+import type { Executor } from '../../db/client.js';
 import { daysOff, workingHours, type Business } from '../../db/schema.js';
-import { addisToday, hhmmToMinutes, minutesToHhmm } from '../../lib/clock-time.js';
+import { addisToday, addisWeekday, hhmmToMinutes, minutesToHhmm } from '../../lib/clock-time.js';
 import type {
   AvailabilityBody,
   AvailabilityResponse,
@@ -39,6 +40,63 @@ export function defaultWeek(openHour: number, closeHour: number): WorkingHourInp
     openTime: hh(openHour),
     closeTime: hh(closeHour),
   }));
+}
+
+/** Opening hours as whole hours, the way the app shows them. Null when closed. */
+export interface HourSpan {
+  openTime: number | null;
+  closeTime: number | null;
+}
+
+const CLOSED: HourSpan = { openTime: null, closeTime: null };
+
+/** Earliest opening to latest closing of some working-hours rows, rounded outward to whole hours. */
+export function hourSpan(rows: { openMin: number; closeMin: number }[]): HourSpan {
+  if (rows.length === 0) return CLOSED;
+  const open = Math.min(...rows.map((r) => r.openMin));
+  const close = Math.max(...rows.map((r) => r.closeMin));
+  return { openTime: Math.floor(open / 60), closeTime: Math.ceil(close / 60) };
+}
+
+/** A business's hours across the whole week (for the provider's own view). */
+export async function weekHours(exec: Executor, businessId: string): Promise<HourSpan> {
+  return hourSpan(
+    await exec.select().from(workingHours).where(eq(workingHours.businessId, businessId)),
+  );
+}
+
+/**
+ * Today's hours (Addis Ababa) for each business, from the weekly hours: closed when today has no
+ * hours or is a day off. One query each for hours and days off, however many businesses.
+ */
+export async function todayHours(
+  exec: Executor,
+  businessIds: string[],
+  now: Date,
+): Promise<Map<string, HourSpan>> {
+  const result = new Map<string, HourSpan>();
+  if (businessIds.length === 0) return result;
+  const today = addisToday(now);
+  const [rows, offs] = await Promise.all([
+    exec
+      .select()
+      .from(workingHours)
+      .where(
+        and(
+          inArray(workingHours.businessId, businessIds),
+          eq(workingHours.dayOfWeek, addisWeekday(today)),
+        ),
+      ),
+    exec
+      .select({ businessId: daysOff.businessId })
+      .from(daysOff)
+      .where(and(inArray(daysOff.businessId, businessIds), eq(daysOff.date, today))),
+  ]);
+  const off = new Set(offs.map((o) => o.businessId));
+  for (const id of businessIds) {
+    result.set(id, off.has(id) ? CLOSED : hourSpan(rows.filter((r) => r.businessId === id)));
+  }
+  return result;
 }
 
 const optionalHhmm = (m: number | null) => (m === null ? null : minutesToHhmm(m));

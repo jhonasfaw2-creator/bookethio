@@ -245,10 +245,38 @@ describe('GET and PATCH /providers/me', () => {
     expect(myBusinessContract.parse(res.json())).toEqual(business);
   });
 
-  test('editing hours must keep closing after opening', async () => {
+  test('hours shown on the business come from the weekly hours', async () => {
     const { token } = await createBusiness(t);
-    expect((await patch(token, { closeTime: 6 })).statusCode).toBe(400);
-    const [row] = await t.db.select().from(businesses);
-    expect(row?.closeTime).toBe(20);
+    const res = await t.app.inject({
+      method: 'PUT',
+      url: '/providers/me/availability',
+      headers: bearer(token),
+      payload: {
+        workingHours: [
+          { dayOfWeek: 1, openTime: '09:30', closeTime: '18:00' },
+          { dayOfWeek: 6, openTime: '10:00', closeTime: '20:30' },
+        ],
+        daysOff: [],
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const mine = myBusinessContract.parse((await get(token)).json());
+    expect([mine.openTime, mine.closeTime]).toEqual([9, 21]);
+  });
+
+  test('closed every day shows no hours', async () => {
+    const { token } = await createBusiness(t);
+    await t.db.delete(workingHours);
+    const mine = myBusinessContract.parse((await get(token)).json());
+    expect([mine.openTime, mine.closeTime]).toEqual([null, null]);
+  });
+
+  test('hours are no longer edited here; the weekly hours stay the one place', async () => {
+    const { token } = await createBusiness(t);
+    const before = await t.db.select().from(workingHours);
+    const res = await patch(token, { openTime: 6, closeTime: 22 });
+    expect(res.statusCode).toBe(200);
+    expect(myBusinessContract.parse(res.json()).openTime).toBe(8);
+    expect(await t.db.select().from(workingHours)).toEqual(before);
   });
 });

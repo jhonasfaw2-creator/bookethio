@@ -138,6 +138,28 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - A refused renewal or a disabled account returns the user to the welcome screen with the reason.
   - A dropped connection keeps them signed in.
 
+### 11. One privacy policy, reachable in the app and from both stores: ✅ done
+- **What the stores require:**
+  - Apple: "a link to your privacy policy is required for all apps", in App Store Connect and inside the app (App Review Guideline 5.1.1).
+  - Google Play: "a comprehensive privacy policy accessible within the app and linked in the Play Console".
+- **Sources:**
+  - [Apple: App Review](https://developer.apple.com/distribute/app-review)
+  - [Google Play: User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
+- **What we did:**
+  - The backend serves `/legal/privacy` and `/legal/terms` from `backend/legal/*.md`.
+  - The app opens those same pages, so the store listings and the app always show one text.
+  - The texts are first drafts: BookEthio, Addis Ababa, 13+. They still need the support email and a legal review before launch.
+
+### 12. Where personal data is stored: ⚠️ decide before hosting (roadmap step 9)
+- **What the law says:** Ethiopia's Personal Data Protection Proclamation No. 1321/2024 (in force since July 2024) is reported to require personal data collected in Ethiopia to be stored on servers in Ethiopia. Transfers abroad are restricted.
+- **Sources:**
+  - [Michalsons: the Ethiopian data protection law](https://www.michalsons.com/blog/the-ethiopian-data-protection-law/75488)
+  - [Mondaq: compliance guide to Proclamation 1321/2024](https://www.mondaq.com/privacy-protection/1766200/ethiopian-personal-data-protection-law-proclamation-13212024-business-compliance-guide)
+  - These are law-firm summaries; the official gazette text wasn't found online.
+- **Plan:**
+  - Confirm with a lawyer before choosing a host.
+  - Prefer a host with servers in Ethiopia (for example Ethio Telecom or a local data centre), or get advice on the exceptions.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

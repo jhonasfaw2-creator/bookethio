@@ -162,6 +162,19 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - adding a category offers the same icons customers see, instead of an emoji box
   - admins can sign out
 
+- **2026-12-09: the "coming soon" buttons, finished.**
+  - **Privacy Policy and Terms of Service:** written (BookEthio, Addis Ababa, 13+) and served by the backend at `/legal/privacy` and `/legal/terms`. The same pages open in the app and will go in both store listings, which Apple and Google require.
+  - **Help & Support and Business support:** answers to common questions. The support email will appear once the organisation email exists (one setting: `app/lib/config/support_config.dart`).
+  - **Business page:** tap the phone number to call, or the address to open Google Maps.
+  - **Preferred area:** remembered, and Home starts there.
+  - **Provider Business tab:**
+    - Insights show this month's bookings, earnings, completed and cancelled.
+    - Verification explains Pending and Verified.
+    - Location opens the business details.
+    - Payouts is hidden until payments exist.
+  - Left for later: reviews (step 4) and photo uploads (step 4).
+  - **Found:** Ethiopia's data protection law may require hosting in Ethiopia. Check before choosing a host (see `docs/ENGINEERING-PRINCIPLES.md`, decision 12).
+
 - **2026-12-09: real booking references in the app.** The confirmation screen, the customer's bookings, the provider's appointment details and the admin's booking details all show the server's reference (like `BE-7KQ2MX`), so customer, provider and support quote the same code.
 
 ## What the app already has (screens built, needs the backend)

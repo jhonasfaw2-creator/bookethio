@@ -38,12 +38,27 @@ final class CategoryModel {
       id: json['id'] as String,
       titleEn: json['name'] as String,
       titleAm: json['name'] as String, // Amharic copy lands with l10n
-      icon: _iconForName(iconName),
+      icon: iconFor(iconName),
     );
   }
 
-  static IconData _iconForName(String name) {
-    switch (name) {
+  /// The icon keys the app knows. Admins pick from these so every category
+  /// shows a real icon to customers.
+  static const List<String> iconKeys = <String>[
+    'barber',
+    'beauty',
+    'fitness',
+    'medical',
+    'auto',
+    'photography',
+    'cleaning',
+    'moving',
+    'other',
+  ];
+
+  /// The icon for a key from [iconKeys]; anything else is a storefront.
+  static IconData iconFor(String name) {
+    switch (name.toLowerCase()) {
       case 'beauty':
         return Icons.face_retouching_natural;
       case 'barber':

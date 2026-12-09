@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../models/admin_text.dart';
+
 import '../../design_system/app_colors.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
@@ -125,7 +127,7 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
                   const Text('No working hours provided.'),
                 for (final hours in business.workingHours)
                   Text(
-                    'Day ${hours['dayOfWeek']}: ${hours['openTime']}–${hours['closeTime']}',
+                    '${weekdayName((hours['dayOfWeek'] as num?)?.toInt() ?? -1)} ${hours['openTime']}–${hours['closeTime']}',
                   ),
               ],
             ),

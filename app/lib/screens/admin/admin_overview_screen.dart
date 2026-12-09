@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../models/admin_text.dart';
+
 import '../../design_system/app_colors.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
@@ -372,7 +374,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                                   vertical: 6,
                                 ),
                                 child: Text(
-                                  '${action['adminName']}: ${action['action']} · ${action['entityType']}',
+                                  describeActivity(action),
                                   style: const TextStyle(
                                     color: AppColors.textPrimary,
                                   ),

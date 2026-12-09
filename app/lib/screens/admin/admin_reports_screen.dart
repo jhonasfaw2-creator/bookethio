@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../models/admin_text.dart';
+
 import '../../design_system/app_colors.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
@@ -136,7 +138,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Text(
-                              '${row['adminName']} · ${row['action']} · ${row['entityType']} · ${row['createdAt']}',
+                              describeActivity(row),
                             ),
                           ),
                       ],

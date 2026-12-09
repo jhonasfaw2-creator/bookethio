@@ -24,6 +24,7 @@ export default defineConfig({
         'src/modules/categories/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
         'src/modules/bookings/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
         'src/modules/notifications/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
+        'src/modules/admin/**': { lines: 90, functions: 90, branches: 85, statements: 90 },
       },
     },
   },

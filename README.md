@@ -20,20 +20,20 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 37% of the roadmap to launch**
+**Overall: 52% of the roadmap to launch**
 
 ```
-[███████░░░░░░░░░░░░░]  37%
+[██████████░░░░░░░░░░]  52%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
 | 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | ✅ All 5 pieces done · full phone run comes with app wiring |
-| 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
-| 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
-| 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
-| 5 | Finish every "coming soon" button | 8% | ⏳ |
+| 2 | Fix login expiry, HTTPS, server address on real phones | 5% | 🟡 Login expiry and phones done · HTTPS comes with hosting |
+| 3 | Real provider calendar (working hours, breaks, days off) | 5% | 🟡 Working · full phone check left |
+| 4 | Reviews, edit profile, photo uploads | 8% | 🟡 Edit name done · reviews and photos next |
+| 5 | Finish every "coming soon" button | 8% | 🟡 All done except reviews and photos (step 4) |
 | 6 | Amharic on every screen | 5% | ⏳ |
 | 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | ⏳ |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |

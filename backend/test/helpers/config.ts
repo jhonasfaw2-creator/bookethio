@@ -1,4 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Config } from '../../src/config.js';
 
 /** Config used by tests. databaseUrl comes from the Testcontainers global setup. */
@@ -14,4 +17,5 @@ export const testConfig: Config = {
   logLevel: 'silent',
   corsOrigins: [],
   sentryDsn: undefined,
+  uploadDir: mkdtempSync(join(tmpdir(), 'bookethio-uploads-')),
 };

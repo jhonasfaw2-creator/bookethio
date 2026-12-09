@@ -15,6 +15,8 @@ export interface Config {
   logLevel: (typeof LOG_LEVELS)[number];
   corsOrigins: string[];
   sentryDsn: string | undefined;
+  /** Folder where uploaded photos are kept, until hosting picks cloud storage. */
+  uploadDir: string;
 }
 
 /** Thrown when environment variables are missing or invalid. Lists every problem. */
@@ -43,6 +45,7 @@ const envSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     CORS_ORIGINS: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
+    UPLOAD_DIR: z.string().min(1).default('uploads'),
   })
   .superRefine((env, ctx) => {
     // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
@@ -79,5 +82,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
     sentryDsn: e.SENTRY_DSN,
+    uploadDir: e.UPLOAD_DIR,
   };
 }

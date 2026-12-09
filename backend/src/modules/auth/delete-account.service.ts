@@ -16,6 +16,7 @@ import {
 } from '../../db/schema.js';
 import { formatAddisDateTime } from '../../lib/clock-time.js';
 import { forbidden } from '../../lib/errors.js';
+import { keyOf } from '../../lib/photos/store.js';
 import { notify } from '../notifications/service.js';
 import { recomputeRating } from '../reviews/service.js';
 
@@ -74,6 +75,10 @@ export async function deleteAccount(deps: AppDeps, user: User): Promise<void> {
       })
       .where(eq(users.id, user.id));
   });
+
+  // The photo file goes once the database no longer points at it.
+  const photoKey = keyOf(user.photoUrl);
+  if (photoKey) await deps.photos?.remove(photoKey);
 }
 
 /** Hides the business and tells each customer with an upcoming visit that it's cancelled. */

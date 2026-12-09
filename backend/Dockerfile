@@ -30,6 +30,9 @@ COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
 COPY legal ./legal
 COPY package.json ./
+# Photos are written here; mount a volume on it so they survive a redeploy.
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+VOLUME /app/uploads
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \

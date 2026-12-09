@@ -21,6 +21,9 @@ import { adminRoutes } from './modules/admin/routes.js';
 import { legalRoutes } from './modules/legal/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { customerBookingRoutes } from './modules/bookings/routes-customer.js';
+import { photoRoutes } from './modules/photos/routes.js';
+import { DiskPhotoStore, type PhotoStore } from './lib/photos/store.js';
+import multipart from '@fastify/multipart';
 import { reviewRoutes } from './modules/reviews/routes.js';
 import { providerBookingRoutes } from './modules/bookings/routes-provider.js';
 import { categoryRoutes } from './modules/categories/routes.js';
@@ -39,11 +42,18 @@ export interface AppDeps {
   rateLimitMax?: number;
   /** OTP requests per minute per IP. Default 30. */
   otpRateLimitMax?: number;
+  /** Where photos are kept. Default: a folder on disk (config.uploadDir). */
+  photos?: PhotoStore;
 }
+
+/** Upload size limit for one photo. Phone photos are 2–6 MB. */
+const PHOTO_MAX_BYTES = 10 * 1_048_576;
 
 const ONE_MIB = 1_048_576;
 
-export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
+  const photos = input.photos ?? new DiskPhotoStore(input.config.uploadDir);
+  const deps: AppDeps = { ...input, photos };
   const { config } = deps;
 
   const app = Fastify({
@@ -67,6 +77,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     origin: config.corsOrigins.length > 0 ? config.corsOrigins : false,
   });
   await app.register(compress);
+  await app.register(multipart, { limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 0 } });
   await app.register(rateLimit, {
     max: deps.rateLimitMax ?? 100,
     timeWindow: '1 minute',
@@ -94,6 +105,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   notificationRoutes(app, deps);
   customerBookingRoutes(app, deps);
   reviewRoutes(app, deps);
+  photoRoutes(app, deps, photos);
   adminRoutes(app, deps);
   legalRoutes(app);
 

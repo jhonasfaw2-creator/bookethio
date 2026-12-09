@@ -154,6 +154,8 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - A customer can list a business with the same account, and a provider can switch to booking, as on Airbnb.
   - "Log out" really signs out; providers got a "Sign out" button.
 
+- **2026-12-09: real booking references in the app.** The confirmation screen, the customer's bookings, the provider's appointment details and the admin's booking details all show the server's reference (like `BE-7KQ2MX`), the same one on every side, so a customer can read it out and the provider finds the booking.
+
 - **2026-12-09: real booking references in the app.** The confirmation screen, the customer's bookings, the provider's appointment details and the admin's booking details all show the server's reference (like `BE-7KQ2MX`), so customer, provider and support quote the same code.
 
 ## What the app already has (screens built, needs the backend)

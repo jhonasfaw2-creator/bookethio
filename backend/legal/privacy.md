@@ -55,7 +55,8 @@ We do not sell your personal data, and we do not show advertising.
 ## Your choices and rights
 
 - You can see and change your name in the app (Profile → Edit Profile).
-- You can ask us for a copy of your data, to correct it, or to delete your account, using the contact details below.
+- You can delete your account yourself in the app: **You → Delete account**. Your name, phone number and photo are erased straight away, you are signed out everywhere, and any upcoming bookings are cancelled. Past bookings stay in the business's records without your name, phone or notes. If you own a business, it is taken off BookEthio and its customers with upcoming visits are told.
+- You can ask us for a copy of your data or to correct it, using the contact details below.
 - You can turn in-app notifications off in Notification settings.
 
 ## Children

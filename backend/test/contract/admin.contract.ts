@@ -81,3 +81,13 @@ export const adminBookingContract = z.object({
   notes: z.string().nullable(),
 });
 export const adminBookingsContract = z.object({ bookings: z.array(adminBookingContract) });
+
+/** `AdminApi._category`. */
+export const adminCategoryContract = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  iconName: z.string(),
+  businessCount: z.number().int(),
+  isActive: z.boolean(),
+});
+export const adminCategoriesContract = z.object({ categories: z.array(adminCategoryContract) });

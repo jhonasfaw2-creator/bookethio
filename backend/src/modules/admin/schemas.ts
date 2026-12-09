@@ -96,3 +96,38 @@ export const adminBookingResponse = z.object({
 });
 export type AdminBookingResponse = z.infer<typeof adminBookingResponse>;
 export const adminBookingsResponse = z.object({ bookings: z.array(adminBookingResponse) });
+
+// ── Categories ──
+const categoryName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .refine((n) => /[A-Za-z0-9]/.test(n), {
+    error: 'Use an English name; add the Amharic one in nameAm',
+  });
+
+export const createCategoryBody = z.object({
+  name: categoryName,
+  iconName: z.string().trim().min(1).max(40),
+  nameAm: z.string().trim().max(40).optional(),
+});
+export type CreateCategoryBody = z.infer<typeof createCategoryBody>;
+
+export const updateCategoryBody = z.object({
+  name: categoryName.optional(),
+  iconName: z.string().trim().min(1).max(40).optional(),
+  nameAm: z.string().trim().max(40).optional(),
+  isActive: z.boolean().optional(),
+});
+export type UpdateCategoryBody = z.infer<typeof updateCategoryBody>;
+
+export const adminCategoryResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  iconName: z.string(),
+  businessCount: z.number(),
+  isActive: z.boolean(),
+});
+export type AdminCategoryResponse = z.infer<typeof adminCategoryResponse>;
+export const adminCategoriesResponse = z.object({ categories: z.array(adminCategoryResponse) });

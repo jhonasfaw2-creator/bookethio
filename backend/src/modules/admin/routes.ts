@@ -4,7 +4,12 @@ import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { AdminBookingsService } from './bookings.service.js';
 import { AdminBusinessesService } from './businesses.service.js';
+import { AdminCategoriesService } from './categories.service.js';
 import {
+  adminCategoriesResponse,
+  adminCategoryResponse,
+  createCategoryBody,
+  updateCategoryBody,
   adminBookingsResponse,
   bookingsQuery,
   adminBusinessResponse,
@@ -30,6 +35,7 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
   const usersSvc = new AdminUsersService(deps);
   const businessesSvc = new AdminBusinessesService(deps);
   const bookingsSvc = new AdminBookingsService(deps);
+  const categoriesSvc = new AdminCategoriesService(deps);
 
   r.get(
     '/admin/users',
@@ -82,5 +88,35 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
       schema: { tags, querystring: bookingsQuery, response: { 200: adminBookingsResponse } },
     },
     async (request) => ({ bookings: await bookingsSvc.list(request.query) }),
+  );
+
+  r.get(
+    '/admin/categories',
+    { onRequest, schema: { tags, response: { 200: adminCategoriesResponse } } },
+    async () => ({ categories: await categoriesSvc.list() }),
+  );
+
+  r.post(
+    '/admin/categories',
+    {
+      onRequest,
+      schema: { tags, body: createCategoryBody, response: { 201: adminCategoryResponse } },
+    },
+    async (request, reply) =>
+      reply.status(201).send(await categoriesSvc.create(authOf(request).user, request.body)),
+  );
+
+  r.patch(
+    '/admin/categories/:id',
+    {
+      onRequest,
+      schema: {
+        tags,
+        params: idParams,
+        body: updateCategoryBody,
+        response: { 200: adminCategoryResponse },
+      },
+    },
+    (request) => categoriesSvc.update(authOf(request).user, request.params.id, request.body),
   );
 }

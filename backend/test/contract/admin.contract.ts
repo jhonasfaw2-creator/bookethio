@@ -64,3 +64,20 @@ export const adminBusinessContract = z.object({
   ),
 });
 export const adminBusinessesContract = z.object({ businesses: z.array(adminBusinessContract) });
+
+/** `AdminApi._booking`. The app knows four statuses only. */
+export const adminBookingContract = z.object({
+  id: z.string().min(1),
+  reference: z.string(),
+  customerName: z.string(),
+  businessName: z.string(),
+  serviceName: z.string(),
+  amountETB: z.number(),
+  scheduledAt: isoUtc,
+  status: z.enum(['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED']),
+  customerPhone: z.string().nullable(),
+  providerPhone: z.string().nullable(),
+  durationMinutes: z.number().int(),
+  notes: z.string().nullable(),
+});
+export const adminBookingsContract = z.object({ bookings: z.array(adminBookingContract) });

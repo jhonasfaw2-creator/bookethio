@@ -72,3 +72,27 @@ export type AdminBusinessResponse = z.infer<typeof adminBusinessResponse>;
 export const adminBusinessesResponse = z.object({ businesses: z.array(adminBusinessResponse) });
 
 export const businessStatusBody = z.object({ status: businessStatus });
+
+// ── Bookings ──
+/** The four statuses the app's admin screens know. */
+const appBookingStatus = z.enum(['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED']);
+
+export const bookingsQuery = z.object({ ...pageQuery, status: appBookingStatus.optional() });
+export type BookingsQuery = z.infer<typeof bookingsQuery>;
+
+export const adminBookingResponse = z.object({
+  id: z.string(),
+  reference: z.string(),
+  customerName: z.string(),
+  businessName: z.string(),
+  serviceName: z.string(),
+  amountETB: z.number(),
+  scheduledAt: z.string(),
+  status: appBookingStatus,
+  customerPhone: z.string().nullable(),
+  providerPhone: z.string().nullable(),
+  durationMinutes: z.number(),
+  notes: z.string().nullable(),
+});
+export type AdminBookingResponse = z.infer<typeof adminBookingResponse>;
+export const adminBookingsResponse = z.object({ bookings: z.array(adminBookingResponse) });

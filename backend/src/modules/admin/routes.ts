@@ -2,8 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import { AdminBookingsService } from './bookings.service.js';
 import { AdminBusinessesService } from './businesses.service.js';
 import {
+  adminBookingsResponse,
+  bookingsQuery,
   adminBusinessResponse,
   adminBusinessesResponse,
   businessStatusBody,
@@ -26,6 +29,7 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
   const tags = ['admin'];
   const usersSvc = new AdminUsersService(deps);
   const businessesSvc = new AdminBusinessesService(deps);
+  const bookingsSvc = new AdminBookingsService(deps);
 
   r.get(
     '/admin/users',
@@ -69,5 +73,14 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
     },
     (request) =>
       businessesSvc.setStatus(authOf(request).user, request.params.id, request.body.status),
+  );
+
+  r.get(
+    '/admin/bookings',
+    {
+      onRequest,
+      schema: { tags, querystring: bookingsQuery, response: { 200: adminBookingsResponse } },
+    },
+    async (request) => ({ bookings: await bookingsSvc.list(request.query) }),
   );
 }

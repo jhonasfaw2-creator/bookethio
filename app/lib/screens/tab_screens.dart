@@ -10,9 +10,10 @@ import '../models/customer_model.dart';
 import '../models/mock_data.dart'; // Used only by the debug booking fixture.
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
+import '../services/area_preference.dart';
+import '../services/links.dart';
+import 'help_screen.dart';
 import '../services/favorite_storage.dart';
-import '../models/availability_models.dart';
-import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
 import '../widgets/animated_swap.dart';
 import '../widgets/app_content.dart';
@@ -339,62 +340,6 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
   }
 
-  // Kept for reference; delete when the mock is fully gone.
-  // ignore: unused_element
-  static List<CustomerBookingModel> _demoBookings() {
-    final DateTime today = DateTime.now();
-    DateTime day(int offset) =>
-        DateTime(today.year, today.month, today.day + offset);
-    final List<ServiceProviderModel> providers = MockData.generateProviders(
-      count: 4,
-    );
-    final List<ServiceModel> services = <ServiceModel>[
-      ...MockData.servicesFor(providers[0].id).take(1),
-      ...MockData.servicesFor(providers[1].id).take(1),
-      ...MockData.servicesFor(providers[2].id).take(1),
-      ...MockData.servicesFor(providers[3].id).take(1),
-    ];
-    TimeSlotModel slot(String id, int hour, int minute) =>
-        TimeSlotModel(id: id, hour: hour, minute: minute, isAvailable: true);
-    return <CustomerBookingModel>[
-      CustomerBookingModel(
-        id: 'booking_001',
-        provider: providers[0],
-        service: services[0],
-        date: day(2),
-        slot: slot('booking_001_slot', 14, 30),
-        status: BookingStatus.upcoming,
-        canCancel: true,
-        canReschedule: true,
-      ),
-      CustomerBookingModel(
-        id: 'booking_002',
-        provider: providers[1],
-        service: services[1],
-        date: day(5),
-        slot: slot('booking_002_slot', 9, 0),
-        status: BookingStatus.upcoming,
-        canReschedule: true,
-      ),
-      CustomerBookingModel(
-        id: 'booking_003',
-        provider: providers[2],
-        service: services[2],
-        date: day(-6),
-        slot: slot('booking_003_slot', 16, 0),
-        status: BookingStatus.completed,
-      ),
-      CustomerBookingModel(
-        id: 'booking_004',
-        provider: providers[3],
-        service: services[3],
-        date: day(-14),
-        slot: slot('booking_004_slot', 11, 0),
-        status: BookingStatus.cancelled,
-      ),
-    ];
-  }
-
   Future<void> _cancel(CustomerBookingModel booking) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -425,12 +370,14 @@ class _BookingsScreenState extends State<BookingsScreen> {
             .map((b) => b.id == updated.id ? updated : b)
             .toList();
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Booking cancelled.')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Booking cancelled.')));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -458,8 +405,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
               );
             } on ApiException catch (error) {
               if (!mounted) return;
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(error.message)));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(error.message)));
             }
           },
         ),
@@ -989,11 +937,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<ServiceProviderModel> _saved = const [];
   bool _favoritesLoading = true;
   String? _favoritesError;
+  DeliveryArea _area = DeliveryArea.all;
 
   @override
   void initState() {
     super.initState();
     _loadFavorites();
+    AreaPreference.instance.load().then((DeliveryArea area) {
+      if (mounted) setState(() => _area = area);
+    });
   }
 
   Future<void> _loadFavorites() async {
@@ -1029,12 +981,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       }
     }
-  }
-
-  void _demoAction(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _pickLanguage(BuildContext context) async {
@@ -1104,15 +1050,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       useSafeArea: true,
       barrierColor: AppColors.backdrop,
       builder: (BuildContext sheetContext) {
-        const List<DeliveryArea> areas = <DeliveryArea>[
-          DeliveryArea(id: 'bole', name: 'Bole'),
-          DeliveryArea(id: 'kazanchis', name: 'Kazanchis'),
-          DeliveryArea(id: 'piassa', name: 'Piassa'),
-          DeliveryArea(id: 'megenagna', name: 'Megenagna'),
-          DeliveryArea(id: 'sarbet', name: 'Sarbet'),
-          DeliveryArea(id: 'gerji', name: 'Gerji'),
-        ];
-        final String current = widget.customer?.area ?? 'Bole';
+        const List<DeliveryArea> areas = DeliveryArea.known;
+        final String current = _area.id;
         return SafeArea(
           top: false,
           child: Column(
@@ -1153,7 +1092,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.textSecondary,
                         ),
                         title: Text(area.name, style: AppTypography.bodyLarge),
-                        trailing: area.name == current
+                        trailing: area.id == current
                             ? const Icon(
                                 Icons.check,
                                 size: 20,
@@ -1171,7 +1110,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
     );
     if (selected != null && context.mounted) {
-      _demoAction(context, 'Preferred area set to ${selected.name}.');
+      await AreaPreference.instance.save(selected);
+      if (!context.mounted) return;
+      setState(() => _area = selected);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Home will start in ${selected.name}.')),
+      );
     }
   }
 
@@ -1251,15 +1195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     OutlinedButton(
-                      onPressed:
-                          widget.onEditProfile ??
-                          () => _demoAction(
-                            context,
-                            isAmharic
-                                ? 'አርትዖት በቅርቡ ይመጣል።'
-                                : 'Edit profile '
-                                      'comes with accounts (Prompt 9).',
-                          ),
+                      onPressed: widget.onEditProfile,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1329,15 +1265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     trailing: _TrailingBadge(
                       count: widget.upcomingBookingCount,
                     ),
-                    onTap:
-                        widget.onOpenBookingHistory ??
-                        () => _demoAction(
-                          context,
-                          isAmharic
-                              ? 'ወደ ቦታ ማስያዣዎች ይለፉ።'
-                              : 'Open the '
-                                    'Bookings tab to see your history.',
-                        ),
+                    onTap: widget.onOpenBookingHistory,
                   ),
                   ListTile(
                     leading: const Icon(
@@ -1364,7 +1292,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: Text(
                       widget.isProvider
                           ? (isAmharic ? 'የቢዝነስ ዳሽቦርድ' : 'Business dashboard')
-                          : (isAmharic ? 'ቢዝነስዎን ያስመዝግቡ' : 'List your business'),
+                          : (isAmharic
+                                ? 'ቢዝነስዎን ያስመዝግቡ'
+                                : 'List your business'),
                     ),
                     subtitle: Text(
                       widget.isProvider
@@ -1417,7 +1347,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       isAmharic ? 'የመረጡት አካባቢ' : 'Location preference',
                     ),
                     trailing: Text(
-                      '${user.area}, ${user.city}',
+                      '${_area.name}, ${user.city}',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1447,12 +1377,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       size: 20,
                       color: AppColors.textSecondary,
                     ),
-                    onTap: () => _demoAction(
-                      context,
-                      isAmharic
-                          ? 'ድጋፍ በቅርቡ።'
-                          : 'Support center arrives with '
-                                'messaging (Prompt 8).',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HelpScreen(),
+                      ),
                     ),
                   ),
                   ListTile(
@@ -1467,13 +1395,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       size: 20,
                       color: AppColors.textSecondary,
                     ),
-                    onTap: () => _demoAction(
-                      context,
-                      isAmharic
-                          ? 'የግላዊነት መመሪያ በቅርቡ።'
-                          : 'Privacy policy opens '
-                                'here once legal copy is ready.',
-                    ),
+                    onTap: () => openLink(context, legalUri('privacy')),
                   ),
                   ListTile(
                     leading: const Icon(
@@ -1487,13 +1409,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       size: 20,
                       color: AppColors.textSecondary,
                     ),
-                    onTap: () => _demoAction(
-                      context,
-                      isAmharic
-                          ? 'የአገልግሎት ውሎች በቅርቡ።'
-                          : 'Terms of Service open '
-                                'here once legal copy is ready.',
-                    ),
+                    onTap: () => openLink(context, legalUri('terms')),
                   ),
                 ],
               ),

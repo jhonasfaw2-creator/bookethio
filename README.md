@@ -147,6 +147,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - A suspended account or a refused login returns to the welcome screen with the reason.
   - A dropped connection never signs anyone out.
 
+- **2026-12-09: first two-phone test (provider on a Galaxy S20, customer on a Galaxy M13), and its fixes.**
+  - The customer home now shows businesses from the whole city, not just Bole.
+  - A business page loads its real open times; one with none says so instead of crashing.
+  - The profile tab shows the signed-in person; "Edit Profile" changes your name.
+  - A customer can list a business with the same account, and a provider can switch to booking, as on Airbnb.
+  - "Log out" really signs out; providers got a "Sign out" button.
+
 ## What the app already has (screens built, needs the backend)
 
 - **Customer:** browse categories, search providers, provider profiles, book a time, my bookings (cancel or reschedule), notifications, English and Amharic

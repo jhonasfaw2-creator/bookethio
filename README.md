@@ -47,7 +47,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
-| 1 | Chair count, browse without an account, reminders, push notifications | ⏳ |
+| 1 | Chair count ✅, browse without an account, reminders, push notifications | 🟡 Chair count done |
 | 2 | Booking-fee payments (Chapa) with refunds | ⏳ |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |

@@ -240,6 +240,17 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Profiles show today's hours, or "closed" on a closed day or day off. The provider's own view shows the week's earliest opening and latest closing.
   - The app edits hours in one place only (Business → Opening hours).
 
+### 20. Chair count: the database still prevents double booking ✅
+- **The rule (PostgreSQL docs):** a booking system keeps resources from being double-booked with an exclusion constraint on (resource, time range), the official room-reservation example.
+- **Sources:**
+  - [PostgreSQL: constraints on ranges (room reservation example)](https://www.postgresql.org/docs/current/rangetypes.html#RANGETYPES-CONSTRAINT)
+- **What we did:**
+  - Each business sets how many customers it serves at the same time (1 to 50 chairs, bays or staff; default 1, which keeps the old behaviour).
+  - Each booking holds a chair number. The no-overlap rule now applies per chair, so the database, not app code, still guarantees no chair is booked twice.
+  - A booking takes the lowest free chair. If someone takes that chair at the same instant, it retries the next free one (a savepoint per try), so three people tapping the same time at a two-chair shop get exactly two bookings (tested, repeated).
+  - A time shows as free while at least one chair is free for the whole service. Lowering the chair count keeps existing bookings.
+- **Not yet:** choosing a specific staff member. That needs staff calendars (after launch).
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

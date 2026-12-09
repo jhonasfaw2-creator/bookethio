@@ -20,3 +20,36 @@ export function minutesToHhmm(total: number): string {
 export function addisToday(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Addis_Ababa' }).format(now);
 }
+
+/** Addis Ababa is UTC+3 all year (no daylight saving). */
+const ADDIS_OFFSET_MS = 3 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The UTC instant at which an Addis date ("YYYY-MM-DD") begins. */
+export function addisDayStart(date: string): Date {
+  return new Date(Date.parse(`${date}T00:00:00Z`) - ADDIS_OFFSET_MS);
+}
+
+/** "2026-12-31" + 1 → "2027-01-01". */
+export function addDays(date: string, n: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Weekday of a calendar date, 0 = Sunday … 6 = Saturday. */
+export function addisWeekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+const humanFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Africa/Addis_Ababa',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** "Wed, Dec 9, 3:30 PM" in Addis time, for notification text. */
+export function formatAddisDateTime(d: Date): string {
+  return humanFormat.format(d).replace(/\s/g, ' ');
+}

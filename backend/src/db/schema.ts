@@ -223,3 +223,88 @@ export const daysOff = pgTable(
   (t) => [primaryKey({ columns: [t.businessId, t.date] })],
 );
 export type DayOff = typeof daysOff.$inferSelect;
+
+// ── Bookings ─────────────────────────────────────────────────────────────────
+
+export const bookingStatus = pgEnum('booking_status', [
+  'PENDING',
+  'CONFIRMED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+]);
+export type BookingStatus = (typeof bookingStatus.enumValues)[number];
+
+/** Statuses that hold a time slot. The no-overlap constraint uses the same list. */
+export const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'] as const;
+
+export const cancelledBy = pgEnum('cancelled_by', ['CUSTOMER', 'PROVIDER']);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    /** Short code people can read out loud, e.g. BE-7KQ2MX. */
+    reference: text('reference').notNull().unique(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => users.id),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: bookingStatus('status').notNull(),
+    /** Copied from the service at booking time, so later edits don't rewrite history. */
+    priceSantim: integer('price_santim').notNull(),
+    durationMins: smallint('duration_mins').notNull(),
+    notes: text('notes'),
+    /** Set when the customer booked for someone else. */
+    guestName: text('guest_name'),
+    guestPhone: text('guest_phone'),
+    cancelledBy: cancelledBy('cancelled_by'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('bookings_business_starts_idx').on(t.businessId, t.startsAt),
+    index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    check('bookings_time_check', sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);
+export type Booking = typeof bookings.$inferSelect;
+
+// ── Notifications ────────────────────────────────────────────────────────────
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('notifications_user_created_idx').on(t.userId, t.createdAt.desc())],
+);
+export type Notification = typeof notifications.$inferSelect;
+
+export const notificationPrefs = pgTable('notification_prefs', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  inAppEnabled: boolean('in_app_enabled').notNull().default(true),
+});

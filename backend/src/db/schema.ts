@@ -339,3 +339,29 @@ export const idempotencyKeys = pgTable(
     index('idempotency_keys_created_idx').on(t.createdAt),
   ],
 );
+
+// ── Admin audit log ──────────────────────────────────────────────────────────
+
+/**
+ * Every admin change, written in the same transaction as the change. Append-only: a trigger
+ * (migration 0008) refuses UPDATE and DELETE, so history can't be rewritten (OWASP A09).
+ */
+export const adminAuditLog = pgTable(
+  'admin_audit_log',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => users.id),
+    action: text('action').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    /** Ids and statuses only, never phones or names. */
+    details: jsonb('details'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('admin_audit_log_created_idx').on(t.createdAt.desc())],
+);
+export type AdminAuditEntry = typeof adminAuditLog.$inferSelect;

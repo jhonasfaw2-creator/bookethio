@@ -50,6 +50,20 @@
       "when": 1796800812688,
       "tag": "0006_idempotency_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796803952564,
+      "tag": "0007_admin_audit_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796803953081,
+      "tag": "0008_audit_append_only",
+      "breakpoints": true
     }
   ]
 }

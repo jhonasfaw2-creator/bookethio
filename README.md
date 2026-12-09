@@ -140,6 +140,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - all 10 admin routes are refused to everyone except admins, checked by a test
   - 306 tests
 
+- **2026-12-09: app: returning users and expired logins.**
+  - Signing in again goes straight to your home screen; only new users see account setup.
+  - A provider who never finished their business is taken back to business setup.
+  - An expired login renews itself quietly; requests that expire together share one renewal.
+  - A suspended account or a refused login returns to the welcome screen with the reason.
+  - A dropped connection never signs anyone out.
+
 ## What the app already has (screens built, needs the backend)
 
 - **Customer:** browse categories, search providers, provider profiles, book a time, my bookings (cancel or reschedule), notifications, English and Amharic

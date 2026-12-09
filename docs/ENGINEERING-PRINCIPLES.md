@@ -125,6 +125,19 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - **What we did:** suspending bumps the user's token version (old access tokens stop working) and revokes their refresh tokens. They can sign in again only after an admin restores them.
 
+### 10. An expired login renews itself, once: ✅ done
+- **What the big ones did:**
+  - Supabase's open-source auth client runs only one token renewal at a time. Every request that expires meanwhile shares it (`refreshingDeferred` in `_callRefreshToken`).
+  - It signs the user out only when the server refuses the renewal, never when the network drops.
+- **Why it matters:** the server uses refresh-token rotation (RFC 9700 §4.14.2). A second, parallel renewal would present a used token, and the server would end the session as a suspected theft.
+- **Sources:**
+  - [Supabase auth-js `GoTrueClient.ts`](https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/src/GoTrueClient.ts)
+  - [RFC 9700, OAuth 2.0 Security Best Current Practice, §4.14.2](https://www.rfc-editor.org/rfc/rfc9700.html)
+- **What we did:**
+  - The app renews once, shares that renewal and repeats the request once.
+  - A refused renewal or a disabled account returns the user to the welcome screen with the reason.
+  - A dropped connection keeps them signed in.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

@@ -15,6 +15,8 @@ import { minutesToHhmm } from '../../lib/clock-time.js';
 import { notFound } from '../../lib/errors.js';
 import { containsPattern } from '../../lib/like.js';
 import { santimToEtb } from '../../lib/money.js';
+import { nowFrom } from '../../lib/now.js';
+import { single } from '../../lib/rows.js';
 import { isUuid } from '../../lib/uuid.js';
 import { recordAudit } from './audit.js';
 import type { AdminBusinessResponse, BusinessesQuery } from './schemas.js';
@@ -111,7 +113,7 @@ export class AdminBusinessesService {
 
   async setStatus(admin: User, id: string, status: BusinessStatus): Promise<AdminBusinessResponse> {
     if (!isUuid(id)) throw notFound('Business not found');
-    const now = this.deps.now?.() ?? new Date();
+    const now = nowFrom(this.deps);
     return this.deps.db.transaction(async (tx) => {
       const [current] = await tx
         .select()
@@ -133,9 +135,10 @@ export class AdminBusinessesService {
           now,
         );
       }
-      const [view] = await loadBusinesses(tx, eq(businesses.id, id), { limit: 1, offset: 0 });
-      if (!view) throw notFound('Business not found');
-      return view;
+      return single(
+        await loadBusinesses(tx, eq(businesses.id, id), { limit: 1, offset: 0 }),
+        notFound('Business not found'),
+      );
     });
   }
 }

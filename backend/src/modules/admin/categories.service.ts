@@ -3,6 +3,8 @@ import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
 import { businesses, categories, type Category, type User } from '../../db/schema.js';
 import { conflict, notFound } from '../../lib/errors.js';
+import { nowFrom } from '../../lib/now.js';
+import { single } from '../../lib/rows.js';
 import { slugify } from '../../lib/slug.js';
 import { recordAudit } from './audit.js';
 import type { AdminCategoryResponse, CreateCategoryBody, UpdateCategoryBody } from './schemas.js';
@@ -35,7 +37,7 @@ export class AdminCategoriesService {
   constructor(private readonly deps: AppDeps) {}
 
   private now(): Date {
-    return this.deps.now?.() ?? new Date();
+    return nowFrom(this.deps);
   }
 
   list(): Promise<AdminCategoryResponse[]> {
@@ -46,7 +48,12 @@ export class AdminCategoriesService {
     const id = slugify(body.name);
     const now = this.now();
     return this.deps.db.transaction(async (tx) => {
-      const [last] = await tx.select({ n: max(categories.sortOrder) }).from(categories);
+      const last = single(
+        await tx
+          .select({ n: sql<number>`coalesce(${max(categories.sortOrder)}, 0)::int` })
+          .from(categories),
+        new Error('aggregate returned no row'),
+      );
       const [row] = await tx
         .insert(categories)
         .values({
@@ -54,7 +61,7 @@ export class AdminCategoriesService {
           name: body.name,
           nameAm: body.nameAm ?? '',
           iconName: body.iconName,
-          sortOrder: (last?.n ?? 0) + 1,
+          sortOrder: last.n + 1,
         })
         .onConflictDoNothing()
         .returning();
@@ -64,9 +71,7 @@ export class AdminCategoriesService {
         { adminId: admin.id, action: 'CATEGORY_CREATED', entityType: 'CATEGORY', entityId: id },
         now,
       );
-      const [view] = await withCounts(tx, id);
-      if (!view) throw notFound('Category not found');
-      return view;
+      return single(await withCounts(tx, id), notFound('Category not found'));
     });
   }
 
@@ -103,9 +108,7 @@ export class AdminCategoriesService {
           now,
         );
       }
-      const [view] = await withCounts(tx, id);
-      if (!view) throw notFound('Category not found');
-      return view;
+      return single(await withCounts(tx, id), notFound('Category not found'));
     });
   }
 }

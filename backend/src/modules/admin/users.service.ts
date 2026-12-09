@@ -1,8 +1,10 @@
-import { and, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import { refreshTokens, users, type User } from '../../db/schema.js';
 import { conflict, notFound } from '../../lib/errors.js';
-import { containsPattern } from '../../lib/like.js';
+import { containsAny } from '../../lib/like.js';
+import { nowFrom } from '../../lib/now.js';
+import { single } from '../../lib/rows.js';
 import { isUuid } from '../../lib/uuid.js';
 import { recordAudit } from './audit.js';
 import type { AdminUserResponse, UsersQuery } from './schemas.js';
@@ -27,11 +29,7 @@ export class AdminUsersService {
   async list(query: UsersQuery): Promise<AdminUserResponse[]> {
     const filters: SQL[] = [];
     if (query.role) filters.push(eq(users.role, query.role));
-    if (query.q) {
-      const pattern = containsPattern(query.q);
-      const match = or(ilike(users.name, pattern), ilike(users.phone, pattern));
-      if (match) filters.push(match);
-    }
+    if (query.q) filters.push(containsAny(query.q, [users.name, users.phone]));
     const rows = await this.deps.db
       .select()
       .from(users)
@@ -51,22 +49,24 @@ export class AdminUsersService {
     if (id === admin.id) {
       throw conflict('CANNOT_CHANGE_SELF', "You can't change your own account's status.");
     }
-    const now = this.deps.now?.() ?? new Date();
+    const now = nowFrom(this.deps);
     return this.deps.db.transaction(async (tx) => {
       const [current] = await tx.select().from(users).where(eq(users.id, id)).for('update');
       if (!current) throw notFound('User not found');
       if (current.isActive === isActive) return toAdminUser(current);
 
-      const [updated] = await tx
-        .update(users)
-        .set(
-          isActive
-            ? { isActive, updatedAt: now }
-            : { isActive, tokenVersion: current.tokenVersion + 1, updatedAt: now },
-        )
-        .where(eq(users.id, id))
-        .returning();
-      if (!updated) throw notFound('User not found');
+      const updated = single(
+        await tx
+          .update(users)
+          .set(
+            isActive
+              ? { isActive, updatedAt: now }
+              : { isActive, tokenVersion: current.tokenVersion + 1, updatedAt: now },
+          )
+          .where(eq(users.id, id))
+          .returning(),
+        notFound('User not found'),
+      );
       if (!isActive) {
         await tx
           .update(refreshTokens)

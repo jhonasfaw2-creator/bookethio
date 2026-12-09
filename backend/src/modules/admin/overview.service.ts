@@ -2,6 +2,8 @@ import { count, eq, sql, sum } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import { bookings, businesses, users } from '../../db/schema.js';
 import { santimToEtb } from '../../lib/money.js';
+import { nowFrom } from '../../lib/now.js';
+import { single } from '../../lib/rows.js';
 import { recentActivity } from './audit.js';
 import { APP_STATUS, loadAdminBookings } from './bookings.service.js';
 import { loadBusinesses } from './businesses.service.js';
@@ -16,8 +18,9 @@ export class AdminOverviewService {
   async stats(): Promise<AdminStats> {
     const { db } = this.deps;
     // Raw SQL needs the time as text; postgres-js doesn't serialise a Date inside sql``.
-    const weekAgo = new Date((this.deps.now?.() ?? new Date()).getTime() - WEEK_MS).toISOString();
-    const [[u], [b], [k]] = await Promise.all([
+    const weekAgo = new Date(nowFrom(this.deps).getTime() - WEEK_MS).toISOString();
+    const noRow = new Error('aggregate returned no row');
+    const [userRows, businessRows, bookingRows] = await Promise.all([
       db
         .select({
           total: count(),
@@ -40,14 +43,17 @@ export class AdminOverviewService {
         })
         .from(bookings),
     ]);
+    const u = single(userRows, noRow);
+    const b = single(businessRows, noRow);
+    const k = single(bookingRows, noRow);
     return {
-      totalUsers: u?.total ?? 0,
-      activeBusinesses: b?.active ?? 0,
-      totalBookings: k?.total ?? 0,
-      pendingVerifications: b?.pending ?? 0,
-      totalRevenueETB: santimToEtb(k?.revenueSantim ?? 0),
-      newUsersThisWeek: u?.newThisWeek ?? 0,
-      newBusinessesThisWeek: b?.newThisWeek ?? 0,
+      totalUsers: u.total,
+      activeBusinesses: b.active,
+      totalBookings: k.total,
+      pendingVerifications: b.pending,
+      totalRevenueETB: santimToEtb(k.revenueSantim),
+      newUsersThisWeek: u.newThisWeek,
+      newBusinessesThisWeek: b.newThisWeek,
     };
   }
 

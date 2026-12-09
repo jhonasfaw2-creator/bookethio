@@ -1,8 +1,8 @@
-import { and, desc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
 import { bookings, businesses, services, users, type BookingStatus } from '../../db/schema.js';
-import { containsPattern } from '../../lib/like.js';
+import { containsAny } from '../../lib/like.js';
 import { santimToEtb } from '../../lib/money.js';
 import type { AdminBookingResponse, BookingsQuery } from './schemas.js';
 
@@ -74,13 +74,7 @@ export class AdminBookingsService {
     const filters: SQL[] = [];
     if (query.status) filters.push(inArray(bookings.status, INTERNAL[query.status]));
     if (query.q) {
-      const pattern = containsPattern(query.q);
-      const match = or(
-        ilike(bookings.reference, pattern),
-        ilike(users.name, pattern),
-        ilike(businesses.name, pattern),
-      );
-      if (match) filters.push(match);
+      filters.push(containsAny(query.q, [bookings.reference, users.name, businesses.name]));
     }
     return loadAdminBookings(this.deps.db, and(...filters), query);
   }

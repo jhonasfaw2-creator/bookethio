@@ -1,3 +1,4 @@
+import '../services/media_url.dart';
 import 'package:flutter/foundation.dart';
 
 // -----------------------------------------------------------------------------
@@ -83,17 +84,17 @@ class AuthSession {
     String? accessToken,
     String? refreshToken,
     bool? isNewUser,
-  }) =>
-      AuthSession(
-        userId: userId,
-        phoneNumber: phoneNumber,
-        accountType: accountType,
-        displayName: displayName ?? this.displayName,
-        photoPath: photoPath ?? this.photoPath,
-        isNewUser: isNewUser ?? this.isNewUser,
-        accessToken: accessToken ?? this.accessToken,
-        refreshToken: refreshToken ?? this.refreshToken,
-      );
+    bool clearPhoto = false,
+  }) => AuthSession(
+    userId: userId,
+    phoneNumber: phoneNumber,
+    accountType: accountType,
+    displayName: displayName ?? this.displayName,
+    photoPath: clearPhoto ? null : photoPath ?? this.photoPath,
+    isNewUser: isNewUser ?? this.isNewUser,
+    accessToken: accessToken ?? this.accessToken,
+    refreshToken: refreshToken ?? this.refreshToken,
+  );
 
   factory AuthSession.fromApi(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>;
@@ -103,7 +104,7 @@ class AuthSession {
       phoneNumber: user['phone'] as String,
       accountType: AccountTypeX.fromApi(user['role'] as String),
       displayName: user['name'] as String?,
-      photoPath: user['photoUrl'] as String?,
+      photoPath: mediaUrl(user['photoUrl'] as String?),
       isNewUser: (user['isNewUser'] as bool?) ?? false,
       accessToken: tokens?['accessToken'] as String?,
       refreshToken: tokens?['refreshToken'] as String?,
@@ -130,24 +131,24 @@ class OtpVerifyResult {
   const OtpVerifyResult.ok() : this(success: true);
 
   const OtpVerifyResult.invalid()
-      : this(
-          success: false,
-          errorMessage: 'That code doesn\'t match. Please check and try again.',
-          errorKind: OtpErrorKind.invalid,
-        );
+    : this(
+        success: false,
+        errorMessage: 'That code doesn\'t match. Please check and try again.',
+        errorKind: OtpErrorKind.invalid,
+      );
 
   const OtpVerifyResult.expired()
-      : this(
-          success: false,
-          errorMessage: 'This code has expired. Tap "Resend" to get a new one.',
-          errorKind: OtpErrorKind.expired,
-        );
+    : this(
+        success: false,
+        errorMessage: 'This code has expired. Tap "Resend" to get a new one.',
+        errorKind: OtpErrorKind.expired,
+      );
 
   const OtpVerifyResult.networkError()
-      : this(
-          success: false,
-          errorMessage:
-              'We couldn\'t reach the server. Check your connection and try again.',
-          errorKind: OtpErrorKind.network,
-        );
+    : this(
+        success: false,
+        errorMessage:
+            'We couldn\'t reach the server. Check your connection and try again.',
+        errorKind: OtpErrorKind.network,
+      );
 }

@@ -1,3 +1,4 @@
+import '../services/media_url.dart';
 import 'json_utils.dart';
 
 import 'package:flutter/material.dart';
@@ -97,6 +98,7 @@ final class ProviderBusinessModel {
     this.phone,
     this.address,
     this.description,
+    this.gallery = const <String>[],
   });
 
   final String id;
@@ -141,6 +143,9 @@ final class ProviderBusinessModel {
 
   /// Free-text business description shown to customers; null when unset.
   final String? description;
+
+  /// Gallery photos, as full addresses (up to 8).
+  final List<String> gallery;
 
   /// Verification copy for the header chip.
   String get verificationLabel =>
@@ -194,12 +199,13 @@ final class ProviderBusinessModel {
       reviewCount: parseInt(json['ratingCount']),
       openTime: parseInt(json['openTime'], fallback: 8),
       closeTime: parseInt(json['closeTime'], fallback: 20),
-      coverImageUrl: json['coverUrl'] as String?,
+      coverImageUrl: mediaUrl(json['coverUrl'] as String?),
       isAcceptingBookings: json['acceptingBookings'] as bool? ?? true,
       instantBooking: json['instantBooking'] as bool? ?? false,
       phone: json['phone'] as String?,
       address: json['location'] as String?,
       description: json['description'] as String?,
+      gallery: galleryFrom(json['gallery']),
     );
   }
 

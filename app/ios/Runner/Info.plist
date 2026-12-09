@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BookEthio uses your photos so you can add a profile picture or show your business.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BookEthio uses the camera so you can take a profile picture or photos of your business.</string>
 </dict>
 </plist>

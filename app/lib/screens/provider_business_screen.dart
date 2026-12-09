@@ -28,6 +28,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onSignOut,
     this.onDeleteAccount,
     this.onOpenReviews,
+    this.onOpenPhotos,
   });
 
   final ProviderBusinessModel business;
@@ -50,6 +51,9 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   /// Opens the business's reviews, where it can reply.
   final VoidCallback? onOpenReviews;
+
+  /// Opens the cover and gallery editor.
+  final VoidCallback? onOpenPhotos;
 
   /// Opens this month's numbers from the provider's own appointments.
   final VoidCallback? onOpenInsights;
@@ -148,6 +152,21 @@ class ProviderBusinessScreen extends StatelessWidget {
                   style: AppTypography.bodySmall,
                 ),
                 onTap: onEditAvailability,
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Photos'),
+                trailing: Text(
+                  business.gallery.isEmpty && business.coverImageUrl == null
+                      ? 'Add photos'
+                      : '${business.gallery.length + (business.coverImageUrl == null ? 0 : 1)} photos',
+                  style: AppTypography.bodySmall,
+                ),
+                onTap: onOpenPhotos,
               ),
               ListTile(
                 leading: const Icon(

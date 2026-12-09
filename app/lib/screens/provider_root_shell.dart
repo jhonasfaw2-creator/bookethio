@@ -20,7 +20,9 @@ import 'provider_calendar_screen.dart';
 import 'provider_dashboard_screen.dart';
 import 'provider_bookings_screen.dart';
 import 'notifications_screen.dart';
+import 'provider_photos_screen.dart';
 import 'provider_reviews_screen.dart';
+import '../services/photo_picker.dart';
 import '../services/customer_api.dart';
 import '../widgets/app_page_route.dart';
 
@@ -74,6 +76,39 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
       context,
     ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshNotificationCount();
+  }
+
+  /// Cover and gallery. Each change uploads right away; on return, reload.
+  Future<void> _openPhotos(ProviderBusinessModel business) async {
+    await Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (pageContext) => ProviderPhotosScreen(
+          coverUrl: business.coverImageUrl,
+          gallery: business.gallery,
+          onChangeCover: () async {
+            final photo = await pickPhoto(pageContext);
+            if (photo == null) return null;
+            final updated = await ProviderApi.instance.setCover(
+              photo.bytes,
+              photo.filename,
+            );
+            return updated.coverImageUrl;
+          },
+          onAddPhoto: () async {
+            final photo = await pickPhoto(pageContext);
+            if (photo == null) return null;
+            final updated = await ProviderApi.instance.addGalleryPhoto(
+              photo.bytes,
+              photo.filename,
+            );
+            return updated.gallery;
+          },
+          onRemovePhoto: (url) async =>
+              (await ProviderApi.instance.removeGalleryPhoto(url)).gallery,
+        ),
+      ),
+    );
+    if (mounted) await _loadAll();
   }
 
   /// The business's reviews; on return, reload so the rating is current.
@@ -547,6 +582,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             business: business,
             services: _services,
             onOpenReviews: () => _openReviews(business.id),
+            onOpenPhotos: () => _openPhotos(business),
             onAddService: _openAddService,
             onToggleService: _toggleService,
             onToggleAccepting: _toggleAccepting,

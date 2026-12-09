@@ -1,3 +1,4 @@
+import '../services/photo_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
@@ -32,10 +33,8 @@ class ProviderOnboardingData {
   String description = '';
   String location = 'Bole, Addis Ababa';
 
-  // Step 2 (photos are URL-based once storage lands)
-  String? logoUrl;
-  String? coverUrl;
-  List<String> gallery = [];
+  // Step 2: an optional cover photo, uploaded once the business exists.
+  PickedPhoto? coverPhoto;
 
   // Step 3
   List<ServiceItem> services = [];
@@ -134,30 +133,40 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
         categoryId: _data.category,
         phone: e164,
         location: _data.location,
-        description:
-            _data.description.trim().isEmpty ? null : _data.description.trim(),
+        description: _data.description.trim().isEmpty
+            ? null
+            : _data.description.trim(),
         openTime: _data.openingTime.hour,
         closeTime: _data.closingTime.hour,
-        logoUrl: _data.logoUrl,
-        coverUrl: _data.coverUrl,
-        gallery: _data.gallery,
         services: [
           for (final s in _data.services)
             {
               'name': s.name,
               'durationMins': s.durationMinutes,
               'priceETB': s.priceETB,
-            }
+            },
         ],
         workingHours: _buildWorkingHoursPayload(),
       );
       debugPrint('✅ [publish] created business id=${profile.id}');
 
+      final cover = _data.coverPhoto;
+      if (cover != null) {
+        try {
+          await ProviderApi.instance.setCover(cover.bytes, cover.filename);
+        } on ApiException {
+          // The business exists; the photo can be added from Business → Photos.
+          _snack('Business created. Add the cover photo again from Photos.');
+        }
+      }
+
       if (!mounted) return;
       setState(() => _publishing = false);
       _goToProviderShell();
     } on ApiException catch (e) {
-      debugPrint('❌ [publish] ApiException ${e.statusCode} ${e.code}: ${e.message}');
+      debugPrint(
+        '❌ [publish] ApiException ${e.statusCode} ${e.code}: ${e.message}',
+      );
 
       // The backend returns per-field failures under `details` for
       // VALIDATION_ERROR, but the top-level message is always the generic
@@ -183,11 +192,13 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
       }
 
       if (details != null && details.isNotEmpty) {
-        final fieldMessages = details.entries.map((entry) {
-          final value = entry.value;
-          final text = value is List ? value.join('; ') : '$value';
-          return '${entry.key}: $text';
-        }).join('\n');
+        final fieldMessages = details.entries
+            .map((entry) {
+              final value = entry.value;
+              final text = value is List ? value.join('; ') : '$value';
+              return '${entry.key}: $text';
+            })
+            .join('\n');
         _snack('${e.message}\n$fieldMessages');
       } else {
         _snack(e.message);
@@ -257,17 +268,20 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
         scrolledUnderElevation: 0,
         leading: _currentStep > 0
             ? IconButton(
-              tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary),
+                tooltip: 'Back',
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                ),
                 onPressed: _publishing ? null : _prevStep,
               )
             : IconButton(
-              tooltip: 'Close',
-                icon: const Icon(Icons.close_rounded,
-                    color: AppColors.textPrimary),
-                onPressed:
-                    _publishing ? null : () => Navigator.pop(context),
+                tooltip: 'Close',
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textPrimary,
+                ),
+                onPressed: _publishing ? null : () => Navigator.pop(context),
               ),
         title: Text(
           'Step ${_currentStep + 1} of $_totalSteps',
@@ -307,8 +321,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
               return Expanded(
                 child: Container(
                   height: 4,
-                  margin:
-                      EdgeInsets.only(right: index == _totalSteps - 1 ? 0 : 6),
+                  margin: EdgeInsets.only(
+                    right: index == _totalSteps - 1 ? 0 : 6,
+                  ),
                   decoration: BoxDecoration(
                     color: passed ? AppColors.primary : AppColors.border,
                     borderRadius: BorderRadius.circular(2),
@@ -397,7 +412,12 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             value: _data.category,
             decoration: _inputDecoration('Select category'),
             items: categories
-                .map((cat) => DropdownMenuItem(value: cat['id'], child: Text(cat['name']!)))
+                .map(
+                  (cat) => DropdownMenuItem(
+                    value: cat['id'],
+                    child: Text(cat['name']!),
+                  ),
+                )
                 .toList(),
             onChanged: (v) => setState(() => _data.category = v!),
           ),
@@ -409,8 +429,8 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             decoration: _inputDecoration('9XX XXX XXX or +2519XXXXXXXX'),
             validator: (v) =>
                 AuthService.normalizeEthiopianPhone(v ?? '') == null
-                    ? 'Enter a valid Ethiopian phone'
-                    : null,
+                ? 'Enter a valid Ethiopian phone'
+                : null,
             onSaved: (v) => _data.phoneNumber = v!.trim(),
           ),
           const SizedBox(height: 16),
@@ -420,20 +440,25 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             decoration: _inputDecoration('Select location'),
             items: const [
               DropdownMenuItem(
-                  value: 'Bole, Addis Ababa',
-                  child: Text('📍 Bole, Addis Ababa')),
+                value: 'Bole, Addis Ababa',
+                child: Text('📍 Bole, Addis Ababa'),
+              ),
               DropdownMenuItem(
-                  value: 'Kazanchis, Addis Ababa',
-                  child: Text('📍 Kazanchis, Addis Ababa')),
+                value: 'Kazanchis, Addis Ababa',
+                child: Text('📍 Kazanchis, Addis Ababa'),
+              ),
               DropdownMenuItem(
-                  value: 'Piassa, Addis Ababa',
-                  child: Text('📍 Piassa, Addis Ababa')),
+                value: 'Piassa, Addis Ababa',
+                child: Text('📍 Piassa, Addis Ababa'),
+              ),
               DropdownMenuItem(
-                  value: 'Sarbet, Addis Ababa',
-                  child: Text('📍 Sarbet, Addis Ababa')),
+                value: 'Sarbet, Addis Ababa',
+                child: Text('📍 Sarbet, Addis Ababa'),
+              ),
               DropdownMenuItem(
-                  value: 'CMC, Addis Ababa',
-                  child: Text('📍 CMC, Addis Ababa')),
+                value: 'CMC, Addis Ababa',
+                child: Text('📍 CMC, Addis Ababa'),
+              ),
             ],
             onChanged: (v) => setState(() => _data.location = v!),
           ),
@@ -443,7 +468,8 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             initialValue: _data.description,
             maxLines: 3,
             decoration: _inputDecoration(
-                'Briefly describe your services, experience, and facilities...'),
+              'Briefly describe your services, experience, and facilities...',
+            ),
             onSaved: (v) => _data.description = v?.trim() ?? '',
           ),
         ],
@@ -464,12 +490,15 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           ),
           child: const Row(
             children: [
-              Icon(Icons.info_outline_rounded,
-                  size: 18, color: AppColors.onInfoSoft),
+              Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.onInfoSoft,
+              ),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Photo uploads arrive with the storage module. For now, continue past this step.',
+                  'A cover photo helps customers choose you. You can add more photos later from Business → Photos.',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.onInfoSoft,
@@ -481,24 +510,22 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        _buildInputLabel('Business Logo'),
+        _buildInputLabel('Cover Photo (optional)'),
         _buildImagePickerBox(
-          title: _data.logoUrl != null ? 'Logo Uploaded' : 'Upload Logo',
-          subtitle: 'Square PNG or JPG (Min 300x300)',
-          icon: Icons.storefront_rounded,
-          isUploaded: _data.logoUrl != null,
-          onTap: () => _snack('Photo upload is not yet implemented.'),
-        ),
-        const SizedBox(height: 20),
-        _buildInputLabel('Cover Photo'),
-        _buildImagePickerBox(
-          title: _data.coverUrl != null
-              ? 'Cover Photo Uploaded'
-              : 'Upload Cover Banner',
-          subtitle: 'High quality horizontal banner image',
+          title: _data.coverPhoto != null
+              ? 'Cover photo added'
+              : 'Add a cover photo',
+          subtitle: _data.coverPhoto != null
+              ? 'Tap to choose another'
+              : 'A wide photo of your place or your work',
           icon: Icons.add_photo_alternate_rounded,
-          isUploaded: _data.coverUrl != null,
-          onTap: () => _snack('Photo upload is not yet implemented.'),
+          isUploaded: _data.coverPhoto != null,
+          onTap: () async {
+            final photo = await pickPhoto(context);
+            if (photo != null && mounted) {
+              setState(() => _data.coverPhoto = photo);
+            }
+          },
         ),
       ],
     );
@@ -520,7 +547,8 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           color: isUploaded ? AppColors.successSoft : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: isUploaded ? AppColors.success : AppColors.border),
+            color: isUploaded ? AppColors.success : AppColors.border,
+          ),
         ),
         child: Row(
           children: [
@@ -555,7 +583,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary),
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -587,14 +617,17 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               onPressed: _showAddServiceModal,
               icon: const Icon(Icons.add, size: 18, color: AppColors.onPrimary),
               label: const Text(
                 'Add Service',
                 style: TextStyle(
-                    color: AppColors.onPrimary, fontWeight: FontWeight.bold),
+                  color: AppColors.onPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -647,15 +680,20 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                           Text(
                             '${service.durationMinutes} mins • ${service.priceETB.toStringAsFixed(0)} ETB',
                             style: const TextStyle(
-                                fontSize: 12, color: AppColors.textSecondary),
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       tooltip: 'Remove service',
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: AppColors.error, size: 20),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.error,
+                        size: 20,
+                      ),
                       onPressed: () =>
                           setState(() => _data.services.removeAt(index)),
                     ),
@@ -733,20 +771,21 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.onPrimary,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () {
                   if (nameCtrl.text.trim().isEmpty) return;
                   final duration = int.tryParse(durationCtrl.text);
                   final price = double.tryParse(priceCtrl.text);
-                  if (duration == null || duration < 5 || duration > 480) return;
+                  if (duration == null || duration < 5 || duration > 480) {
+                    return;
+                  }
                   if (price == null || price <= 0) return;
                   setState(() {
                     _data.services.add(
                       ServiceItem(
-                        id: DateTime.now()
-                            .millisecondsSinceEpoch
-                            .toString(),
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
                         name: nameCtrl.text.trim(),
                         durationMinutes: duration,
                         priceETB: price,
@@ -758,7 +797,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                 child: const Text(
                   'Save Service',
                   style: TextStyle(
-                      color: AppColors.onPrimary, fontWeight: FontWeight.bold),
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -829,7 +870,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           title: const Text(
             'Daily Lunch / Break Time',
             style: TextStyle(
-                color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           subtitle: const Text(
             'Block automatic bookings during break time',
@@ -870,7 +913,10 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   ) {
     return InkWell(
       onTap: () async {
-        final picked = await showTimePicker(context: context, initialTime: time);
+        final picked = await showTimePicker(
+          context: context,
+          initialTime: time,
+        );
         if (picked != null) onSelected(picked);
       },
       borderRadius: BorderRadius.circular(12),
@@ -884,9 +930,13 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 11, color: AppColors.textSecondary)),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
             const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -899,8 +949,11 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                     fontSize: 14,
                   ),
                 ),
-                const Icon(Icons.access_time,
-                    size: 16, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.access_time,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
               ],
             ),
           ],
@@ -939,20 +992,25 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                     ? 'Unnamed Business'
                     : _data.businessName,
                 style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15),
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${_data.category} • ${_data.location}',
                 style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
               ),
               Text(
                 _data.phoneNumber.isEmpty ? '—' : _data.phoneNumber,
                 style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -962,24 +1020,31 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           title: 'Services (${_data.services.length})',
           content: Column(
             children: _data.services
-                .map((s) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(s.name,
-                              style: const TextStyle(
-                                  fontSize: 13, color: AppColors.textPrimary)),
-                          Text(
-                            '${s.priceETB.toStringAsFixed(0)} ETB (${s.durationMinutes}m)',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary),
+                .map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          s.name,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textPrimary,
                           ),
-                        ],
-                      ),
-                    ))
+                        ),
+                        Text(
+                          '${s.priceETB.toStringAsFixed(0)} ETB (${s.durationMinutes}m)',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
                 .toList(),
           ),
         ),
@@ -1019,14 +1084,17 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
               Text(
                 title,
                 style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: AppColors.textPrimary),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
+                ),
               ),
               TextButton(
                 onPressed: _publishing ? null : () => _goToStep(stepIndex),
-                child: const Text('Edit',
-                    style: TextStyle(fontSize: 12, color: AppColors.primary)),
+                child: const Text(
+                  'Edit',
+                  style: TextStyle(fontSize: 12, color: AppColors.primary),
+                ),
               ),
             ],
           ),
@@ -1053,14 +1121,19 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           if (_currentStep > 0) ...[
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               onPressed: _publishing ? null : _prevStep,
-              child: const Text('Back',
-                  style: TextStyle(color: AppColors.textPrimary)),
+              child: const Text(
+                'Back',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
             ),
             const SizedBox(width: 12),
           ],
@@ -1071,11 +1144,13 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.onPrimary,
-                  disabledBackgroundColor:
-                      AppColors.primary.withValues(alpha: 0.5),
+                  disabledBackgroundColor: AppColors.primary.withValues(
+                    alpha: 0.5,
+                  ),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: _publishing
                     ? null
@@ -1092,9 +1167,10 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
                     : Text(
                         isLast ? 'Publish My Business' : 'Continue',
                         style: const TextStyle(
-                            color: AppColors.onPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15),
+                          color: AppColors.onPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
               ),
             ),
@@ -1111,9 +1187,10 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
       child: Text(
         label,
         style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
-            color: AppColors.textPrimary),
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          color: AppColors.textPrimary,
+        ),
       ),
     );
   }
@@ -1121,7 +1198,10 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: AppColors.textPlaceholder),
+      hintStyle: const TextStyle(
+        fontSize: 13,
+        color: AppColors.textPlaceholder,
+      ),
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

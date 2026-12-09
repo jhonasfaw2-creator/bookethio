@@ -10,6 +10,7 @@ import '../services/favorite_storage.dart';
 import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
+import '../widgets/gallery_strip.dart';
 import '../widgets/availability_section.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/section_empty_widget.dart';
@@ -410,6 +411,10 @@ class _LoadedBody extends StatelessWidget {
             const SizedBox(height: 10),
           if (provider.description != null) ...<Widget>[
             _AboutSection(description: provider.description!),
+            const SizedBox(height: 24),
+          ],
+          if (provider.gallery.isNotEmpty) ...<Widget>[
+            GalleryStrip(photos: provider.gallery),
             const SizedBox(height: 24),
           ],
           _ContactCard(provider: provider),
@@ -1168,7 +1173,6 @@ class _ContactCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// One tappable row inside [_ContactCard].

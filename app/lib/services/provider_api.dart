@@ -29,9 +29,6 @@ class ProviderApi {
     required String phone,
     required String location,
     String? description,
-    String? logoUrl,
-    String? coverUrl,
-    List<String> gallery = const [],
     int openTime = 8,
     int closeTime = 20,
     List<Map<String, dynamic>> services = const [],
@@ -44,9 +41,6 @@ class ProviderApi {
       'phone': phone,
       'location': location,
       'description': description,
-      'logoUrl': logoUrl,
-      'coverUrl': coverUrl,
-      'gallery': gallery,
       'openTime': openTime,
       'closeTime': closeTime,
       'services': services,
@@ -70,9 +64,6 @@ class ProviderApi {
     String? phone,
     String? description,
     String? location,
-    String? logoUrl,
-    String? coverUrl,
-    List<String>? gallery,
     int? openTime,
     int? closeTime,
     bool? instantBooking,
@@ -86,9 +77,6 @@ class ProviderApi {
         'phone': ?phone,
         'description': ?description,
         'location': ?location,
-        'logoUrl': ?logoUrl,
-        'coverUrl': ?coverUrl,
-        'gallery': ?gallery,
         'openTime': ?openTime,
         'closeTime': ?closeTime,
         'instantBooking': ?instantBooking,
@@ -200,4 +188,28 @@ class ProviderApi {
     );
     return ReviewModel.fromApi(json);
   }
+
+  // ── Photos (multipart; the server re-encodes and strips camera data) ──────
+
+  Future<ProviderBusinessModel> setCover(
+    List<int> bytes,
+    String filename,
+  ) async => ProviderBusinessModel.fromApi(
+    await _api.upload('PUT', '/providers/me/cover', bytes, filename),
+  );
+
+  Future<ProviderBusinessModel> addGalleryPhoto(
+    List<int> bytes,
+    String filename,
+  ) async => ProviderBusinessModel.fromApi(
+    await _api.upload('POST', '/providers/me/gallery', bytes, filename),
+  );
+
+  /// Removes a gallery photo by its address (the last part is its name).
+  Future<ProviderBusinessModel> removeGalleryPhoto(String url) async =>
+      ProviderBusinessModel.fromApi(
+        await _api.delete(
+          '/providers/me/gallery/${Uri.parse(url).pathSegments.last}',
+        ),
+      );
 }

@@ -86,6 +86,15 @@ class ApiClient {
 
   Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
 
+  /// Sends one photo as multipart field `file` (what the backend reads).
+  /// Renews an expired login like any other request.
+  Future<Map<String, dynamic>> upload(
+    String method,
+    String path,
+    List<int> bytes,
+    String filename,
+  ) => _send(method, path, file: (bytes: bytes, filename: filename));
+
   /// Sends the request. On an expired login it renews once (shared with any
   /// other request that expired at the same time) and repeats the request
   /// once. `/auth/*` requests and requests without a token are never renewed.
@@ -94,6 +103,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
     Map<String, String>? extraHeaders,
+    _Upload? file,
   }) async {
     final sentToken = _accessToken;
     try {
@@ -102,6 +112,7 @@ class ApiClient {
         path,
         body: body,
         extraHeaders: extraHeaders,
+        file: file,
       );
     } on ApiException catch (e) {
       if (sentToken == null || path.startsWith('/auth/')) rethrow;
@@ -129,7 +140,13 @@ class ApiClient {
         }
       }
       if (_accessToken == null) throw _sessionEnded('Please sign in again.');
-      return _sendOnce(method, path, body: body, extraHeaders: extraHeaders);
+      return _sendOnce(
+        method,
+        path,
+        body: body,
+        extraHeaders: extraHeaders,
+        file: file,
+      );
     }
   }
 
@@ -147,40 +164,57 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
     Map<String, String>? extraHeaders,
+    _Upload? file,
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final headers = {..._headers, ...?extraHeaders};
 
     late http.Response res;
     try {
-      switch (method) {
-        case 'GET':
-          res = await _http
-              .get(uri, headers: headers)
-              .timeout(ApiConfig.timeout);
-          break;
-        case 'POST':
-          res = await _http
-              .post(uri, headers: headers, body: jsonEncode(body ?? {}))
-              .timeout(ApiConfig.timeout);
-          break;
-        case 'PUT':
-          res = await _http
-              .put(uri, headers: headers, body: jsonEncode(body ?? {}))
-              .timeout(ApiConfig.timeout);
-          break;
-        case 'PATCH':
-          res = await _http
-              .patch(uri, headers: headers, body: jsonEncode(body ?? {}))
-              .timeout(ApiConfig.timeout);
-          break;
-        case 'DELETE':
-          res = await _http
-              .delete(uri, headers: headers)
-              .timeout(ApiConfig.timeout);
-          break;
-        default:
-          throw ArgumentError('Unsupported method: $method');
+      if (file != null) {
+        // Built fresh on every try: a multipart request can be sent once.
+        final request = http.MultipartRequest(method, uri)
+          ..headers.addAll(headers..remove('Content-Type'))
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              file.bytes,
+              filename: file.filename,
+            ),
+          );
+        res = await http.Response.fromStream(
+          await _http.send(request).timeout(ApiConfig.uploadTimeout),
+        );
+      } else {
+        switch (method) {
+          case 'GET':
+            res = await _http
+                .get(uri, headers: headers)
+                .timeout(ApiConfig.timeout);
+            break;
+          case 'POST':
+            res = await _http
+                .post(uri, headers: headers, body: jsonEncode(body ?? {}))
+                .timeout(ApiConfig.timeout);
+            break;
+          case 'PUT':
+            res = await _http
+                .put(uri, headers: headers, body: jsonEncode(body ?? {}))
+                .timeout(ApiConfig.timeout);
+            break;
+          case 'PATCH':
+            res = await _http
+                .patch(uri, headers: headers, body: jsonEncode(body ?? {}))
+                .timeout(ApiConfig.timeout);
+            break;
+          case 'DELETE':
+            res = await _http
+                .delete(uri, headers: headers)
+                .timeout(ApiConfig.timeout);
+            break;
+          default:
+            throw ArgumentError('Unsupported method: $method');
+        }
       }
     } on Exception catch (e) {
       throw ApiException(
@@ -215,3 +249,6 @@ class ApiClient {
     );
   }
 }
+
+/// One file for [ApiClient.upload].
+typedef _Upload = ({List<int> bytes, String filename});

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/auth_models.dart';
 import 'api_client.dart';
+import 'media_url.dart';
 import 'session_storage.dart';
 
 // -----------------------------------------------------------------------------
@@ -110,7 +111,6 @@ class AuthService {
     required String e164Phone,
     required AccountType accountType,
     required String name,
-    String? photoUrl,
   }) async {
     final json = await _api.post(
       '/auth/complete-profile',
@@ -118,7 +118,6 @@ class AuthService {
         'phone': e164Phone,
         'accountType': accountType.apiValue,
         'name': name,
-        'photoUrl': ?photoUrl,
       },
     );
     final session = AuthSession.fromApi(json);
@@ -136,7 +135,6 @@ class AuthService {
       e164Phone: current.phoneNumber,
       accountType: current.accountType,
       name: name.trim(),
-      photoUrl: current.photoPath,
     );
   }
 
@@ -149,8 +147,36 @@ class AuthService {
       e164Phone: current.phoneNumber,
       accountType: AccountType.provider,
       name: current.displayName ?? '',
-      photoUrl: current.photoPath,
     );
+  }
+
+  /// Sets the profile photo. The server keeps a small copy without camera
+  /// data and replaces the old one.
+  Future<AuthSession> setPhoto(List<int> bytes, String filename) async {
+    final current = _requireSession();
+    final json = await _api.upload('PUT', '/me/photo', bytes, filename);
+    return _applyUser(current, json);
+  }
+
+  Future<AuthSession> removePhoto() async {
+    final current = _requireSession();
+    return _applyUser(current, await _api.delete('/me/photo'));
+  }
+
+  /// Stores the server's view of the user (the `{ user }` answer) in the
+  /// session; tokens are unchanged.
+  Future<AuthSession> _applyUser(
+    AuthSession current,
+    Map<String, dynamic> json,
+  ) async {
+    final user = json['user'] as Map<String, dynamic>;
+    final next = current.copyWith(
+      photoPath: mediaUrl(user['photoUrl'] as String?),
+      clearPhoto: user['photoUrl'] == null,
+    );
+    _session = next;
+    await _storage.save(next);
+    return next;
   }
 
   AuthSession _requireSession() {

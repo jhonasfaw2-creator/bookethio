@@ -960,6 +960,7 @@ class ProfileScreen extends StatefulWidget {
     this.onLocaleChanged,
     this.onLogout,
     this.onDeleteAccount,
+    this.onChangePhoto,
   });
 
   /// Signed-in customer identity; defaults to the demo [CustomerModel].
@@ -987,6 +988,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Starts account deletion (Apple App Review 5.1.1(v)).
   final VoidCallback? onDeleteAccount;
+
+  /// Picks and uploads a new profile photo.
+  final VoidCallback? onChangePhoto;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -1231,7 +1235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    _Avatar(customer: user),
+                    _Avatar(customer: user, onTap: widget.onChangePhoto),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -1515,12 +1519,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
 /// 64px avatar: photo when available, else the initial on a primarySoft
 /// circle (§10.1 placeholder language).
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.customer});
+  const _Avatar({required this.customer, this.onTap});
 
   final CustomerModel customer;
 
+  /// Changes the photo; shows a small camera badge when set.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
+    final Widget avatar = _circle();
+    if (onTap == null) return avatar;
+    return Semantics(
+      button: true,
+      label: 'Change profile photo',
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Stack(
+          children: <Widget>[
+            avatar,
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 2),
+                ),
+                child: const Icon(
+                  Icons.camera_alt_rounded,
+                  size: 12,
+                  color: AppColors.onPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _circle() {
     final String? photoUrl = customer.photoUrl;
     return CircleAvatar(
       radius: 32,

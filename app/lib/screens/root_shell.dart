@@ -9,6 +9,7 @@ import '../models/customer_model.dart';
 import '../models/review_model.dart';
 import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
+import '../services/photo_picker.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
 import '../widgets/app_page_route.dart';
@@ -262,6 +263,18 @@ class _RootShellState extends State<RootShell> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _changePhoto() async {
+    final photo = await pickPhoto(context);
+    if (photo == null || !mounted) return;
+    try {
+      await AuthService.instance.setPhoto(photo.bytes, photo.filename);
+      if (mounted) setState(() {});
+      _showMessage('Profile photo updated.');
+    } on ApiException catch (error) {
+      _showMessage(error.message);
+    }
+  }
+
   Future<void> _editProfile() async {
     final session = AuthService.instance.session;
     if (session == null) return;
@@ -366,6 +379,7 @@ class _RootShellState extends State<RootShell> {
                 : CustomerModel.fromSession(session),
             isProvider: session?.accountType == AccountType.provider,
             onEditProfile: _editProfile,
+            onChangePhoto: _changePhoto,
             upcomingBookingCount: _upcomingBookings,
             onOpenProvider: (provider) =>
                 _pushProviderProfile(context, provider),

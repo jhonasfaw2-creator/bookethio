@@ -24,4 +24,7 @@ class ApiConfig {
   }
 
   static const Duration timeout = Duration(seconds: 15);
+
+  /// Photos can take a while on slow mobile data.
+  static const Duration uploadTimeout = Duration(seconds: 60);
 }

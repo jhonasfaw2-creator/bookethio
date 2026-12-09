@@ -1,3 +1,4 @@
+import '../services/media_url.dart';
 import 'json_utils.dart';
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ final class ServiceProviderModel {
     this.fullAddress,
     this.openTime,
     this.closeTime,
+    this.gallery = const <String>[],
   });
 
   final String id;
@@ -78,6 +80,9 @@ final class ServiceProviderModel {
   /// Weekday closing hour in 24h form (e.g. 20 for 8:00 PM).
   final int? closeTime;
 
+  /// Business photos, as full addresses. Only the detail endpoint sends them.
+  final List<String> gallery;
+
   /// True when the provider is currently operating (drives the open/closed
   /// dot on cards, §10.1). Derived rather than stored for this module.
   bool get isOpen => nextSlot != null || isOpenNow;
@@ -126,7 +131,9 @@ final class ServiceProviderModel {
     return ServiceProviderModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      imageUrl: json['coverUrl'] as String? ?? json['logoUrl'] as String?,
+      imageUrl: mediaUrl(
+        json['coverUrl'] as String? ?? json['logoUrl'] as String?,
+      ),
       isVerified: (json['isVerified'] as bool?) ?? false,
       rating: parseDouble(json['rating']),
       reviewCount: parseInt(json['reviewCount']),
@@ -151,7 +158,9 @@ final class ServiceProviderModel {
     return ServiceProviderModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      imageUrl: json['coverUrl'] as String? ?? json['logoUrl'] as String?,
+      imageUrl: mediaUrl(
+        json['coverUrl'] as String? ?? json['logoUrl'] as String?,
+      ),
       isVerified: (json['isVerified'] as bool?) ?? false,
       rating: parseDouble(json['rating']),
       reviewCount: parseInt(json['reviewCount']),
@@ -169,6 +178,7 @@ final class ServiceProviderModel {
       fullAddress: json['fullAddress'] as String?,
       openTime: parseInt(json['openTime']),
       closeTime: parseInt(json['closeTime']),
+      gallery: galleryFrom(json['gallery']),
     );
   }
 

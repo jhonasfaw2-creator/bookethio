@@ -28,3 +28,39 @@ export const activityContract = z.object({
   entityId: z.string(),
   createdAt: isoUtc,
 });
+
+/** `AdminApi._business`. */
+export const adminBusinessContract = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  category: z.string(),
+  location: z.string(),
+  ownerName: z.string(),
+  phone: z.string(),
+  rating: z.number(),
+  bookingCount: z.number().int(),
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
+  registeredAt: isoUtc,
+  description: z.string().nullable(),
+  ownerEmail: z.string().nullable(),
+  ownerPhone: z.string().nullable(),
+  services: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      durationMins: z.number().int(),
+      priceETB: z.number(),
+      isActive: z.boolean(),
+    }),
+  ),
+  workingHours: z.array(
+    z.object({
+      dayOfWeek: z.number().int(),
+      openTime: z.string(),
+      closeTime: z.string(),
+      breakStart: z.string().nullable(),
+      breakEnd: z.string().nullable(),
+    }),
+  ),
+});
+export const adminBusinessesContract = z.object({ businesses: z.array(adminBusinessContract) });

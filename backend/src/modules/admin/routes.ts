@@ -2,7 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import { AdminBusinessesService } from './businesses.service.js';
 import {
+  adminBusinessResponse,
+  adminBusinessesResponse,
+  businessStatusBody,
+  businessesQuery,
   adminUserResponse,
   adminUsersResponse,
   idParams,
@@ -20,6 +25,7 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['admin'];
   const usersSvc = new AdminUsersService(deps);
+  const businessesSvc = new AdminBusinessesService(deps);
 
   r.get(
     '/admin/users',
@@ -39,5 +45,29 @@ export function adminRoutes(app: FastifyInstance, deps: AppDeps): void {
       },
     },
     (request) => usersSvc.setActive(authOf(request).user, request.params.id, request.body.isActive),
+  );
+
+  r.get(
+    '/admin/businesses',
+    {
+      onRequest,
+      schema: { tags, querystring: businessesQuery, response: { 200: adminBusinessesResponse } },
+    },
+    async (request) => ({ businesses: await businessesSvc.list(request.query) }),
+  );
+
+  r.patch(
+    '/admin/businesses/:id/status',
+    {
+      onRequest,
+      schema: {
+        tags,
+        params: idParams,
+        body: businessStatusBody,
+        response: { 200: adminBusinessResponse },
+      },
+    },
+    (request) =>
+      businessesSvc.setStatus(authOf(request).user, request.params.id, request.body.status),
   );
 }

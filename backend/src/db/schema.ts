@@ -134,6 +134,8 @@ export const businesses = pgTable(
     status: businessStatus('status').notNull().default('PENDING'),
     instantBooking: boolean('instant_booking').notNull().default(false),
     acceptingBookings: boolean('accepting_bookings').notNull().default(true),
+    /** How many customers the business serves at the same time (chairs, bays, staff). */
+    capacity: smallint('capacity').notNull().default(1),
     ratingAvg: numeric('rating_avg', { precision: 2, scale: 1, mode: 'number' })
       .notNull()
       .default(0),
@@ -141,7 +143,10 @@ export const businesses = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('businesses_category_idx').on(t.categoryId)],
+  (t) => [
+    index('businesses_category_idx').on(t.categoryId),
+    check('businesses_capacity_check', sql`${t.capacity} between 1 and 50`),
+  ],
 );
 export type Business = typeof businesses.$inferSelect;
 
@@ -257,6 +262,8 @@ export const bookings = pgTable(
       .references(() => services.id),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    /** The chair this booking holds, 1 … the business's capacity. */
+    seat: smallint('seat').notNull().default(1),
     status: bookingStatus('status').notNull(),
     /** Copied from the service at booking time, so later edits don't rewrite history. */
     priceSantim: integer('price_santim').notNull(),
@@ -278,6 +285,7 @@ export const bookings = pgTable(
       .on(t.respondBy)
       .where(sql`${t.status} = 'PENDING'`),
     check('bookings_time_check', sql`${t.endsAt} > ${t.startsAt}`),
+    check('bookings_seat_check', sql`${t.seat} >= 1`),
   ],
 );
 export type Booking = typeof bookings.$inferSelect;

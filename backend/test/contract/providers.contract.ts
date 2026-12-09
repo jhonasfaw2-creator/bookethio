@@ -35,6 +35,7 @@ export const myBusinessContract = z.object({
   coverUrl: z.string().nullable(),
   gallery: z.array(z.string()),
   acceptingBookings: z.boolean(),
+  capacity: z.number().int().min(1),
   instantBooking: z.boolean(),
   phone: z.string().nullable(),
   description: z.string().nullable(),

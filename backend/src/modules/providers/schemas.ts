@@ -120,6 +120,8 @@ export const updateBusinessBody = z.object({
   description: businessFields.description,
   instantBooking: z.boolean().optional(),
   acceptingBookings: z.boolean().optional(),
+  /** How many customers the business serves at the same time (chairs, bays, staff). */
+  capacity: z.number().int().min(1).max(50).optional(),
 });
 export type UpdateBusinessBody = z.infer<typeof updateBusinessBody>;
 
@@ -142,6 +144,7 @@ export const myBusinessResponse = z.object({
   coverUrl: z.string().nullable(),
   gallery: z.array(z.string()),
   acceptingBookings: z.boolean(),
+  capacity: z.number(),
   instantBooking: z.boolean(),
   phone: z.string().nullable(),
   description: z.string().nullable(),

@@ -16,7 +16,7 @@ const hours = (open: number, close: number, brk?: [number, number]): DayHours =>
 });
 const starts = (r: ReturnType<typeof daySlots>) =>
   r.slots.map((s) => s.start.toISOString().slice(11, 16));
-const base = { date, isDayOff: false, durationMins: 30, busy: [], now: longAgo };
+const base = { date, isDayOff: false, durationMins: 30, busy: [], seats: 1, now: longAgo };
 
 describe('daySlots', () => {
   test('every 30 minutes from opening, as long as the service fits before closing', () => {
@@ -50,7 +50,7 @@ describe('daySlots', () => {
   });
 
   test('a booked time blocks every slot that would overlap it', () => {
-    const busy = [{ start: at('09:00'), end: at('09:30') }];
+    const busy = [{ start: at('09:00'), end: at('09:30'), seat: 1 }];
     const thirty = daySlots({ ...base, hours: hours(8, 11), busy });
     expect(thirty.slots.filter((s) => !s.available).map((s) => s.start)).toEqual([at('09:00')]);
 
@@ -66,6 +66,35 @@ describe('daySlots', () => {
     expect(daySlots({ ...base, hours: hours(8, 10), isDayOff: true })).toEqual({
       isOpen: false,
       slots: [],
+    });
+  });
+
+  describe('with more than one chair', () => {
+    const free = (busy: { start: Date; end: Date; seat: number }[], seats: number) =>
+      daySlots({ ...base, hours: hours(8, 11), busy, seats }).slots.find(
+        (s) => s.start.getTime() === at('09:00').getTime(),
+      )?.available;
+
+    test('a time stays free until every chair is taken', () => {
+      const one = { start: at('09:00'), end: at('09:30'), seat: 1 };
+      const two = { start: at('09:00'), end: at('09:30'), seat: 2 };
+      expect(free([one], 2)).toBe(true);
+      expect(free([one, two], 2)).toBe(false);
+      expect(free([one, two], 3)).toBe(true);
+    });
+
+    test('a chair counts as taken only if one of its bookings overlaps', () => {
+      // Chair 1 is busy before and after 09:00-09:30, but not during it.
+      const before = { start: at('08:30'), end: at('09:00'), seat: 1 };
+      const after = { start: at('09:30'), end: at('10:00'), seat: 1 };
+      const chairTwo = { start: at('09:00'), end: at('09:30'), seat: 2 };
+      expect(free([before, after, chairTwo], 2)).toBe(true);
+    });
+
+    test('a booking in a chair above the current count does not block the others', () => {
+      // The shop had 3 chairs, a booking sits in chair 3, then it went down to 2.
+      const chairThree = { start: at('09:00'), end: at('09:30'), seat: 3 };
+      expect(free([chairThree], 2)).toBe(true);
     });
   });
 });

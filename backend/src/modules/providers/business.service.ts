@@ -57,6 +57,7 @@ export function toMyBusiness(b: Business, category: Category, hours: HourSpan): 
     coverUrl: b.coverUrl,
     gallery: b.gallery,
     acceptingBookings: b.acceptingBookings,
+    capacity: b.capacity,
     instantBooking: b.instantBooking,
     phone: b.phone,
     description: b.description,
@@ -202,6 +203,7 @@ export class BusinessService {
       ...(body.description !== undefined && { description: blankToNull(body.description) }),
       ...(body.instantBooking !== undefined && { instantBooking: body.instantBooking }),
       ...(body.acceptingBookings !== undefined && { acceptingBookings: body.acceptingBookings }),
+      ...(body.capacity !== undefined && { capacity: body.capacity }),
     };
     if (Object.keys(changes).length > 0) {
       await this.deps.db

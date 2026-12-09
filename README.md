@@ -53,7 +53,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
 | 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
 
-Still waiting on four decisions before Phase 1: launch payment model (booking fee recommended), chair count, the real deadline, and the final name.
+**Decided 2026-12-10:** name **BOTA** for now (the store app ID waits until the name is final); launch payments are a **BOTA-only booking fee** (no provider deposits or commission at launch); **chair count** is part of Phase 1. Deadline: still 2026-12-23 unless changed.
 
 ## Launch plan (decided 2026-12-08)
 

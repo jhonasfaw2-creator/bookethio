@@ -15,7 +15,7 @@ import { notFound } from '../../lib/errors.js';
 import { isUuid } from '../../lib/uuid.js';
 import { findVisibleBusiness } from '../providers/public.service.js';
 import { MAX_DAYS_AHEAD, type SlotsResponse } from './schemas.js';
-import { daySlots, type DayHours, type TimeRange } from './slots.js';
+import { daySlots, freeSeats, type BusyRange, type DayHours } from './slots.js';
 
 /** Paused, suspended or rejected businesses take no bookings: every day shows closed. */
 const takesBookings = (b: Business) =>
@@ -47,7 +47,7 @@ export async function findBookable(
 interface Calendar {
   week: Map<number, DayHours>;
   offs: Set<string>;
-  busy: TimeRange[];
+  busy: BusyRange[];
 }
 
 /** Hours, days off and active bookings for the Addis dates [from, from + days). */
@@ -68,7 +68,12 @@ async function loadCalendar(
         and(eq(daysOff.businessId, businessId), gte(daysOff.date, from), lt(daysOff.date, until)),
       ),
     exec
-      .select({ id: bookings.id, start: bookings.startsAt, end: bookings.endsAt })
+      .select({
+        id: bookings.id,
+        start: bookings.startsAt,
+        end: bookings.endsAt,
+        seat: bookings.seat,
+      })
       .from(bookings)
       .where(
         and(
@@ -109,9 +114,45 @@ export async function isBookableSlot(
     isDayOff: cal.offs.has(date),
     durationMins,
     busy: [],
+    seats: 1,
     now,
   });
   return day.slots.some((s) => s.available && s.start.getTime() === startsAt.getTime());
+}
+
+/**
+ * The business's chairs that are free for the whole of [start, end), lowest first. Reads the
+ * latest committed bookings, so a retry after losing a chair to someone else sees their booking.
+ */
+export async function freeSeatsAt(
+  exec: Executor,
+  business: Business,
+  start: Date,
+  end: Date,
+  ignoreBookingId?: string,
+): Promise<number[]> {
+  const busy = await exec
+    .select({
+      id: bookings.id,
+      start: bookings.startsAt,
+      end: bookings.endsAt,
+      seat: bookings.seat,
+    })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.businessId, business.id),
+        inArray(bookings.status, [...ACTIVE_STATUSES]),
+        lt(bookings.startsAt, end),
+        gt(bookings.endsAt, start),
+      ),
+    );
+  return freeSeats(
+    busy.filter((b) => b.id !== ignoreBookingId),
+    business.capacity,
+    start.getTime(),
+    end.getTime(),
+  );
 }
 
 /** The free-slot calendar customers see on a provider's page (spec §8.2). */
@@ -137,6 +178,7 @@ export class AvailabilityService {
           isDayOff: cal.offs.has(date),
           durationMins: service.durationMins,
           busy: cal.busy,
+          seats: business.capacity,
           now,
         });
         return {

@@ -23,7 +23,7 @@ import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { respondByFor } from './expire.js';
 import { notify } from '../notifications/service.js';
 import { isReviewable, reviewsByBooking } from '../reviews/eligibility.js';
-import { findBookable, isBookableSlot } from './availability.service.js';
+import { findBookable, freeSeatsAt, isBookableSlot } from './availability.service.js';
 import type { ChangeMyBookingBody, CreateBookingBody, CustomerBooking } from './schemas.js';
 
 /** Upcoming active bookings one customer may hold at one business, so nobody fills a day. */
@@ -191,7 +191,7 @@ export class BookingService {
     }
 
     const guestName = body.guestName ?? null;
-    const row = await insertWithReference(tx, {
+    const row = await insertInFreeSeat(tx, business, {
       customerId: customer.id,
       businessId: business.id,
       serviceId: service.id,
@@ -278,17 +278,13 @@ export class BookingService {
           if (!(await isBookableSlot(tx, business, booking.durationMins, startsAt, now))) {
             throw slotUnavailable();
           }
-          [updated] = await tx
-            .update(bookings)
-            .set({
-              startsAt,
-              endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
-              status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
-              respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
-              updatedAt: now,
-            })
-            .where(eq(bookings.id, booking.id))
-            .returning();
+          updated = await moveToFreeSeat(tx, business, booking, {
+            startsAt,
+            endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
+            status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
+            respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
+            updatedAt: now,
+          });
           await notify(
             tx,
             {
@@ -309,24 +305,60 @@ export class BookingService {
 }
 
 /** Inserts a booking with a fresh reference, retrying the rare reference collision. */
-async function insertWithReference(
+/**
+ * Inserts the booking into the first free chair. Each try is a savepoint: if someone else took
+ * that chair a moment earlier (the database's no-overlap rule refuses it), the next free chair is
+ * tried, so three people tapping the same time at a two-chair shop get two bookings, not one.
+ */
+async function insertInFreeSeat(
   exec: Executor,
-  values: Omit<typeof bookings.$inferInsert, 'reference'>,
+  business: Business,
+  values: Omit<typeof bookings.$inferInsert, 'reference' | 'seat'>,
 ): Promise<Booking> {
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 0; attempt <= business.capacity + 4; attempt++) {
+    const [seat] = await freeSeatsAt(exec, business, values.startsAt, values.endsAt);
+    if (seat === undefined) throw slotTaken();
     try {
-      // A savepoint, so a reference collision doesn't abort the whole transaction.
       return await exec.transaction(async (sp) => {
         const [row] = await sp
           .insert(bookings)
-          .values({ ...values, reference: newReference() })
+          .values({ ...values, seat, reference: newReference() })
           .returning();
         if (!row) throw new Error('insert returned nothing');
         return row;
       });
     } catch (err) {
-      if (attempt < 4 && isUniqueViolation(err, 'bookings_reference_unique')) continue;
+      if (isUniqueViolation(err, 'bookings_reference_unique')) continue;
+      if (isExclusionViolation(err, 'bookings_no_overlap')) continue;
       throw err;
     }
   }
+  throw slotTaken();
+}
+
+/** Moves a booking to a new time, in the first free chair there (same retry as above). */
+async function moveToFreeSeat(
+  exec: Executor,
+  business: Business,
+  booking: Booking,
+  changes: { startsAt: Date; endsAt: Date } & Partial<typeof bookings.$inferInsert>,
+): Promise<Booking | undefined> {
+  for (let attempt = 0; attempt <= business.capacity; attempt++) {
+    const [seat] = await freeSeatsAt(exec, business, changes.startsAt, changes.endsAt, booking.id);
+    if (seat === undefined) throw slotTaken();
+    try {
+      return await exec.transaction(async (sp) => {
+        const [row] = await sp
+          .update(bookings)
+          .set({ ...changes, seat })
+          .where(eq(bookings.id, booking.id))
+          .returning();
+        return row;
+      });
+    } catch (err) {
+      if (isExclusionViolation(err, 'bookings_no_overlap')) continue;
+      throw err;
+    }
+  }
+  throw slotTaken();
 }

@@ -20,6 +20,19 @@ export interface TimeRange {
   end: Date;
 }
 
+/** A booked time and the chair (seat) it holds, 1 … capacity. */
+export interface BusyRange extends TimeRange {
+  seat: number;
+}
+
+/** Chairs 1 … `seats` that no busy range overlaps during [start, end). */
+export function freeSeats(busy: BusyRange[], seats: number, start: number, end: number): number[] {
+  const taken = new Set(
+    busy.filter((b) => b.start.getTime() < end && b.end.getTime() > start).map((b) => b.seat),
+  );
+  return Array.from({ length: seats }, (_, i) => i + 1).filter((seat) => !taken.has(seat));
+}
+
 export interface DaySlotsInput {
   /** Addis date, "YYYY-MM-DD". */
   date: string;
@@ -27,8 +40,10 @@ export interface DaySlotsInput {
   hours: DayHours | null;
   isDayOff: boolean;
   durationMins: number;
-  /** Times already held by active bookings. */
-  busy: TimeRange[];
+  /** Times already held by active bookings, with their chair. */
+  busy: BusyRange[];
+  /** How many customers the business serves at once. */
+  seats: number;
   now: Date;
 }
 
@@ -61,7 +76,7 @@ export function daySlots(input: DaySlotsInput): DaySlots {
     }
     const start = dayStart + m * MINUTE_MS;
     const finish = dayStart + end * MINUTE_MS;
-    const taken = input.busy.some((b) => b.start.getTime() < finish && b.end.getTime() > start);
+    const taken = freeSeats(input.busy, input.seats, start, finish).length === 0;
     slots.push({ start: new Date(start), available: start >= earliest && !taken });
   }
   return { isOpen: true, slots };

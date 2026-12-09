@@ -32,3 +32,15 @@ export const notificationListContract = z.object({
 
 /** `NotificationApi.getInAppEnabled` / `setInAppEnabled`. */
 export const notificationPrefsContract = z.object({ inAppNotificationsEnabled: z.boolean() });
+
+/** `ProviderAvailabilityModel.fromApi`. */
+export const availabilityContract = z.object({
+  days: z.array(
+    z.object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      isOpen: z.boolean(),
+      slots: z.array(z.object({ id: z.string().min(1), start: isoUtc, available: z.boolean() })),
+    }),
+  ),
+});
+export type AvailabilityContract = z.infer<typeof availabilityContract>;

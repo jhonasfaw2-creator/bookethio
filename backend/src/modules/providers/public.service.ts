@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, exists, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
+import type { Executor } from '../../db/client.js';
 import { businesses, categories, services, users, type Business } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
 import { santimToEtb } from '../../lib/money.js';
@@ -9,7 +10,22 @@ import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './sch
 /** Search text is matched literally: `%`, `_` and `\` lose their LIKE meaning. */
 const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
+export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
+
+/** Businesses customers may see: new or verified (§15), with an active owner. */
+const visibleBusiness = (extra: (SQL | undefined)[] = []) =>
+  and(inArray(businesses.status, ['PENDING', 'APPROVED']), eq(users.isActive, true), ...extra);
+
+/** A business customers can see and book, or null. A malformed id is simply not found. */
+export async function findVisibleBusiness(db: Executor, id: string): Promise<Business | null> {
+  if (!isUuid(id)) return null;
+  const [row] = await db
+    .select({ business: businesses })
+    .from(businesses)
+    .innerJoin(users, eq(users.id, businesses.ownerId))
+    .where(visibleBusiness([eq(businesses.id, id)]));
+  return row?.business ?? null;
+}
 
 /**
  * What customers can browse: new and verified businesses (§15) whose owner's account is active
@@ -31,11 +47,7 @@ export class PublicProvidersService {
   }
 
   private visible(extra: (SQL | undefined)[] = []) {
-    return and(
-      inArray(businesses.status, ['PENDING', 'APPROVED']),
-      eq(users.isActive, true),
-      ...extra,
-    );
+    return visibleBusiness(extra);
   }
 
   async list(query: ListProvidersQuery): Promise<{ providers: ProviderListItem[]; total: number }> {

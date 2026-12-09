@@ -46,7 +46,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - That is the weakness of app-level checks. Ours can't be skipped, because the database enforces it.
 - **BookEthio:** `bookings_no_overlap` in `backend/drizzle/0005_bookings_no_overlap.sql`. Proven by a test where two people book the same slot at the same moment.
 
-### 3. Idempotency keys on actions that create things: ⏭ next
+### 3. Idempotency keys on actions that create things: ✅ done
 - **The problem:**
   - On a weak network the app may send "book" twice.
   - Today the second copy returns `SLOT_TAKEN` to the very person whose booking worked.
@@ -59,9 +59,12 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - [Stripe API docs](https://docs.stripe.com/api/idempotent_requests)
   - [Implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys), by the Stripe engineer who wrote the Stripe post
   - [Airbnb: Avoiding Double Payments in a Distributed Payments System](https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb)
-- **Plan:**
-  - The app sends a random key with `POST /bookings` (and later with payments).
-  - The server stores the key, the user and the response, and replays the response on a repeat.
+- **BookEthio:**
+  - `withIdempotency()` in `backend/src/lib/idempotency.ts`; `Idempotency-Key` on `POST /bookings`.
+  - The app sends one key per attempt (`app/lib/services/idempotency_key.dart`) and keeps it only after a lost connection.
+  - **Where we differ on purpose:**
+    - Our booking is one database transaction, so a parallel duplicate waits and replays instead of getting brandur.org's 409 "in progress".
+    - Failed attempts are not saved, because they created nothing.
 
 ### 4. Reminders before the appointment: 🗓 with real SMS (roadmap step 7)
 - **What the big ones did:**

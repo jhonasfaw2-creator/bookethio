@@ -128,6 +128,8 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - demo customer `+251911000010` with 3 upcoming bookings
   - 258 tests
 
+- **2026-12-09: safe retries for bookings (Stripe-style idempotency keys).** If a weak connection or a double tap sends "book" twice, the customer gets their one booking back, never a second booking or a false "slot taken". The app now sends a one-time key per booking attempt. Sources in `docs/ENGINEERING-PRINCIPLES.md`.
+
 ## What the app already has (screens built, needs the backend)
 
 - **Customer:** browse categories, search providers, provider profiles, book a time, my bookings (cancel or reschedule), notifications, English and Amharic

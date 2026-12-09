@@ -142,6 +142,18 @@ Rules:
 | `INVALID_STATUS_TRANSITION` | 409    | A status change the rules don't allow, or at the wrong time                                 |
 | `BOOKING_NOT_FOUND`         | 404    | Not your booking, or an unknown id                                                          |
 
+### Safe retries: `Idempotency-Key`
+
+`POST /bookings` accepts an optional `Idempotency-Key` header: 1–100 letters, digits, `-` or `_`. The app sends one random key per booking attempt.
+
+- **Same user, same key, same request:** the first booking comes back (201) with the header `Idempotent-Replayed: true`. No second booking or notification is created. A double tap at the same moment gets the same booking for both taps.
+- **Same key, different request:** 409 `IDEMPOTENCY_KEY_REUSED`.
+- **A failed attempt** (`SLOT_TAKEN`, `SLOT_UNAVAILABLE`, …) is not remembered, so a retry gets a fresh answer.
+- **Keys expire after 24 hours.** Keys belong to one user.
+- **No header:** works as before.
+
+This follows Stripe's design. The sources are in `docs/ENGINEERING-PRINCIPLES.md`, decision 3.
+
 ### Demo providers
 
 Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and app reviewers see a full app, plus a demo customer (`+251911000010`) with three upcoming bookings, one made for someone else. Safe to run twice; refuses to run in production.
@@ -152,17 +164,18 @@ pnpm db:seed-demo
 
 ## Scripts
 
-| Command                             | What it does                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                          | Start with auto-reload                                                 |
-| `pnpm build` / `pnpm start`         | Compile to `dist/` / run the compiled server                           |
-| `pnpm test`                         | All tests (starts a real PostgreSQL in Docker)                         |
-| `pnpm test:coverage`                | Tests + coverage report in `coverage/` (CI fails below the thresholds) |
-| `pnpm lint` / `pnpm typecheck`      | ESLint (strict) / TypeScript                                           |
-| `pnpm format` / `pnpm format:check` | Prettier                                                               |
-| `pnpm db:generate`                  | Create a migration from changes to `src/db/schema.ts`                  |
-| `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                     |
-| `pnpm db:seed-demo`                 | Add the six demo providers (not in production)                         |
+| Command                             | What it does                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Start with auto-reload                                                          |
+| `pnpm build` / `pnpm start`         | Compile to `dist/` / run the compiled server                                    |
+| `pnpm test`                         | All tests (starts a real PostgreSQL in Docker)                                  |
+| `pnpm test:coverage`                | Tests + coverage report in `coverage/` (CI fails below the thresholds)          |
+| `pnpm lint` / `pnpm typecheck`      | ESLint (strict) / TypeScript                                                    |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                        |
+| `pnpm db:generate`                  | Create a migration from changes to `src/db/schema.ts`                           |
+| `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                              |
+| `pnpm db:seed-demo`                 | Add the six demo providers and the demo customer's bookings (not in production) |
+| `pnpm db:prune-idempotency`         | Delete request keys older than 24 hours. Run daily once hosted                  |
 
 ## How the code is organised
 

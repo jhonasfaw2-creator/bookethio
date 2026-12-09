@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, lte } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.js';
 import { idempotencyKeys } from '../db/schema.js';
-import { conflict } from './errors.js';
+import { badRequest, conflict } from './errors.js';
 
 /** A key is remembered this long (Stripe and brandur.org both use 24 hours). */
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -99,4 +99,18 @@ export async function pruneIdempotencyKeys(db: Db, now: Date): Promise<number> {
     .where(lte(idempotencyKeys.createdAt, new Date(now.getTime() - IDEMPOTENCY_TTL_MS)))
     .returning({ id: idempotencyKeys.id });
   return rows.length;
+}
+
+const KEY_FORMAT = /^[A-Za-z0-9_-]{1,100}$/;
+
+/** The request's `Idempotency-Key` header, checked; undefined when absent. */
+export function readIdempotencyKey(headers: Record<string, unknown>): string | undefined {
+  const raw = headers['idempotency-key'];
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'string' || !KEY_FORMAT.test(raw)) {
+    throw badRequest('VALIDATION_ERROR', 'Validation failed', {
+      idempotencyKey: 'Use 1 to 100 letters, digits, "-" or "_"',
+    });
+  }
+  return raw;
 }

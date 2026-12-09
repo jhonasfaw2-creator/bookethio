@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import { readIdempotencyKey } from '../../lib/idempotency.js';
 import { BookingService } from './booking.service.js';
 import {
   bookingIdParams,
@@ -25,8 +26,10 @@ export function customerBookingRoutes(app: FastifyInstance, deps: AppDeps): void
       schema: { tags, body: createBookingBody, response: { 201: customerBookingResponse } },
     },
     async (request, reply) => {
-      const created = await bookings.create(authOf(request).user, request.body);
-      return reply.status(201).send(created);
+      const key = readIdempotencyKey(request.headers);
+      const { booking, replayed } = await bookings.create(authOf(request).user, request.body, key);
+      if (replayed) void reply.header('idempotent-replayed', 'true');
+      return reply.status(201).send(booking);
     },
   );
 

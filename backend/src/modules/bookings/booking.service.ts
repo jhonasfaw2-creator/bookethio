@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { and, count, desc, eq, gt, inArray } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
-import type { Executor } from '../../db/client.js';
+import type { Executor, Tx } from '../../db/client.js';
 import {
   ACTIVE_STATUSES,
   bookings,
@@ -16,6 +16,7 @@ import {
 import { formatAddisDateTime } from '../../lib/clock-time.js';
 import { isExclusionViolation, isUniqueViolation } from '../../lib/db-errors.js';
 import { AppError, conflict } from '../../lib/errors.js';
+import { requestFingerprint, withIdempotency } from '../../lib/idempotency.js';
 import { isUuid } from '../../lib/uuid.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
@@ -124,68 +125,93 @@ export class BookingService {
     return this.deps.now?.() ?? new Date();
   }
 
-  async create(customer: User, body: CreateBookingBody): Promise<CustomerBooking> {
+  /**
+   * Books a slot. With an idempotency key, a repeat of the same request returns the first
+   * booking instead of booking twice (docs/ENGINEERING-PRINCIPLES.md decision 3).
+   */
+  async create(
+    customer: User,
+    body: CreateBookingBody,
+    idempotencyKey?: string,
+  ): Promise<{ booking: CustomerBooking; replayed: boolean }> {
     const now = this.now();
-    const startsAt = new Date(body.scheduledAt);
-    return mapSlotTaken(() =>
-      this.deps.db.transaction(async (tx) => {
-        const { business, service } = await findBookable(tx, body.providerId, body.serviceId);
-        if (business.ownerId === customer.id) {
-          throw conflict('OWN_BUSINESS', "You can't book your own business.");
-        }
-        if (!(await isBookableSlot(tx, business, service.durationMins, startsAt, now))) {
-          throw slotUnavailable();
-        }
-        const [held] = await tx
-          .select({ n: count() })
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.customerId, customer.id),
-              eq(bookings.businessId, business.id),
-              inArray(bookings.status, [...ACTIVE_STATUSES]),
-              gt(bookings.endsAt, now),
-            ),
-          );
-        if ((held?.n ?? 0) >= MAX_ACTIVE_PER_BUSINESS) {
-          throw conflict(
-            'TOO_MANY_BOOKINGS',
-            `You already have ${String(MAX_ACTIVE_PER_BUSINESS)} upcoming bookings here.`,
-          );
-        }
-
-        const guestName = body.guestName ?? null;
-        const row = await insertWithReference(tx, {
-          customerId: customer.id,
-          businessId: business.id,
-          serviceId: service.id,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
-          status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
-          priceSantim: service.priceSantim,
-          durationMins: service.durationMins,
-          notes: body.notes === undefined || body.notes === '' ? null : body.notes,
-          guestName,
-          guestPhone: body.guestPhone ? normalizeEthiopianPhone(body.guestPhone) : null,
-        });
-
-        const when = formatAddisDateTime(startsAt);
-        await notify(
-          tx,
-          {
-            userId: business.ownerId,
-            type: 'BOOKING_REQUESTED',
-            title: 'New booking',
-            body: business.instantBooking
-              ? `${whoIsComing(customer, guestName)} booked ${service.name} for ${when}.`
-              : `${whoIsComing(customer, guestName)} asked for ${service.name} on ${when}. Please accept or decline.`,
-            bookingId: row.id,
-          },
+    const result = await mapSlotTaken(() =>
+      withIdempotency(
+        this.deps.db,
+        {
+          userId: customer.id,
+          key: idempotencyKey,
+          fingerprint: requestFingerprint('POST', '/bookings', body),
           now,
-        );
-        return toCustomerBooking(row, business, service);
-      }),
+        },
+        async (tx) => ({ code: 201, body: await this.book(tx, customer, body, now) }),
+      ),
     );
+    return { booking: result.body, replayed: result.replayed };
+  }
+
+  private async book(
+    tx: Tx,
+    customer: User,
+    body: CreateBookingBody,
+    now: Date,
+  ): Promise<CustomerBooking> {
+    const startsAt = new Date(body.scheduledAt);
+    const { business, service } = await findBookable(tx, body.providerId, body.serviceId);
+    if (business.ownerId === customer.id) {
+      throw conflict('OWN_BUSINESS', "You can't book your own business.");
+    }
+    if (!(await isBookableSlot(tx, business, service.durationMins, startsAt, now))) {
+      throw slotUnavailable();
+    }
+    const [held] = await tx
+      .select({ n: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.customerId, customer.id),
+          eq(bookings.businessId, business.id),
+          inArray(bookings.status, [...ACTIVE_STATUSES]),
+          gt(bookings.endsAt, now),
+        ),
+      );
+    if ((held?.n ?? 0) >= MAX_ACTIVE_PER_BUSINESS) {
+      throw conflict(
+        'TOO_MANY_BOOKINGS',
+        `You already have ${String(MAX_ACTIVE_PER_BUSINESS)} upcoming bookings here.`,
+      );
+    }
+
+    const guestName = body.guestName ?? null;
+    const row = await insertWithReference(tx, {
+      customerId: customer.id,
+      businessId: business.id,
+      serviceId: service.id,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
+      status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
+      priceSantim: service.priceSantim,
+      durationMins: service.durationMins,
+      notes: body.notes === undefined || body.notes === '' ? null : body.notes,
+      guestName,
+      guestPhone: body.guestPhone ? normalizeEthiopianPhone(body.guestPhone) : null,
+    });
+
+    const when = formatAddisDateTime(startsAt);
+    await notify(
+      tx,
+      {
+        userId: business.ownerId,
+        type: 'BOOKING_REQUESTED',
+        title: 'New booking',
+        body: business.instantBooking
+          ? `${whoIsComing(customer, guestName)} booked ${service.name} for ${when}.`
+          : `${whoIsComing(customer, guestName)} asked for ${service.name} on ${when}. Please accept or decline.`,
+        bookingId: row.id,
+      },
+      now,
+    );
+    return toCustomerBooking(row, business, service);
   }
 
   async listMine(customer: User): Promise<CustomerBooking[]> {

@@ -19,6 +19,28 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | `docs/superpowers/plans/` | Step-by-step build plans |
 | `docs/adr/` | Architecture decision records: why each big choice was made |
 
+## Developer setup
+
+Open this folder (`~/bookethio`) in VS Code. The old recovery folder is only an archive.
+
+| Tool | Version in use | Check |
+|---|---|---|
+| Node.js | 26 | `node -v` |
+| pnpm | 12.23 | `pnpm -v` |
+| Flutter | 3.50 (stable) | `flutter --version` |
+| Docker | 29 (runs PostgreSQL and the backend tests) | `docker --version` |
+| GitHub CLI | 2.106 | `gh --version` |
+
+VS Code extensions (recommended by `.vscode/extensions.json`, installed 2026-12-10): ESLint, Prettier, Vitest (run backend tests from the sidebar), Flutter and Dart.
+
+First run after cloning:
+```
+pnpm install                       # commit checks (husky, commitlint, lint-staged)
+cd backend && pnpm install && pnpm db:migrate && pnpm dev
+cd app && flutter pub get && flutter run
+```
+Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
+
 ## Progress
 
 **Overall: 61% of the roadmap to launch**
@@ -211,6 +233,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - **Found:** Ethiopia's data protection law may require hosting in Ethiopia. Check before choosing a host (see `docs/ENGINEERING-PRINCIPLES.md`, decision 12).
 
 - **2026-12-09: real booking references in the app.** The confirmation screen, the customer's bookings, the provider's appointment details and the admin's booking details all show the server's reference (like `BE-7KQ2MX`), so customer, provider and support quote the same code.
+
+- **2026-12-09: BOTA product spec reviewed** against the code ([review](docs/BOTA-REVIEW.md)). Decided 2026-12-10: name BOTA for now, BOTA-only booking fee at launch, chair count in Phase 1.
+- **2026-12-09: Phase 0 done** (PR #15): unanswered requests expire after 24 hours, "declined" is its own status, a background job timer, a fair rating order, opening hours set in one place.
+- **2026-12-10: chair count** (PR #16): a business can serve several customers at the same time; the database still prevents double booking, per chair.
+- **2026-12-10: dev tools.** VS Code extensions installed; developer setup written above.
+
+**Next session:** Phase 1 continues: browse without an account, reminders (24 h and 2 h before), push notifications (needs a Firebase project). Small fix pending: the provider bookings list shows "in progress" and "no-show" under Pending.
 
 ## What the app already has (screens built, needs the backend)
 

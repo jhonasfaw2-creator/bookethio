@@ -19,16 +19,16 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 22% of the roadmap to launch**
+**Overall: 30% of the roadmap to launch**
 
 ```
-[████░░░░░░░░░░░░░░░░]  22%
+[██████░░░░░░░░░░░░░░]  30%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
-| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–3/5 done (foundation, login, providers) · next: availability & bookings |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–4/5 done (foundation, login, providers, bookings) · next: admin |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
@@ -114,6 +114,18 @@ Each step's weight is a rough share of the total work. A step only counts once i
 - **2026-12-08: first run on a real phone** (Samsung Galaxy S20, Android 13) against the new server, after reinstalling the Android build tools lost in the format:
   - login with phone + code ✅, choosing Provider ✅, onboarding and publishing a business ✅, the business showing to customers straight away ✅
   - the provider dashboard waits for piece 4: it also loads bookings and notifications, which don't exist yet
+
+- **2026-12-09: backend piece 4/5, time slots, bookings and notifications, done.**
+  - free time slots every 30 minutes in Addis Ababa time, with an hour's notice, breaks, days off and paused businesses respected
+  - booking with a reference like `BE-7KQ2MX`; confirmed at once with instant booking, otherwise waits for the provider
+  - **booking for someone else:** the provider sees who is coming and who booked
+  - the database itself refuses double bookings, even when two people tap the same time at once
+  - customers cancel or move bookings; providers accept, decline, start, complete or mark a no-show, each only at the right time
+  - in-app notifications for both sides, with an on/off switch
+  - at most 3 upcoming bookings per customer at one business, so nobody can fill a barber's day
+  - the provider dashboard's "not found" errors from the phone test are gone
+  - demo customer `+251911000010` with 3 upcoming bookings
+  - 258 tests
 
 ## What the app already has (screens built, needs the backend)
 

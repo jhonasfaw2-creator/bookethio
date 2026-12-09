@@ -15,7 +15,7 @@ The app hasn't been run yet (no Android SDK, no backend), so on-screen bugs are 
 The app calls 33 endpoints on port 3000: `/auth/*`, `/categories`, `/providers/*`, `/bookings`, `/me/*`, `/admin/*`.
 Errors look like `{ error, code, details }` (codes include `OTP_INVALID`, `OTP_EXPIRED`, `OTP_COOLDOWN`). Login token is sent as `Bearer`. OTP has a mock mode (`delivery: 'mock'`).
 
-> **Progress (2026-12-08):** backend foundation, login, and categories and providers done. Next: availability and bookings. See the README for the overall percentage.
+> **Progress (2026-12-09):** backend foundation, login, categories and providers, and time slots, bookings and notifications done. Next: admin. See the README for the overall percentage.
 
 ## 1. Lost in the format
 1. The backend server: 33 endpoints, OTP login, rules for bookings and time slots

@@ -111,9 +111,40 @@ Customers only see businesses that are new or verified, whose owner's account is
 | `NOT_FOUND`          | 404    | Unknown, hidden or malformed provider or service id                     |
 | `VALIDATION_ERROR`   | 400    | Bad input; `details` names each field, e.g. `workingHours.0.closeTime`  |
 
+## Bookings and notifications
+
+| Route                                                                                           | Who                  | What                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /providers/:id/availability?serviceId&days`                                                | anyone               | Free slots, every 30 minutes, Addis Ababa time, for `days` (1–60, default 14) from today              |
+| `POST /bookings`                                                                                | customer or provider | Book a slot. Optional `notes`, and `guestName` / `guestPhone` to book for someone else                |
+| `GET /me/bookings`                                                                              | customer or provider | Your bookings, latest first. Status is lowercase: `pending`, `confirmed`, `completed`, `cancelled`    |
+| `PATCH /me/bookings/:id`                                                                        | customer or provider | `{ status: "CANCELLED" }` or `{ scheduledAt }` to move it, before it starts                           |
+| `GET /providers/me/bookings?status&from&to`                                                     | provider             | Your appointments. Dates are Addis `YYYY-MM-DD`; default 30 days back to 60 ahead                     |
+| `PATCH /providers/me/bookings/:id`                                                              | provider             | Accept, decline, start (from 15 min before), complete or no-show (after start), cancel (before start) |
+| `GET /me/notifications`, `PATCH /me/notifications/:id/read`, `PATCH /me/notifications/read-all` | signed in            | In-app notifications, newest first, with `unreadCount`                                                |
+| `GET` / `PUT /me/notifications/preferences`                                                     | signed in            | `{ inAppNotificationsEnabled }`                                                                       |
+
+Rules:
+
+- A slot needs at least 60 minutes' notice and can be at most 60 days ahead.
+- A paused, suspended or rejected business takes no bookings.
+- The price and length are copied when the booking is made, so later edits don't change it.
+- The database refuses overlapping bookings at one business (an exclusion constraint), so two people can never get the same time.
+- One customer may hold at most 3 upcoming bookings at one business.
+- For a booking made for someone else, the provider sees the guest's name and phone (or the booker's phone if no guest phone was given), plus `bookedBy`.
+
+| Code                        | Status | When                                                                                        |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `SLOT_TAKEN`                | 409    | Someone else holds that time                                                                |
+| `SLOT_UNAVAILABLE`          | 409    | Not one of the business's open slots (grid, hours, break, day off, notice, too far, paused) |
+| `OWN_BUSINESS`              | 409    | A provider booking their own business                                                       |
+| `TOO_MANY_BOOKINGS`         | 409    | A 4th upcoming booking at the same business                                                 |
+| `INVALID_STATUS_TRANSITION` | 409    | A status change the rules don't allow, or at the wrong time                                 |
+| `BOOKING_NOT_FOUND`         | 404    | Not your booking, or an unknown id                                                          |
+
 ### Demo providers
 
-Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and app reviewers see a full app. Safe to run twice; refuses to run in production.
+Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and app reviewers see a full app, plus a demo customer (`+251911000010`) with three upcoming bookings, one made for someone else. Safe to run twice; refuses to run in production.
 
 ```bash
 pnpm db:seed-demo

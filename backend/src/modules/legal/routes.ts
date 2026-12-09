@@ -8,7 +8,7 @@ import { notFound } from '../../lib/errors.js';
  * require a privacy policy linked from the store listing and reachable inside the app, so the
  * app and both listings use these same URLs. The text lives in `legal/*.md`.
  */
-const DOCS = ['privacy', 'terms'] as const;
+const DOCS = ['privacy', 'terms', 'delete-account'] as const;
 type Doc = (typeof DOCS)[number];
 
 function page(markdown: string): string {

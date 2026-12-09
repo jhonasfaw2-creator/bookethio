@@ -160,6 +160,23 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Confirm with a lawyer before choosing a host.
   - Prefer a host with servers in Ethiopia (for example Ethio Telecom or a local data centre), or get advice on the exceptions.
 
+### 13. Account deletion: in the app and on the web ✅
+- **What the stores require:**
+  - Apple: an app that lets people create an account must let them start deleting it inside the app. It doesn't have to be instant, and sending people to phone or email support isn't allowed.
+  - Google Play: the same in-app path, plus a web page outside the app where people can ask for deletion. The page link goes in the Play Console. Freezing or disabling an account doesn't count.
+- **Sources:**
+  - [Apple: App Review Guideline 5.1.1(v), account deletion](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion)
+  - [Apple: Offering account deletion in your app](https://developer.apple.com/support/offering-account-deletion-in-your-app)
+  - [Google Play: account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
+- **What we did:**
+  - `DELETE /auth/account` erases the person's name, phone and photo, ends every session, deletes their notifications and settings, and cancels upcoming bookings.
+  - Past bookings stay as business records without the person's name, phone or notes. The privacy policy says so.
+  - A business owner's business is suspended, and customers with upcoming visits get a notification.
+  - The phone number is freed, so the person can sign up again as somebody new.
+  - Admins can't delete themselves from the app, so the last admin can't be lost by accident.
+  - The app asks people to type DELETE before it deletes, the same check GitHub uses before deleting a repository.
+  - `/legal/delete-account` is the web page for the Play Console.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

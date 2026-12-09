@@ -20,10 +20,10 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 52% of the roadmap to launch**
+**Overall: 54% of the roadmap to launch**
 
 ```
-[██████████░░░░░░░░░░]  52%
+[███████████░░░░░░░░░]  54%
 ```
 
 | # | Step | Weight | Status |
@@ -31,9 +31,9 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
 | 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | ✅ All 5 pieces done · full phone run comes with app wiring |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | 🟡 Login expiry and phones done · HTTPS comes with hosting |
-| 3 | Real provider calendar (working hours, breaks, days off) | 5% | 🟡 Working · full phone check left |
+| 3 | Real provider calendar (working hours, breaks, days off) | 5% | ✅ Calendar tab shows real bookings; hours, breaks and days off are real |
 | 4 | Reviews, edit profile, photo uploads | 8% | 🟡 Edit name done · reviews and photos next |
-| 5 | Finish every "coming soon" button | 8% | 🟡 All done except reviews and photos (step 4) |
+| 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
 | 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | ⏳ |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
@@ -154,6 +154,14 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - A customer can list a business with the same account, and a provider can switch to booking, as on Airbnb.
   - "Log out" really signs out; providers got a "Sign out" button.
 
+- **2026-12-09: full check and account deletion.** Every screen was checked for demo text, made-up data and errors. Fixed:
+  - **Delete account**, which Apple and Google Play require: on the You tab and the Business tab, with a web page at `/legal/delete-account` for the Play Console. It erases the person, ends every session and cancels upcoming bookings (decision 13).
+  - The business **Calendar tab** showed invented appointments. It now shows the real bookings for each day.
+  - The **Booking history badge** was always "2". It now counts real upcoming bookings.
+  - The **code screen** always showed "Demo code: 123456". It now shows a test-mode note only when no SMS was sent.
+  - **Sign-up** sent `mock://photo.jpg` to the server as the person's photo. The photo option is gone until uploads exist.
+  - The walk-in booking button, which only showed "next phase", is removed.
+  - Backend: 317 tests. App: 54 tests.
 - **2026-12-09: real booking references in the app.** The confirmation screen, the customer's bookings, the provider's appointment details and the admin's booking details all show the server's reference (like `BE-7KQ2MX`), the same one on every side, so a customer can read it out and the provider finds the booking.
 
 - **2026-12-09: admin screens on real data.** Every admin screen already called the new backend; the fields were checked one by one against it. Also:
@@ -186,8 +194,6 @@ Each step's weight is a rough share of the total work. A step only counts once i
 ## What's left
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list. Biggest items:
-- The backend (lost, being rebuilt)
-- Provider calendar on real data
 - Reviews
 - Photo uploads
 - Booking-fee payments (Chapa)

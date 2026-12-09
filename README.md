@@ -11,6 +11,7 @@ Any business can join right away. No trade license or paperwork is needed to be 
 | `app/` | Flutter app: customer, provider and admin sides |
 | `backend/` | API server: TypeScript, Fastify, PostgreSQL (being rebuilt in step 1) |
 | `docs/ROADMAP.md` | Full list of known issues and missing features |
+| `docs/BOTA-REVIEW.md` | Review of the BOTA product spec against the code: gaps, disagreements, revised plan |
 | `docs/MARKET.md` | Competitors in Ethiopia and how we are different |
 | `docs/ENGINEERING-PRINCIPLES.md` | Each engineering decision, and the real platform or open-source reference it follows |
 | `docs/BUSINESS-PLAN.md` | Costs, Play Store testers, value for providers and customers, marketing, risks |

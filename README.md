@@ -20,16 +20,16 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 ## Progress
 
-**Overall: 30% of the roadmap to launch**
+**Overall: 37% of the roadmap to launch**
 
 ```
-[██████░░░░░░░░░░░░░░]  30%
+[███████░░░░░░░░░░░░░]  37%
 ```
 
 | # | Step | Weight | Status |
 |---|---|---|---|
 | 0 | Recover the app, back up to git and GitHub | 2% | ✅ Done |
-| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | 🟡 Pieces 1–4/5 done (foundation, login, providers, bookings) · next: admin |
+| 1 | Rebuild the backend: tooling, login, providers, bookings, admin, end-to-end test | 35% | ✅ All 5 pieces done · full phone run comes with app wiring |
 | 2 | Fix login expiry, HTTPS, server address on real phones | 5% | ⏳ |
 | 3 | Real provider calendar (working hours, breaks, days off) | 5% | ⏳ |
 | 4 | Reviews, edit profile, photo uploads | 8% | ⏳ |
@@ -129,6 +129,16 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - 258 tests
 
 - **2026-12-09: safe retries for bookings (Stripe-style idempotency keys).** If a weak connection or a double tap sends "book" twice, the customer gets their one booking back, never a second booking or a false "slot taken". The app now sends a one-time key per booking attempt. Sources in `docs/ENGINEERING-PRINCIPLES.md`.
+
+- **2026-12-09: backend piece 5/5, admin, done. The backend rebuild is complete.**
+  - admins see and search every user, business and booking
+  - suspend or restore an account; a suspended user is signed out everywhere at once
+  - approve, suspend or reject a business; suspended ones vanish for customers, but booked customers keep their bookings
+  - add, rename and hide categories
+  - overview and reports with totals and recent activity
+  - every admin action is recorded in a log the database won't let anyone edit or delete
+  - all 10 admin routes are refused to everyone except admins, checked by a test
+  - 306 tests
 
 ## What the app already has (screens built, needs the backend)
 

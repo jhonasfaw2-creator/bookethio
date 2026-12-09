@@ -97,6 +97,34 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Cache the categories and the provider list.
   - Don't load images until they're needed.
 
+### 7. Admin access is denied by default: ✅ done
+- **What the guidance says:** an application "should be configured to deny access by default" and must "force all requests to go through access control checks".
+- **Sources:**
+  - [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+  - [OWASP Developer Guide: access controls](https://devguide.owasp.org/04-design/02-web-app-checklist/07-access-controls)
+- **What we did:**
+  - Every `/admin/*` route checks for the admin role, read fresh from the database on each request.
+  - A test calls all 10 admin routes as nobody, a customer, a provider and a former admin, and expects each to be refused.
+  - Making someone an admin is a server command, never an API call.
+
+### 8. Every admin action is recorded, and the record can't be changed: ✅ done
+- **What the guidance says:**
+  - Log "use of systems administrative privileges ... including all actions by those users".
+  - Audit trails need "integrity controls to prevent tampering or deletion, such as append-only database tables".
+- **Sources:**
+  - [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+  - [OWASP Top 10 2025, A09 Security Logging & Alerting Failures](https://owasp.org/Top10/2025/A09_2025-Security_Logging_and_Alerting_Failures/)
+- **What we did:**
+  - `admin_audit_log` is written in the same transaction as the change, so there's never a change without its record.
+  - A database trigger refuses any edit or delete of a log row.
+
+### 9. Suspending an account ends its sessions at once: ✅ done
+- **What the big ones did:** in Cal.com, a locked user "cannot log in even with the correct password until an admin unlocks the account". OWASP says sessions must be renewed or ended when access changes.
+- **Sources:**
+  - [Cal.com help: account lockout](https://cal.com/help/security/account-lockout.md)
+  - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- **What we did:** suspending bumps the user's token version (old access tokens stop working) and revokes their refresh tokens. They can sign in again only after an admin restores them.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

@@ -162,6 +162,33 @@ Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and ap
 pnpm db:seed-demo
 ```
 
+## Admin
+
+Every `/admin/*` route needs a signed-in **admin**. Anyone else gets 401 (not signed in) or 403. The role is read from the database on every request, so a removed admin loses access at once.
+
+| Route                                                           | What                                                                                                     |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /admin/users?q&role&limit&offset`                          | Users, newest first. `q` searches name and phone                                                         |
+| `PATCH /admin/users/:id/status`                                 | `{ isActive }`. Suspending signs the user out everywhere at once                                         |
+| `GET /admin/businesses?q&status&limit&offset`                   | Every business, suspended and rejected included, with owner, services, hours and booking count           |
+| `PATCH /admin/businesses/:id/status`                            | `{ status }`: `PENDING`, `APPROVED` (shows as verified), `SUSPENDED` (hidden from customers), `REJECTED` |
+| `GET /admin/bookings?q&status&limit&offset`                     | Every booking. Status uses the app's four: in-progress shows as confirmed, no-show as cancelled          |
+| `GET` / `POST /admin/categories`, `PATCH /admin/categories/:id` | Categories with business counts; add, rename, change icon, hide                                          |
+| `GET /admin/overview`                                           | Totals, latest bookings, businesses waiting for review, recent admin activity                            |
+| `GET /admin/reports`                                            | Totals and bookings by status                                                                            |
+
+`limit` is 1–200 (default 100).
+
+**Audit log.** Every change an admin makes (suspend, restore, business status, category) is written to `admin_audit_log` in the same transaction as the change: who, what, which record, and from/to. The database refuses to edit or delete those rows. Setting something to the value it already has writes nothing.
+
+| Code                 | Status | When                                     |
+| -------------------- | ------ | ---------------------------------------- |
+| `CANNOT_CHANGE_SELF` | 409    | An admin suspending their own account    |
+| `CATEGORY_EXISTS`    | 409    | A category with that name already exists |
+| `NOT_FOUND`          | 404    | Unknown user, business or category       |
+
+Why it works this way: `docs/ENGINEERING-PRINCIPLES.md`, decisions 7–9.
+
 ## Scripts
 
 | Command                             | What it does                                                                    |

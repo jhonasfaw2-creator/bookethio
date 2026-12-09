@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeEthiopianPhone } from '../../lib/phone.js';
 
 export const MAX_DAYS_AHEAD = 60;
 
@@ -17,3 +18,50 @@ export const slotsResponse = z.object({
   ),
 });
 export type SlotsResponse = z.infer<typeof slotsResponse>;
+
+const trimmed = (max: number) => z.string().trim().min(1).max(max);
+
+export const createBookingBody = z
+  .object({
+    providerId: z.string(),
+    serviceId: z.string(),
+    scheduledAt: z.iso.datetime({ offset: true }),
+    notes: z.string().trim().max(500).optional(),
+    /** Booking for someone else: who will actually come. */
+    guestName: trimmed(80).optional(),
+    guestPhone: z.string().max(20).optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.guestPhone === undefined) return;
+    if (d.guestName === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guestName'],
+        message: "Add the name of the person you're booking for",
+      });
+    }
+    if (normalizeEthiopianPhone(d.guestPhone) === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guestPhone'],
+        message: 'Not an Ethiopian mobile number',
+      });
+    }
+  });
+export type CreateBookingBody = z.infer<typeof createBookingBody>;
+
+export const customerBookingResponse = z.object({
+  id: z.string(),
+  reference: z.string(),
+  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  scheduledAt: z.string(),
+  priceETB: z.number(),
+  notes: z.string().nullable(),
+  provider: z.object({ id: z.string(), name: z.string(), location: z.string() }),
+  service: z.object({ id: z.string(), name: z.string(), durationMinutes: z.number() }),
+  guestName: z.string().nullable(),
+  guestPhone: z.string().nullable(),
+});
+export type CustomerBooking = z.infer<typeof customerBookingResponse>;
+
+export const customerBookingsResponse = z.object({ bookings: z.array(customerBookingResponse) });

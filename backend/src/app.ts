@@ -19,6 +19,7 @@ import { loggerOptions } from './lib/logger.js';
 import type { SmsSender } from './lib/sms.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { customerBookingRoutes } from './modules/bookings/routes-customer.js';
+import { providerBookingRoutes } from './modules/bookings/routes-provider.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { providerMeRoutes } from './modules/providers/routes-me.js';
 import { providerPublicRoutes } from './modules/providers/routes-public.js';
@@ -85,6 +86,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   authRoutes(app, deps);
   categoryRoutes(app, deps);
   providerMeRoutes(app, deps);
+  providerBookingRoutes(app, deps);
   providerPublicRoutes(app, deps);
   notificationRoutes(app, deps);
   customerBookingRoutes(app, deps);

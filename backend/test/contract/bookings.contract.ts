@@ -65,3 +65,23 @@ export const customerBookingContract = z.object({
 export type CustomerBookingContract = z.infer<typeof customerBookingContract>;
 
 export const customerBookingsContract = z.object({ bookings: z.array(customerBookingContract) });
+
+/** `ProviderAppointmentModel.fromApi`. `status` is uppercase. */
+export const providerAppointmentContract = z.object({
+  id: z.string().min(1),
+  reference: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string(),
+  serviceName: z.string(),
+  start: isoUtc,
+  durationMinutes: z.number().int(),
+  priceETB: z.number(),
+  status: z.enum(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW']),
+  notes: z.string().nullable(),
+  bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
+});
+export type ProviderAppointmentContract = z.infer<typeof providerAppointmentContract>;
+
+export const providerAppointmentsContract = z.object({
+  bookings: z.array(providerAppointmentContract),
+});

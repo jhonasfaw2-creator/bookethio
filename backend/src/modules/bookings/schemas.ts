@@ -84,3 +84,40 @@ export const changeMyBookingBody = z
     }
   });
 export type ChangeMyBookingBody = z.infer<typeof changeMyBookingBody>;
+
+const addisDate = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'Use YYYY-MM-DD');
+
+export const providerBookingsQuery = z.object({
+  status: z
+    .enum(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'])
+    .optional(),
+  from: addisDate.optional(),
+  to: addisDate.optional(),
+});
+export type ProviderBookingsQuery = z.infer<typeof providerBookingsQuery>;
+
+export const providerAppointmentResponse = z.object({
+  id: z.string(),
+  reference: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string(),
+  serviceName: z.string(),
+  start: z.string(),
+  durationMinutes: z.number(),
+  priceETB: z.number(),
+  status: z.enum(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW']),
+  notes: z.string().nullable(),
+  bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
+});
+export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
+
+export const providerAppointmentsResponse = z.object({
+  bookings: z.array(providerAppointmentResponse),
+});
+
+export const providerChangeBody = z.object({
+  status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED']),
+});
+export type ProviderChangeBody = z.infer<typeof providerChangeBody>;

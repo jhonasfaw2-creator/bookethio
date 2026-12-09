@@ -1,4 +1,5 @@
 import '../models/provider_models.dart';
+import '../models/review_model.dart';
 import 'api_client.dart';
 
 /// Typed HTTP client for the provider endpoints.
@@ -189,5 +190,14 @@ class ProviderApi {
       body: {'status': status.apiValue},
     );
     return ProviderAppointmentModel.fromApi(json);
+  }
+
+  /// Answers a review in public. The server allows one reply per review.
+  Future<ReviewModel> replyToReview(String reviewId, String reply) async {
+    final json = await _api.post(
+      '/providers/me/reviews/$reviewId/reply',
+      body: {'reply': reply},
+    );
+    return ReviewModel.fromApi(json);
   }
 }

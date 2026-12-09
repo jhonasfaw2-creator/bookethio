@@ -27,6 +27,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onOpenInsights,
     this.onSignOut,
     this.onDeleteAccount,
+    this.onOpenReviews,
   });
 
   final ProviderBusinessModel business;
@@ -46,6 +47,9 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   /// Starts account deletion; the business goes with the account.
   final VoidCallback? onDeleteAccount;
+
+  /// Opens the business's reviews, where it can reply.
+  final VoidCallback? onOpenReviews;
 
   /// Opens this month's numbers from the provider's own appointments.
   final VoidCallback? onOpenInsights;
@@ -222,8 +226,14 @@ class ProviderBusinessScreen extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
                   ],
                 ),
+                onTap: onOpenReviews,
               ),
               ListTile(
                 leading: const Icon(

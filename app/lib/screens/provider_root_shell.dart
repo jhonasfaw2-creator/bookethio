@@ -20,6 +20,8 @@ import 'provider_calendar_screen.dart';
 import 'provider_dashboard_screen.dart';
 import 'provider_bookings_screen.dart';
 import 'notifications_screen.dart';
+import 'provider_reviews_screen.dart';
+import '../services/customer_api.dart';
 import '../widgets/app_page_route.dart';
 
 /// Provider-side root: the **Dashboard | Calendar | Bookings | Business** shell.
@@ -72,6 +74,20 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
       context,
     ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshNotificationCount();
+  }
+
+  /// The business's reviews; on return, reload so the rating is current.
+  Future<void> _openReviews(String businessId) async {
+    await Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => ProviderReviewsScreen(
+          loadReviews: () =>
+              CustomerApi.instance.listProviderReviews(businessId, limit: 50),
+          onReply: ProviderApi.instance.replyToReview,
+        ),
+      ),
+    );
+    if (mounted) await _loadAll();
   }
 
   Future<void> _signOut() async {
@@ -530,6 +546,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
           ProviderBusinessScreen(
             business: business,
             services: _services,
+            onOpenReviews: () => _openReviews(business.id),
             onAddService: _openAddService,
             onToggleService: _toggleService,
             onToggleAccepting: _toggleAccepting,

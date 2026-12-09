@@ -39,6 +39,8 @@ final class CustomerBookingModel {
     this.customerName,
     this.canCancel = false,
     this.canReschedule = false,
+    this.canReview = false,
+    this.myRating,
   });
 
   final String id;
@@ -57,6 +59,12 @@ final class CustomerBookingModel {
 
   final bool canCancel;
   final bool canReschedule;
+
+  /// A completed visit from the last 30 days that hasn't been rated yet.
+  final bool canReview;
+
+  /// The stars this customer gave the visit, once rated.
+  final int? myRating;
 
   /// Builds from the API's booking shape. The API returns provider and
   /// service summaries; the model's `ServiceProviderModel` and `ServiceModel`
@@ -119,6 +127,8 @@ final class CustomerBookingModel {
       canCancel:
           status == 'upcoming' || status == 'pending' || status == 'confirmed',
       canReschedule: status == 'pending' || status == 'confirmed',
+      canReview: json['canReview'] == true,
+      myRating: (json['review'] as Map<String, dynamic>?)?['rating'] as int?,
     );
   }
 

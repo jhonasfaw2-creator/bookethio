@@ -6,6 +6,7 @@ import '../models/availability_models.dart';
 import '../models/auth_models.dart';
 import '../models/booking_models.dart';
 import '../models/customer_model.dart';
+import '../models/review_model.dart';
 import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
 import '../models/service_model.dart';
@@ -90,9 +91,17 @@ class _RootShellState extends State<RootShell> {
     await _refreshUnreadNotifications();
   }
 
-  /// The business, its services, and the open times of its first service.
-  /// Open times are a bonus: if they fail to load the page still shows.
-  Future<(ServiceProviderModel, List<ServiceModel>, ProviderAvailabilityModel?)>
+  /// The business, its services, the open times of its first service, and
+  /// its reviews. Open times and reviews are a bonus: if they fail to load
+  /// the page still shows.
+  Future<
+    (
+      ServiceProviderModel,
+      List<ServiceModel>,
+      ProviderAvailabilityModel?,
+      List<ReviewModel>,
+    )
+  >
   _loadProfile(String providerId) async {
     final (detail, services) = await CustomerApi.instance.getProviderCatalog(
       providerId,
@@ -108,7 +117,13 @@ class _RootShellState extends State<RootShell> {
         availability = null;
       }
     }
-    return (detail, services, availability);
+    List<ReviewModel> reviews = const <ReviewModel>[];
+    try {
+      reviews = await CustomerApi.instance.listProviderReviews(providerId);
+    } on ApiException {
+      // The page still shows without them.
+    }
+    return (detail, services, availability, reviews);
   }
 
   void _pushProviderProfile(
@@ -123,6 +138,7 @@ class _RootShellState extends State<RootShell> {
                 ServiceProviderModel,
                 List<ServiceModel>,
                 ProviderAvailabilityModel?,
+                List<ReviewModel>,
               )
             >(
               future: _loadProfile(provider.id),
@@ -152,11 +168,13 @@ class _RootShellState extends State<RootShell> {
                     ),
                   );
                 }
-                final (detail, services, availability) = snapshot.data!;
+                final (detail, services, availability, reviews) =
+                    snapshot.data!;
                 return ProviderProfileScreen(
                   provider: detail,
                   services: services,
                   availability: availability,
+                  reviews: reviews,
                   state: services.isEmpty
                       ? ProfileLoadState.empty
                       : ProfileLoadState.loaded,

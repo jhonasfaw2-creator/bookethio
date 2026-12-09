@@ -11,6 +11,7 @@ final class ReviewModel {
     required this.comment,
     required this.createdAt,
     this.isVerifiedCustomer = false,
+    this.reply,
   }) : assert(rating >= 1 && rating <= 5, 'rating is a 1–5 star value');
 
   final String id;
@@ -31,10 +32,25 @@ final class ReviewModel {
   /// drives the "Verified customer" badge (§10.1).
   final bool isVerifiedCustomer;
 
+  /// The business's public answer, if it replied.
+  final String? reply;
+
+  /// Builds from `GET /providers/:id/reviews`. The server only accepts
+  /// reviews from completed visits, so every one is a verified customer.
+  factory ReviewModel.fromApi(Map<String, dynamic> json) => ReviewModel(
+    id: json['id'] as String,
+    authorName: json['authorName'] as String,
+    rating: (json['rating'] as num).toDouble(),
+    comment: json['comment'] as String? ?? '',
+    createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
+    isVerifiedCustomer: true,
+    reply: json['reply'] as String?,
+  );
+
   /// Initials for the author avatar chip ("Selam T." → "ST").
   String get initials {
-    final List<String> parts =
-        authorName.trim().split(RegExp(r'\s+'))..removeWhere((String p) => p.isEmpty);
+    final List<String> parts = authorName.trim().split(RegExp(r'\s+'))
+      ..removeWhere((String p) => p.isEmpty);
     if (parts.isEmpty) return '?';
     final String first = parts.first[0];
     final String last = parts.length > 1 ? parts.last[0] : '';
@@ -64,6 +80,7 @@ final class ReviewModel {
     String? comment,
     DateTime? createdAt,
     bool? isVerifiedCustomer,
+    String? reply,
   }) {
     return ReviewModel(
       id: id ?? this.id,
@@ -72,6 +89,7 @@ final class ReviewModel {
       comment: comment ?? this.comment,
       createdAt: createdAt ?? this.createdAt,
       isVerifiedCustomer: isVerifiedCustomer ?? this.isVerifiedCustomer,
+      reply: reply ?? this.reply,
     );
   }
 
@@ -84,11 +102,19 @@ final class ReviewModel {
           other.rating == rating &&
           other.comment == comment &&
           other.createdAt == createdAt &&
-          other.isVerifiedCustomer == isVerifiedCustomer;
+          other.isVerifiedCustomer == isVerifiedCustomer &&
+          other.reply == reply;
 
   @override
   int get hashCode => Object.hash(
-      id, authorName, rating, comment, createdAt, isVerifiedCustomer);
+    id,
+    authorName,
+    rating,
+    comment,
+    createdAt,
+    isVerifiedCustomer,
+    reply,
+  );
 
   @override
   String toString() => 'ReviewModel($id, $authorName, $rating★)';

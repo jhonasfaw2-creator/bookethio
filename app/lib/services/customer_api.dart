@@ -1,6 +1,7 @@
 import '../models/json_utils.dart';
 import '../models/booking_models.dart';
 import '../models/category_model.dart';
+import '../models/review_model.dart';
 import '../models/availability_models.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
@@ -129,6 +130,32 @@ class CustomerApi {
       body: {'scheduledAt': scheduledAt.toUtc().toIso8601String()},
     );
     return CustomerBookingModel.fromApi(json);
+  }
+
+  // ── Reviews ───────────────────────────────────────────────────────────────
+
+  /// A business's reviews, newest first. Public.
+  Future<List<ReviewModel>> listProviderReviews(
+    String providerId, {
+    int limit = 20,
+  }) async {
+    final json = await _api.get('/providers/$providerId/reviews?limit=$limit');
+    final list = (json['reviews'] as List).cast<Map<String, dynamic>>();
+    return list.map(ReviewModel.fromApi).toList();
+  }
+
+  /// Rates a completed visit. Throws [ApiException] with `NOT_REVIEWABLE`
+  /// or `ALREADY_REVIEWED` when the server refuses.
+  Future<ReviewModel> reviewBooking(
+    String bookingId, {
+    required int rating,
+    String? comment,
+  }) async {
+    final json = await _api.post(
+      '/bookings/$bookingId/review',
+      body: {'rating': rating, 'comment': ?comment},
+    );
+    return ReviewModel.fromApi(json);
   }
 }
 

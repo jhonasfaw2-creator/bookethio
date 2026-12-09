@@ -43,8 +43,7 @@ class ReviewsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic =
-        Localizations.localeOf(context).languageCode == 'am';
+    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -74,9 +73,7 @@ class ReviewsSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (reviews.isEmpty)
-            _ReviewsEmpty(
-              isAmharic: isAmharic,
-            )
+            _ReviewsEmpty(isAmharic: isAmharic)
           else ...<Widget>[
             _RatingSummary(
               rating: rating,
@@ -109,8 +106,10 @@ class _RatingSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int maxCount = breakdown.values
-        .fold(0, (int max, int count) => count > max ? count : max);
+    final int maxCount = breakdown.values.fold(
+      0,
+      (int max, int count) => count > max ? count : max,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -144,10 +143,7 @@ class _RatingSummary extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                '$reviewCount reviews',
-                style: AppTypography.bodySmall,
-              ),
+              Text('$reviewCount reviews', style: AppTypography.bodySmall),
             ],
           ),
           const SizedBox(width: 20),
@@ -204,8 +200,7 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic =
-        Localizations.localeOf(context).languageCode == 'am';
+    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -277,8 +272,11 @@ class _ReviewCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const Icon(Icons.star_rounded,
-                      size: 16, color: AppColors.star),
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 16,
+                    color: AppColors.star,
+                  ),
                   const SizedBox(width: 2),
                   Text(
                     review.rating.toStringAsFixed(1),
@@ -291,13 +289,39 @@ class _ReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            review.comment,
-            style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+          if (review.comment.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              review.comment,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
-          ),
+          ],
+          if (review.reply != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Reply from the business',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(review.reply!, style: AppTypography.bodySmall),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

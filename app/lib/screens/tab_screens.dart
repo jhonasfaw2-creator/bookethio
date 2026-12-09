@@ -8,6 +8,7 @@ import '../models/category_model.dart';
 import '../models/booking_models.dart';
 import '../models/customer_model.dart';
 import '../models/mock_data.dart'; // Used only by the debug booking fixture.
+import '../widgets/rate_visit_sheet.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/area_preference.dart';
@@ -415,6 +416,28 @@ class _BookingsScreenState extends State<BookingsScreen> {
     );
   }
 
+  Future<void> _rate(CustomerBookingModel booking) async {
+    final VisitRating? rating = await showRateVisitSheet(
+      context,
+      businessName: booking.provider.name,
+    );
+    if (rating == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await CustomerApi.instance.reviewBooking(
+        booking.id,
+        rating: rating.stars,
+        comment: rating.comment,
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Thanks! Your review is posted.')),
+      );
+      await _load();
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
   void _showDetails(CustomerBookingModel booking) {
     showModalBottomSheet<void>(
       context: context,
@@ -510,6 +533,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   : 'No completed bookings',
               emptyMessage: 'Completed appointments will appear here.',
               onDetails: _showDetails,
+              onRate: _rate,
             ),
             _BookingList(
               bookings: _forStatus(BookingStatus.cancelled),
@@ -534,6 +558,7 @@ class _BookingList extends StatelessWidget {
     required this.onDetails,
     this.onCancel,
     this.onReschedule,
+    this.onRate,
   });
 
   final List<CustomerBookingModel> bookings;
@@ -542,6 +567,7 @@ class _BookingList extends StatelessWidget {
   final ValueChanged<CustomerBookingModel> onDetails;
   final ValueChanged<CustomerBookingModel>? onCancel;
   final ValueChanged<CustomerBookingModel>? onReschedule;
+  final ValueChanged<CustomerBookingModel>? onRate;
 
   @override
   Widget build(BuildContext context) {
@@ -568,6 +594,9 @@ class _BookingList extends StatelessWidget {
           onReschedule: bookings[index].canReschedule && onReschedule != null
               ? () => onReschedule?.call(bookings[index])
               : null,
+          onRate: bookings[index].canReview && onRate != null
+              ? () => onRate?.call(bookings[index])
+              : null,
         ),
       ),
     );
@@ -580,12 +609,16 @@ class _BookingCard extends StatelessWidget {
     required this.onDetails,
     this.onCancel,
     this.onReschedule,
+    this.onRate,
   });
 
   final CustomerBookingModel booking;
   final VoidCallback onDetails;
   final VoidCallback? onCancel;
   final VoidCallback? onReschedule;
+
+  /// Set while the visit can still be rated (completed, last 30 days).
+  final VoidCallback? onRate;
 
   @override
   Widget build(BuildContext context) {
@@ -718,6 +751,30 @@ class _BookingCard extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+            ],
+            if (booking.myRating != null) ...<Widget>[
+              const Divider(height: 20),
+              Row(
+                children: <Widget>[
+                  Text('You rated', style: AppTypography.bodySmall),
+                  const SizedBox(width: 6),
+                  for (int i = 1; i <= 5; i++)
+                    Icon(
+                      i <= booking.myRating!
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 16,
+                      color: AppColors.star,
+                    ),
+                ],
+              ),
+            ] else if (onRate != null) ...<Widget>[
+              const Divider(height: 20),
+              FilledButton.tonalIcon(
+                onPressed: onRate,
+                icon: const Icon(Icons.star_outline_rounded, size: 18),
+                label: const Text('Rate your visit'),
               ),
             ],
           ],

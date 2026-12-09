@@ -203,6 +203,43 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Photos can only be set through the upload routes. An earlier version also accepted photo addresses in profile and business edits. That would have let someone claim another person's file and get it deleted. Fixed, with a regression test.
   - Storage sits behind `PhotoStore`: disk now (a Docker volume), cloud storage once hosting is chosen (decision 12).
 
+### 16. Unanswered requests expire after 24 hours ✅
+- **The rule (Airbnb):** a host has 24 hours to accept or decline a request; after that it expires, no booking is made, and the guest is free to book elsewhere.
+- **Sources:**
+  - [Airbnb: what happens if a request is declined or expires](https://www.airbnb.com/help/article/315)
+  - [Airbnb: respond to a request](https://www.airbnb.com/help/article/28)
+- **What we did:**
+  - Each request stores `respond_by`: 24 hours after it was made, or its start time if that comes sooner. Moving a request gives the provider a fresh 24 hours.
+  - Every minute the server expires overdue requests (new status `EXPIRED`), which frees the slot, and tells the customer.
+  - A request past its time can't be accepted (409 `REQUEST_EXPIRED`).
+  - Declining is its own status, `DECLINED`, instead of "cancelled by provider". Older app builds that send `CANCELLED` for a request are still understood.
+
+### 17. Background jobs inside the server ✅
+- **The rule:** don't add a job queue before it's needed. A job must be safe to run twice or on two servers at once.
+- **Sources:**
+  - [PostgreSQL: Read Committed re-checks the WHERE condition on a row another update just changed](https://www.postgresql.org/docs/current/transaction-iso.html)
+- **What we did:**
+  - A small timer in the server process runs each job at start and every minute, never overlapping itself, and logs failures without stopping. Shutdown waits for the run in progress.
+  - The expiry job is a single `UPDATE … WHERE status = 'PENDING' … RETURNING`. If two servers run it together, Postgres makes the second skip rows the first already changed, so each customer is told exactly once (tested).
+  - Reminders (Phase 1) will use the same timer.
+
+### 18. Rating sort: a Bayesian average ✅
+- **The rule:** don't sort by the raw average. Pull each rating toward the average of all ratings, strongly when there are few reviews and barely when there are many.
+- **Sources:**
+  - [Evan Miller: How Not To Sort By Average Rating](https://www.evanmiller.org/how-not-to-sort-by-average-rating.html)
+  - [Evan Miller: Bayesian Average Ratings](https://evanmiller.org/bayesian-average-ratings.html)
+  - [Algolia: Bayesian average for custom ranking](https://www.algolia.com/doc/guides/managing-results/must-do/custom-ranking/how-to/bayesian-average/)
+- **What we did:**
+  - Score = (5 × average of all reviews + rating × review count) ÷ (5 + review count). One 5-star review now ranks below 200 reviews at 4.8 (tested).
+  - Businesses with no reviews come after every reviewed one in this sort, so a brand-new listing doesn't jump above an established one.
+
+### 19. Opening hours have one source ✅
+- **The rule:** store each fact once. Two copies of opening hours could disagree: the profile showed one, the bookable times came from the other.
+- **What we did:**
+  - Removed the business's own open and close hours. Everything comes from the weekly hours (with breaks and days off).
+  - Profiles show today's hours, or "closed" on a closed day or day off. The provider's own view shows the week's earliest opening and latest closing.
+  - The app edits hours in one place only (Business → Opening hours).
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

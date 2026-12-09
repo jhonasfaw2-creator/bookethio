@@ -42,13 +42,18 @@ Any business can join right away. No trade license or paperwork is needed to be 
 
 Each step's weight is a rough share of the total work. A step only counts once it's finished and tested.
 
-**Latest (2026-12-09): BOTA spec reviewed.** The new product spec was checked against the code in [docs/BOTA-REVIEW.md](docs/BOTA-REVIEW.md). Building is paused until four decisions are made:
-1. Payments at launch: BOTA-only booking fee (recommended) or provider deposits with commission
-2. Chair count (more than one customer at the same time) in the next phase
-3. The real deadline
-4. The final name (BOTA?), before the store app ID is set
+**BOTA plan (from [docs/BOTA-REVIEW.md](docs/BOTA-REVIEW.md))**
 
-Gaps the review found in the current code: one customer at a time per business, unanswered requests block their slot forever, ranking by raw average, Amharic text not translated yet, no browsing without an account.
+| Phase | Work | Status |
+|---|---|---|
+| 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
+| 1 | Chair count, browse without an account, reminders, push notifications | ⏳ |
+| 2 | Booking-fee payments (Chapa) with refunds | ⏳ |
+| 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
+| 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
+| 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
+
+Still waiting on four decisions before Phase 1: launch payment model (booking fee recommended), chair count, the real deadline, and the final name.
 
 ## Launch plan (decided 2026-12-08)
 

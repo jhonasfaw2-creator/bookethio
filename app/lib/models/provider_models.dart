@@ -109,6 +109,7 @@ final class ProviderBusinessModel {
     this.coverImageUrl,
     this.isAcceptingBookings = true,
     this.instantBooking = false,
+    this.capacity = 1,
     this.phone,
     this.address,
     this.description,
@@ -148,6 +149,9 @@ final class ProviderBusinessModel {
   /// no new bookings.
   final bool isAcceptingBookings;
   final bool instantBooking;
+
+  /// How many customers the business serves at the same time (chairs).
+  final int capacity;
 
   /// Contact phone in display form.
   final String? phone;
@@ -216,6 +220,7 @@ final class ProviderBusinessModel {
       coverImageUrl: mediaUrl(json['coverUrl'] as String?),
       isAcceptingBookings: json['acceptingBookings'] as bool? ?? true,
       instantBooking: json['instantBooking'] as bool? ?? false,
+      capacity: (json['capacity'] as num?)?.toInt() ?? 1,
       phone: json['phone'] as String?,
       address: json['location'] as String?,
       description: json['description'] as String?,
@@ -236,6 +241,7 @@ final class ProviderBusinessModel {
     String? coverImageUrl,
     bool? isAcceptingBookings,
     bool? instantBooking,
+    int? capacity,
     String? phone,
     String? address,
     String? description,
@@ -253,6 +259,7 @@ final class ProviderBusinessModel {
       coverImageUrl: coverImageUrl ?? this.coverImageUrl,
       isAcceptingBookings: isAcceptingBookings ?? this.isAcceptingBookings,
       instantBooking: instantBooking ?? this.instantBooking,
+      capacity: capacity ?? this.capacity,
       phone: phone ?? this.phone,
       address: address ?? this.address,
       description: description ?? this.description,
@@ -275,6 +282,7 @@ final class ProviderBusinessModel {
           other.coverImageUrl == coverImageUrl &&
           other.isAcceptingBookings == isAcceptingBookings &&
           other.instantBooking == instantBooking &&
+          other.capacity == capacity &&
           other.phone == phone &&
           other.address == address &&
           other.description == description;
@@ -296,6 +304,7 @@ final class ProviderBusinessModel {
     address,
     description,
     instantBooking,
+    capacity,
   );
 
   @override

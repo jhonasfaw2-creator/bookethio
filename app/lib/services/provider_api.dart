@@ -66,6 +66,7 @@ class ProviderApi {
     String? location,
     bool? instantBooking,
     bool? acceptingBookings,
+    int? capacity,
   }) async {
     final json = await _api.patch(
       '/providers/me',
@@ -77,6 +78,7 @@ class ProviderApi {
         'location': ?location,
         'instantBooking': ?instantBooking,
         'acceptingBookings': ?acceptingBookings,
+        'capacity': ?capacity,
       },
     );
     return ProviderBusinessModel.fromApi(json);

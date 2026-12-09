@@ -290,12 +290,14 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     final bool phoneChanged = draft.phone != (business.phone ?? '');
     final bool descriptionChanged = draft.description != currentDescription;
     final bool locationChanged = draft.location != business.area;
+    final bool capacityChanged = draft.capacity != business.capacity;
 
     if (!nameChanged &&
         !categoryChanged &&
         !phoneChanged &&
         !descriptionChanged &&
-        !locationChanged) {
+        !locationChanged &&
+        !capacityChanged) {
       return business;
     }
 
@@ -305,6 +307,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
       phone: phoneChanged ? draft.phone : null,
       description: descriptionChanged ? draft.description : null,
       location: locationChanged ? draft.location : null,
+      capacity: capacityChanged ? draft.capacity : null,
     );
   }
 

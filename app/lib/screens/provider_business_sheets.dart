@@ -7,6 +7,7 @@ import '../models/provider_models.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/customer_api.dart';
+import '../widgets/chair_count_field.dart';
 
 /// Values collected by the business-details form.
 @immutable
@@ -17,6 +18,7 @@ class BusinessEditDraft {
     required this.phone,
     required this.location,
     required this.description,
+    required this.capacity,
   });
 
   final String businessName;
@@ -24,6 +26,9 @@ class BusinessEditDraft {
   final String phone;
   final String location;
   final String description;
+
+  /// Customers served at the same time (chairs).
+  final int capacity;
 }
 
 /// Values collected by the availability form.
@@ -91,6 +96,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
   late final TextEditingController _description;
   late final Future<List<CategoryModel>> _categories;
   late String? _categoryId;
+  late int _capacity;
   bool _saving = false;
   String? _error;
 
@@ -103,6 +109,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
     _location = TextEditingController(text: business.area);
     _description = TextEditingController(text: business.description ?? '');
     _categoryId = business.category.id;
+    _capacity = business.capacity;
     _categories = CustomerApi.instance.listCategories();
   }
 
@@ -132,6 +139,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
       phone: phone,
       location: _location.text.trim(),
       description: _description.text.trim(),
+      capacity: _capacity,
     );
 
     setState(() {
@@ -291,6 +299,12 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       ),
                     ),
                     const SizedBox(height: 4),
+                    const _FieldLabel('Customers at the same time'),
+                    ChairCountField(
+                      value: _capacity,
+                      onChanged: (int v) => setState(() => _capacity = v),
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       'Opening hours are set under Business → Opening hours.',
                       style: Theme.of(context).textTheme.bodySmall,

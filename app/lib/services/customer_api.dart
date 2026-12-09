@@ -80,6 +80,7 @@ class CustomerApi {
     required String serviceId,
     required DateTime scheduledAt,
     String? notes,
+    String? idempotencyKey,
   }) async {
     final json = await _api.post(
       '/bookings',
@@ -89,6 +90,7 @@ class CustomerApi {
         'scheduledAt': scheduledAt.toUtc().toIso8601String(),
         'notes': ?notes,
       },
+      headers: {'Idempotency-Key': ?idempotencyKey},
     );
     return CustomerBookingModel.fromApi(json);
   }

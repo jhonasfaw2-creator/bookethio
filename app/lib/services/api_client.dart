@@ -51,20 +51,16 @@ class ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('POST', path, body: body);
+    Map<String, String>? headers,
+  }) => _send('POST', path, body: body, extraHeaders: headers);
 
-  Future<Map<String, dynamic>> put(
-    String path, {
-    Map<String, dynamic>? body,
-  }) =>
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) =>
       _send('PUT', path, body: body);
 
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,
-  }) =>
-      _send('PATCH', path, body: body);
+  }) => _send('PATCH', path, body: body);
 
   Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
 
@@ -72,35 +68,37 @@ class ApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Map<String, String>? extraHeaders,
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final headers = {..._headers, ...?extraHeaders};
 
     late http.Response res;
     try {
       switch (method) {
         case 'GET':
           res = await _http
-              .get(uri, headers: _headers)
+              .get(uri, headers: headers)
               .timeout(ApiConfig.timeout);
           break;
         case 'POST':
           res = await _http
-              .post(uri, headers: _headers, body: jsonEncode(body ?? {}))
+              .post(uri, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(ApiConfig.timeout);
           break;
         case 'PUT':
           res = await _http
-              .put(uri, headers: _headers, body: jsonEncode(body ?? {}))
+              .put(uri, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(ApiConfig.timeout);
           break;
         case 'PATCH':
           res = await _http
-              .patch(uri, headers: _headers, body: jsonEncode(body ?? {}))
+              .patch(uri, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(ApiConfig.timeout);
           break;
         case 'DELETE':
           res = await _http
-              .delete(uri, headers: _headers)
+              .delete(uri, headers: headers)
               .timeout(ApiConfig.timeout);
           break;
         default:

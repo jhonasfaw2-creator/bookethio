@@ -6,6 +6,7 @@ import '../design_system/app_typography.dart';
 import '../models/booking_models.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
+import '../services/idempotency_key.dart';
 import '../widgets/verified_badge.dart';
 
 /// Booking confirmation screen (§20): review summary → success.
@@ -60,6 +61,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   String? _submitError;
   bool _pendingApproval = false;
 
+  /// One key per booking attempt, reused if the connection drops so a retry
+  /// gets the same booking back instead of a second one.
+  String _attemptKey = newIdempotencyKey();
+
   bool get _isAmharic => Localizations.localeOf(context).languageCode == 'am';
 
   Future<void> _handleConfirm() async {
@@ -80,9 +85,11 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           providerId: draft.provider.id,
           serviceId: draft.service.id,
           scheduledAt: scheduledAt,
+          idempotencyKey: _attemptKey,
         );
       }
     } on ApiException catch (error) {
+      if (!keepKeyAfter(error.code)) _attemptKey = newIdempotencyKey();
       if (mounted) {
         setState(() {
           _submitError =
@@ -148,14 +155,14 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
               // Demo fallbacks for an unwired host — exit the dead end.
               onViewBooking:
                   widget.onViewBooking ??
-                  () =>
-                      Navigator.of(context)
-                          .popUntil((Route<dynamic> route) => route.isFirst),
+                  () => Navigator.of(
+                    context,
+                  ).popUntil((Route<dynamic> route) => route.isFirst),
               onBackToHome:
                   widget.onBackToHome ??
-                  () =>
-                      Navigator.of(context)
-                          .popUntil((Route<dynamic> route) => route.isFirst),
+                  () => Navigator.of(
+                    context,
+                  ).popUntil((Route<dynamic> route) => route.isFirst),
             ),
       // Sticky confirm bar only while reviewing (§19.3.7).
       bottomNavigationBar: _reference == null

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 
@@ -27,6 +28,10 @@ class ApiClient {
   factory ApiClient() => _instance;
   ApiClient._internal() : _http = http.Client();
 
+  /// A separate client over [client], for tests.
+  @visibleForTesting
+  ApiClient.forTesting(http.Client client) : _http = client;
+
   static final ApiClient _instance = ApiClient._internal();
 
   final http.Client _http;
@@ -34,6 +39,23 @@ class ApiClient {
   String? _accessToken;
   String? get accessToken => _accessToken;
   void setAccessToken(String? token) => _accessToken = token;
+
+  /// Renews the login and returns the new access token. Throws
+  /// [ApiException] when the server refuses or can't be reached.
+  /// Installed by `AuthService`.
+  Future<String?> Function()? onRefresh;
+
+  /// Called once when the session can't continue (renewal refused, account
+  /// disabled), with the message to show.
+  void Function(String message)? onSessionEnded;
+
+  /// Only these 401s are worth a renewal.
+  static const _renewable = {'TOKEN_EXPIRED', 'TOKEN_REVOKED'};
+
+  /// The renewal in flight. With refresh-token rotation, a second parallel
+  /// renewal would present a used token and end the session (RFC 9700
+  /// §4.14.2), so every caller shares this one (as Supabase auth-js does).
+  Future<String?>? _refreshing;
 
   Map<String, String> get _headers {
     final headers = <String, String>{
@@ -64,7 +86,63 @@ class ApiClient {
 
   Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
 
+  /// Sends the request. On an expired login it renews once (shared with any
+  /// other request that expired at the same time) and repeats the request
+  /// once. `/auth/*` requests and requests without a token are never renewed.
   Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? extraHeaders,
+  }) async {
+    final sentToken = _accessToken;
+    try {
+      return await _sendOnce(
+        method,
+        path,
+        body: body,
+        extraHeaders: extraHeaders,
+      );
+    } on ApiException catch (e) {
+      if (sentToken == null || path.startsWith('/auth/')) rethrow;
+      if (e.statusCode == 403 && e.code == 'ACCOUNT_DISABLED') {
+        _endSession(e.message);
+        rethrow;
+      }
+      if (e.statusCode != 401 ||
+          !_renewable.contains(e.code) ||
+          onRefresh == null) {
+        rethrow;
+      }
+      // Another request may already have renewed it while this one was out.
+      if (_accessToken == sentToken) {
+        try {
+          await (_refreshing ??= onRefresh!().whenComplete(
+            () => _refreshing = null,
+          ));
+        } on ApiException catch (r) {
+          // A lost connection is not a refusal: keep the session (Supabase
+          // auth-js removes it only for non-retryable errors).
+          if (r.code == 'NETWORK_ERROR') rethrow;
+          _endSession(r.message);
+          throw _sessionEnded(r.message);
+        }
+      }
+      if (_accessToken == null) throw _sessionEnded('Please sign in again.');
+      return _sendOnce(method, path, body: body, extraHeaders: extraHeaders);
+    }
+  }
+
+  ApiException _sessionEnded(String message) =>
+      ApiException(statusCode: 401, message: message, code: 'SESSION_ENDED');
+
+  void _endSession(String message) {
+    if (_accessToken == null) return; // already ended by a parallel request
+    _accessToken = null;
+    onSessionEnded?.call(message);
+  }
+
+  Future<Map<String, dynamic>> _sendOnce(
     String method,
     String path, {
     Map<String, dynamic>? body,

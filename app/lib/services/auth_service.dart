@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/auth_models.dart';
 import 'api_client.dart';
 import 'session_storage.dart';
@@ -6,8 +8,15 @@ import 'session_storage.dart';
 // AUTH SERVICE — real HTTP + persisted session.
 // -----------------------------------------------------------------------------
 class AuthService {
-  AuthService._();
+  AuthService._() {
+    _api.onRefresh = refreshSession;
+    _api.onSessionEnded = _endSession;
+  }
   static final AuthService instance = AuthService._();
+
+  /// Set to a message when the session ends on its own (login refused or
+  /// account disabled). The app listens and returns to the welcome screen.
+  final ValueNotifier<String?> sessionEnded = ValueNotifier<String?>(null);
 
   final ApiClient _api = ApiClient();
   final SessionStorage _storage = SessionStorage.instance;
@@ -124,6 +133,37 @@ class AuthService {
       return _session;
     }
     return null;
+  }
+
+  /// Trades the refresh token for new tokens (each refresh token works once)
+  /// and returns the new access token. Called by [ApiClient] when a login
+  /// expires; throws [ApiException] if the server refuses.
+  Future<String?> refreshSession() async {
+    final current = _session;
+    final refresh = current?.refreshToken;
+    if (current == null || refresh == null) {
+      throw ApiException(
+        statusCode: 401,
+        message: 'Please sign in again.',
+        code: 'NO_SESSION',
+      );
+    }
+    final json = await _api.post(
+      '/auth/refresh',
+      body: {'refreshToken': refresh},
+    );
+    final session = AuthSession.fromApi(json);
+    _session = session;
+    _api.setAccessToken(session.accessToken);
+    await _storage.save(session);
+    return session.accessToken;
+  }
+
+  Future<void> _endSession(String message) async {
+    if (_session == null) return;
+    _session = null;
+    await _storage.clear();
+    sessionEnded.value = message;
   }
 
   Future<void> logout() async {

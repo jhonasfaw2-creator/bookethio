@@ -203,6 +203,15 @@ class AuthService {
     sessionEnded.value = message;
   }
 
+  /// Deletes the account on the server, then forgets it here. Throws
+  /// [ApiException] if the server refuses; the session stays in that case.
+  Future<void> deleteAccount() async {
+    await _api.delete('/auth/account');
+    _session = null;
+    _api.setAccessToken(null);
+    await _storage.clear();
+  }
+
   Future<void> logout() async {
     final refresh = _session?.refreshToken;
     if (refresh != null) {

@@ -426,9 +426,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
   List<CustomerBookingModel> _forStatus(BookingStatus status) => _bookings
       .where(
         (CustomerBookingModel item) => status == BookingStatus.upcoming
-            ? item.status == BookingStatus.upcoming ||
-                  item.status == BookingStatus.pending ||
-                  item.status == BookingStatus.confirmed
+            ? upcomingStatuses.contains(item.status)
             : item.status == status,
       )
       .toList();
@@ -904,6 +902,7 @@ class ProfileScreen extends StatefulWidget {
     this.isProvider = false,
     this.onLocaleChanged,
     this.onLogout,
+    this.onDeleteAccount,
   });
 
   /// Signed-in customer identity; defaults to the demo [CustomerModel].
@@ -928,6 +927,9 @@ class ProfileScreen extends StatefulWidget {
   final bool isProvider;
   final ValueChanged<Locale>? onLocaleChanged;
   final VoidCallback? onLogout;
+
+  /// Starts account deletion (Apple App Review 5.1.1(v)).
+  final VoidCallback? onDeleteAccount;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -1426,6 +1428,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: const Icon(Icons.logout, size: 20),
                 label: Text(isAmharic ? 'ውጣ' : 'Log out'),
               ),
+              if (widget.onDeleteAccount != null)
+                Center(
+                  child: TextButton(
+                    onPressed: widget.onDeleteAccount,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                    ),
+                    child: Text(isAmharic ? 'መለያ ሰርዝ' : 'Delete account'),
+                  ),
+                ),
               const SizedBox(height: 16),
               Center(
                 child: Text(

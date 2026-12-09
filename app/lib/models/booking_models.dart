@@ -10,6 +10,17 @@ import 'service_provider_model.dart';
 /// Lifecycle state shown in the customer's bookings list.
 enum BookingStatus { upcoming, pending, confirmed, completed, cancelled }
 
+/// Statuses the Bookings tab lists under "Upcoming".
+const Set<BookingStatus> upcomingStatuses = <BookingStatus>{
+  BookingStatus.upcoming,
+  BookingStatus.pending,
+  BookingStatus.confirmed,
+};
+
+/// How many bookings are still to come — the badge on "Booking history".
+int upcomingCount(Iterable<CustomerBookingModel> bookings) =>
+    bookings.where((b) => upcomingStatuses.contains(b.status)).length;
+
 /// UI-ready customer booking record.
 ///
 /// This model intentionally contains no payment or repository behavior. A
@@ -54,8 +65,9 @@ final class CustomerBookingModel {
     final provider = json['provider'] as Map<String, dynamic>;
     final service = json['service'] as Map<String, dynamic>;
 
-    final DateTime scheduled = DateTime.parse(json['scheduledAt'] as String)
-        .toLocal();
+    final DateTime scheduled = DateTime.parse(
+      json['scheduledAt'] as String,
+    ).toLocal();
     final DateTime dateOnly = DateTime(
       scheduled.year,
       scheduled.month,

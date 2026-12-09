@@ -4,6 +4,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
 import '../services/api_client.dart';
+import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
 import '../services/provider_api.dart';
 import '../services/notification_api.dart';
@@ -67,8 +68,9 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
   }
 
   Future<void> _openNotifications() async {
-    await Navigator.of(context)
-        .push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
+    await Navigator.of(
+      context,
+    ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshNotificationCount();
   }
 
@@ -407,11 +409,6 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     }
   }
 
-  Future<void> _openNewBooking() async {
-    // Walk-in bookings aren't exposed via the API yet — kept as demo only.
-    _snack('Walk-in bookings arrive in the next phase.');
-  }
-
   void _openAppointment(ProviderAppointmentModel appointment) {
     showAppointmentDetailsSheet(context, appointment);
   }
@@ -512,7 +509,6 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             today: _today,
             onAddService: _openAddService,
             onOpenCalendar: () => setState(() => _index = 1),
-            onNewBooking: _openNewBooking,
             onToggleAccepting: _toggleAccepting,
             onOpenAppointment: _openAppointment,
             onSeeAllAppointments: () => setState(() => _index = 2),
@@ -524,13 +520,12 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             selectedIndex: _selectedDay,
             onSelectDay: (int day) => setState(() => _selectedDay = day),
             onOpenAppointment: _openAppointment,
-            onNewBooking: _openNewBooking,
+            onManageHours: _openEditAvailability,
           ),
           ProviderBookingsScreen(
             appointments: _allAppointments,
             onOpenAppointment: _openAppointment,
             onAdvanceStatus: _advanceStatus,
-            onNewBooking: _openNewBooking,
           ),
           ProviderBusinessScreen(
             business: business,
@@ -547,6 +542,8 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
               (Route<dynamic> route) => false,
             ),
             onSignOut: _signOut,
+            onDeleteAccount: () =>
+                confirmAndDeleteAccount(context, ownsBusiness: true),
             onOpenInsights: () => showModalBottomSheet<void>(
               context: context,
               showDragHandle: true,

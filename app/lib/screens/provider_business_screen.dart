@@ -26,6 +26,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onSwitchToBooking,
     this.onOpenInsights,
     this.onSignOut,
+    this.onDeleteAccount,
   });
 
   final ProviderBusinessModel business;
@@ -42,6 +43,9 @@ class ProviderBusinessScreen extends StatelessWidget {
   /// traveling").
   final VoidCallback? onSwitchToBooking;
   final VoidCallback? onSignOut;
+
+  /// Starts account deletion; the business goes with the account.
+  final VoidCallback? onDeleteAccount;
 
   /// Opens this month's numbers from the provider's own appointments.
   final VoidCallback? onOpenInsights;
@@ -71,10 +75,6 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void demo(String message) => ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -224,7 +224,6 @@ class ProviderBusinessScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                onTap: () => demo('Reviews open with the reviews module.'),
               ),
               ListTile(
                 leading: const Icon(
@@ -309,6 +308,19 @@ class ProviderBusinessScreen extends StatelessWidget {
                 title: const Text('Sign out'),
                 onTap: onSignOut,
               ),
+              if (onDeleteAccount != null)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: AppColors.error,
+                  ),
+                  title: const Text(
+                    'Delete account',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                  onTap: onDeleteAccount,
+                ),
             ],
           ),
           const SizedBox(height: 24),

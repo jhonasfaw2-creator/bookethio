@@ -6,6 +6,7 @@ import '../models/availability_models.dart';
 import '../models/auth_models.dart';
 import '../models/booking_models.dart';
 import '../models/customer_model.dart';
+import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
@@ -47,11 +48,23 @@ class _RootShellState extends State<RootShell> {
   int _favoritesRevision = 0;
   int _bookingsRevision = 0;
   int _unreadNotifications = 0;
+  int _upcomingBookings = 0;
 
   @override
   void initState() {
     super.initState();
     _refreshUnreadNotifications();
+    _refreshUpcomingBookings();
+  }
+
+  /// Feeds the "Booking history" badge. A failed load just hides the badge.
+  Future<void> _refreshUpcomingBookings() async {
+    try {
+      final list = await CustomerApi.instance.listMyBookings();
+      if (mounted) setState(() => _upcomingBookings = upcomingCount(list));
+    } on ApiException {
+      // The Bookings tab shows its own error; the badge stays as it was.
+    }
   }
 
   Future<void> _refreshUnreadNotifications() async {
@@ -196,6 +209,7 @@ class _RootShellState extends State<RootShell> {
               scheduledAt: DateTime.parse(draft.slot.id),
             );
             setState(() => _bookingsRevision++);
+            _refreshUpcomingBookings();
             return booking;
           },
           onViewBooking: () {
@@ -225,7 +239,9 @@ class _RootShellState extends State<RootShell> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _editProfile() async {
@@ -332,7 +348,7 @@ class _RootShellState extends State<RootShell> {
                 : CustomerModel.fromSession(session),
             isProvider: session?.accountType == AccountType.provider,
             onEditProfile: _editProfile,
-            upcomingBookingCount: 2,
+            upcomingBookingCount: _upcomingBookings,
             onOpenProvider: (provider) =>
                 _pushProviderProfile(context, provider),
             onOpenBookingHistory: () => setState(() => _index = 2),
@@ -340,12 +356,20 @@ class _RootShellState extends State<RootShell> {
             onOpenBusinessDashboard: _openBusiness,
             onLocaleChanged: widget.onLocaleChanged,
             onLogout: _handleLogout,
+            onDeleteAccount: () => confirmAndDeleteAccount(
+              context,
+              ownsBusiness: session?.accountType == AccountType.provider,
+            ),
           ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (int i) => setState(() => _index = i),
+        onDestinationSelected: (int i) {
+          setState(() => _index = i);
+          // Cancelling on the Bookings tab changes the badge on the You tab.
+          if (i == 3) _refreshUpcomingBookings();
+        },
         destinations: <Widget>[
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),

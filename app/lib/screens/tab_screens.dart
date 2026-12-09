@@ -448,9 +448,11 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
   List<CustomerBookingModel> _forStatus(BookingStatus status) => _bookings
       .where(
-        (CustomerBookingModel item) => status == BookingStatus.upcoming
-            ? upcomingStatuses.contains(item.status)
-            : item.status == status,
+        (CustomerBookingModel item) => switch (status) {
+          BookingStatus.upcoming => upcomingStatuses.contains(item.status),
+          BookingStatus.cancelled => endedStatuses.contains(item.status),
+          _ => item.status == status,
+        },
       )
       .toList();
 
@@ -540,7 +542,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
               emptyTitle: isAmharic
                   ? 'የተሰረዙ ቦታ ማስያዣዎች የሉም'
                   : 'No cancelled bookings',
-              emptyMessage: 'Cancelled appointments will appear here.',
+              emptyMessage:
+                  'Cancelled, declined and unanswered requests appear here.',
               onDetails: _showDetails,
             ),
           ],
@@ -849,9 +852,11 @@ class _StatusPill extends StatelessWidget {
         background = AppColors.successSoft;
         label = 'Completed';
       case BookingStatus.cancelled:
+      case BookingStatus.declined:
+      case BookingStatus.expired:
         color = AppColors.textSecondary;
         background = AppColors.surfaceAlt;
-        label = 'Cancelled';
+        label = _bookingStatusLabel(status);
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -907,19 +912,14 @@ class _BookingDetailsSheet extends StatelessWidget {
           _DetailLine(label: 'Time', value: booking.slot.formattedTime),
           _DetailLine(label: 'Duration', value: booking.formattedDuration),
           _DetailLine(label: 'Price', value: booking.formattedPrice),
-          _DetailLine(label: 'Status', value: _statusLabel(booking.status)),
+          _DetailLine(
+            label: 'Status',
+            value: _bookingStatusLabel(booking.status),
+          ),
         ],
       ),
     ),
   );
-
-  static String _statusLabel(BookingStatus status) => switch (status) {
-    BookingStatus.upcoming => 'Upcoming',
-    BookingStatus.pending => 'Pending',
-    BookingStatus.confirmed => 'Confirmed',
-    BookingStatus.completed => 'Completed',
-    BookingStatus.cancelled => 'Cancelled',
-  };
 }
 
 class _DetailLine extends StatelessWidget {
@@ -1645,3 +1645,13 @@ class _ProfileGroup extends StatelessWidget {
     );
   }
 }
+
+String _bookingStatusLabel(BookingStatus status) => switch (status) {
+  BookingStatus.upcoming => 'Upcoming',
+  BookingStatus.pending => 'Pending',
+  BookingStatus.confirmed => 'Confirmed',
+  BookingStatus.completed => 'Completed',
+  BookingStatus.cancelled => 'Cancelled',
+  BookingStatus.declined => 'Declined',
+  BookingStatus.expired => 'Not answered',
+};

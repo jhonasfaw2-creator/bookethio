@@ -85,7 +85,9 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
             status: switch (appointment.status) {
               ProviderAppointmentStatus.confirmed => BookingStatus.confirmed,
               ProviderAppointmentStatus.completed => BookingStatus.completed,
-              ProviderAppointmentStatus.cancelled => BookingStatus.cancelled,
+              ProviderAppointmentStatus.cancelled ||
+              ProviderAppointmentStatus.declined ||
+              ProviderAppointmentStatus.expired => BookingStatus.cancelled,
               _ => BookingStatus.pending,
             },
             appointment: appointment,
@@ -122,7 +124,11 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
         BookingStatus.pending => ProviderAppointmentStatus.pending,
         BookingStatus.confirmed => ProviderAppointmentStatus.confirmed,
         BookingStatus.completed => ProviderAppointmentStatus.completed,
-        BookingStatus.cancelled => ProviderAppointmentStatus.cancelled,
+        // Saying no to a request is a decline, not a cancellation.
+        BookingStatus.cancelled =>
+          appointment.status == ProviderAppointmentStatus.pending
+              ? ProviderAppointmentStatus.declined
+              : ProviderAppointmentStatus.cancelled,
       };
       try {
         booking.appointment = await widget.onAdvanceStatus!(
@@ -132,8 +138,9 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
         if (!mounted) return;
       } on ApiException catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(error.message)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(error.message)));
         }
         return;
       }

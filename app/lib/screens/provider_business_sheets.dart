@@ -17,8 +17,6 @@ class BusinessEditDraft {
     required this.phone,
     required this.location,
     required this.description,
-    required this.openTime,
-    required this.closeTime,
   });
 
   final String businessName;
@@ -26,8 +24,6 @@ class BusinessEditDraft {
   final String phone;
   final String location;
   final String description;
-  final int openTime;
-  final int closeTime;
 }
 
 /// Values collected by the availability form.
@@ -95,8 +91,6 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
   late final TextEditingController _description;
   late final Future<List<CategoryModel>> _categories;
   late String? _categoryId;
-  late int _openHour;
-  late int _closeHour;
   bool _saving = false;
   String? _error;
 
@@ -109,8 +103,6 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
     _location = TextEditingController(text: business.area);
     _description = TextEditingController(text: business.description ?? '');
     _categoryId = business.category.id;
-    _openHour = business.openTime;
-    _closeHour = business.closeTime;
     _categories = CustomerApi.instance.listCategories();
   }
 
@@ -140,8 +132,6 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
       phone: phone,
       location: _location.text.trim(),
       description: _description.text.trim(),
-      openTime: _openHour,
-      closeTime: _closeHour,
     );
 
     setState(() {
@@ -301,27 +291,9 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(
-                          child: _HourDropdown(
-                            label: 'Opening hour',
-                            value: _openHour,
-                            onChanged: (int hour) =>
-                                setState(() => _openHour = hour),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _HourDropdown(
-                            label: 'Closing hour',
-                            value: _closeHour,
-                            onChanged: (int hour) =>
-                                setState(() => _closeHour = hour),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'Opening hours are set under Business → Opening hours.',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (_error != null) ...<Widget>[
                       const SizedBox(height: 16),
@@ -864,41 +836,6 @@ class _ErrorBanner extends StatelessWidget {
       );
 }
 
-class _HourDropdown extends StatelessWidget {
-  const _HourDropdown({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _FieldLabel(label),
-          DropdownButtonFormField<int>(
-            initialValue: value,
-            isExpanded: true,
-            decoration: const InputDecoration(hintText: 'Hour'),
-            items: <DropdownMenuItem<int>>[
-              for (int hour = 0; hour < 24; hour++)
-                DropdownMenuItem<int>(
-                  value: hour,
-                  child: Text(_hourLabel(hour)),
-                ),
-            ],
-            onChanged: (int? hour) {
-              if (hour != null) onChanged(hour);
-            },
-          ),
-        ],
-      );
-}
-
 class _TimeField extends StatelessWidget {
   const _TimeField({
     required this.label,
@@ -952,8 +889,6 @@ class _TimeField extends StatelessWidget {
 String _hhmm(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:'
     '${time.minute.toString().padLeft(2, '0')}';
-
-String _hourLabel(int hour) => '${hour.toString().padLeft(2, '0')}:00';
 
 TimeOfDay _parseHhMm(Object? value, TimeOfDay fallback) {
   if (value is! String) return fallback;

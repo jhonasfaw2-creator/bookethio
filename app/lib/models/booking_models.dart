@@ -8,13 +8,33 @@ import 'service_model.dart';
 import 'service_provider_model.dart';
 
 /// Lifecycle state shown in the customer's bookings list.
-enum BookingStatus { upcoming, pending, confirmed, completed, cancelled }
+enum BookingStatus {
+  upcoming,
+  pending,
+  confirmed,
+  completed,
+  cancelled,
+
+  /// The business said no to the request.
+  declined,
+
+  /// The business didn't answer the request in time.
+  expired,
+}
 
 /// Statuses the Bookings tab lists under "Upcoming".
 const Set<BookingStatus> upcomingStatuses = <BookingStatus>{
   BookingStatus.upcoming,
   BookingStatus.pending,
   BookingStatus.confirmed,
+};
+
+/// Statuses the Bookings tab lists under "Cancelled": requests that ended
+/// without a visit, whoever ended them.
+const Set<BookingStatus> endedStatuses = <BookingStatus>{
+  BookingStatus.cancelled,
+  BookingStatus.declined,
+  BookingStatus.expired,
 };
 
 /// How many bookings are still to come — the badge on "Booking history".
@@ -122,6 +142,8 @@ final class CustomerBookingModel {
         'confirmed' => BookingStatus.confirmed,
         'completed' => BookingStatus.completed,
         'cancelled' => BookingStatus.cancelled,
+        'declined' => BookingStatus.declined,
+        'expired' => BookingStatus.expired,
         _ => BookingStatus.upcoming,
       },
       canCancel:

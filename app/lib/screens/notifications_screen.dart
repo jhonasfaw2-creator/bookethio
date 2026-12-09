@@ -52,8 +52,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _load();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }
@@ -65,8 +66,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _load();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }
@@ -189,7 +191,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData _iconFor(String type) => switch (type) {
     'BOOKING_REQUESTED' => Icons.event_available_outlined,
     'BOOKING_CONFIRMED' => Icons.check_circle_outline,
-    'BOOKING_DECLINED' || 'BOOKING_CANCELLED' => Icons.event_busy_outlined,
+    'BOOKING_DECLINED' ||
+    'BOOKING_CANCELLED' ||
+    'BOOKING_EXPIRED' => Icons.event_busy_outlined,
     'BOOKING_RESCHEDULED' => Icons.update_outlined,
     _ => Icons.alarm_outlined,
   };

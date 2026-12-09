@@ -290,16 +290,12 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     final bool phoneChanged = draft.phone != (business.phone ?? '');
     final bool descriptionChanged = draft.description != currentDescription;
     final bool locationChanged = draft.location != business.area;
-    final bool openTimeChanged = draft.openTime != business.openTime;
-    final bool closeTimeChanged = draft.closeTime != business.closeTime;
 
     if (!nameChanged &&
         !categoryChanged &&
         !phoneChanged &&
         !descriptionChanged &&
-        !locationChanged &&
-        !openTimeChanged &&
-        !closeTimeChanged) {
+        !locationChanged) {
       return business;
     }
 
@@ -309,8 +305,6 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
       phone: phoneChanged ? draft.phone : null,
       description: descriptionChanged ? draft.description : null,
       location: locationChanged ? draft.location : null,
-      openTime: openTimeChanged ? draft.openTime : null,
-      closeTime: closeTimeChanged ? draft.closeTime : null,
     );
   }
 
@@ -337,17 +331,11 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
           daysOff: draft.daysOff,
         );
 
-        // Keep the profile's coarse display hours (used on the business card
-        // and in this tab) in step with the per-day working hours.
-        final ProviderBusinessModel current = _business ?? business;
-        final int openHour = draft.openTime.hour;
-        final int closeHour = draft.closeTime.hour;
-        if (current.openTime != openHour || current.closeTime != closeHour) {
-          final ProviderBusinessModel updated = await ProviderApi.instance
-              .updateBusiness(openTime: openHour, closeTime: closeHour);
-          if (!mounted) return;
-          setState(() => _business = updated);
-        }
+        // The hours shown on the business come from these weekly hours.
+        final ProviderBusinessModel updated = await ProviderApi.instance
+            .getMyBusiness();
+        if (!mounted) return;
+        setState(() => _business = updated);
       },
     );
 

@@ -27,7 +27,13 @@ enum ProviderAppointmentStatus {
   cancelled,
 
   /// Customer never arrived.
-  noShow;
+  noShow,
+
+  /// The provider said no to the request.
+  declined,
+
+  /// Nobody answered the request in time.
+  expired;
 
   /// Short label for pills, chips, and list rows.
   String get label => switch (this) {
@@ -37,6 +43,8 @@ enum ProviderAppointmentStatus {
     ProviderAppointmentStatus.completed => 'Completed',
     ProviderAppointmentStatus.cancelled => 'Cancelled',
     ProviderAppointmentStatus.noShow => 'No-show',
+    ProviderAppointmentStatus.declined => 'Declined',
+    ProviderAppointmentStatus.expired => 'Expired',
   };
 
   /// Whether the appointment still occupies a slot on the schedule.
@@ -49,7 +57,9 @@ enum ProviderAppointmentStatus {
   /// Cancellations and no-shows are excluded — money that never arrives.
   bool get countsTowardRevenue =>
       this != ProviderAppointmentStatus.cancelled &&
-      this != ProviderAppointmentStatus.noShow;
+      this != ProviderAppointmentStatus.noShow &&
+      this != ProviderAppointmentStatus.declined &&
+      this != ProviderAppointmentStatus.expired;
 
   /// Whether the provider still has a decision to make (accept / decline).
   bool get needsAction => this == ProviderAppointmentStatus.pending;
@@ -62,6 +72,8 @@ enum ProviderAppointmentStatus {
     ProviderAppointmentStatus.completed => 'COMPLETED',
     ProviderAppointmentStatus.cancelled => 'CANCELLED',
     ProviderAppointmentStatus.noShow => 'NO_SHOW',
+    ProviderAppointmentStatus.declined => 'DECLINED',
+    ProviderAppointmentStatus.expired => 'EXPIRED',
   };
 
   /// Parse from the API. Unknown values fall back to `pending`.
@@ -71,6 +83,8 @@ enum ProviderAppointmentStatus {
     'COMPLETED' => ProviderAppointmentStatus.completed,
     'CANCELLED' => ProviderAppointmentStatus.cancelled,
     'NO_SHOW' => ProviderAppointmentStatus.noShow,
+    'DECLINED' => ProviderAppointmentStatus.declined,
+    'EXPIRED' => ProviderAppointmentStatus.expired,
     _ => ProviderAppointmentStatus.pending,
   };
 }

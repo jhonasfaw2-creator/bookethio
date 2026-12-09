@@ -64,8 +64,6 @@ class ProviderApi {
     String? phone,
     String? description,
     String? location,
-    int? openTime,
-    int? closeTime,
     bool? instantBooking,
     bool? acceptingBookings,
   }) async {
@@ -77,8 +75,6 @@ class ProviderApi {
         'phone': ?phone,
         'description': ?description,
         'location': ?location,
-        'openTime': ?openTime,
-        'closeTime': ?closeTime,
         'instantBooking': ?instantBooking,
         'acceptingBookings': ?acceptingBookings,
       },

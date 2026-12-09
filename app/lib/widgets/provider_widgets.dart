@@ -41,7 +41,9 @@ class AppointmentStatusPill extends StatelessWidget {
           AppColors.onSuccessSoft,
           AppColors.successSoft,
         ),
-      ProviderAppointmentStatus.cancelled => (
+      ProviderAppointmentStatus.cancelled ||
+      ProviderAppointmentStatus.declined ||
+      ProviderAppointmentStatus.expired => (
           AppColors.textSecondary,
           AppColors.surfaceAlt,
         ),

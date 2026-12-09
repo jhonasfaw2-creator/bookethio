@@ -164,9 +164,7 @@ class _FieldLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       label,
-      style: AppTypography.labelMedium.copyWith(
-        color: AppColors.textSecondary,
-      ),
+      style: AppTypography.labelMedium.copyWith(color: AppColors.textSecondary),
     ),
   );
 }
@@ -261,7 +259,9 @@ class _StatusChip extends StatelessWidget {
         AppColors.onSuccessSoft,
         AppColors.successSoft,
       ),
-      ProviderAppointmentStatus.cancelled => (
+      ProviderAppointmentStatus.cancelled ||
+      ProviderAppointmentStatus.declined ||
+      ProviderAppointmentStatus.expired => (
         AppColors.textSecondary,
         AppColors.surfaceAlt,
       ),

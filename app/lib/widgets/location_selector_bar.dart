@@ -10,6 +10,12 @@ class DeliveryArea {
 
   final String id;
   final String name;
+
+  /// The whole city: no location filter, so every business shows.
+  static const DeliveryArea all = DeliveryArea(id: 'all', name: 'All areas');
+
+  /// The `location` filter to send, or null for the whole city.
+  String? get queryValue => id == all.id ? null : name;
 }
 
 /// Horizontal bar showing the active search/delivery area with a pin icon —
@@ -22,6 +28,7 @@ class LocationSelectorBar extends StatelessWidget {
     this.cityName = 'Addis Ababa',
     required this.onAreaChanged,
     this.areas = const <DeliveryArea>[
+      DeliveryArea.all,
       DeliveryArea(id: 'bole', name: 'Bole'),
       DeliveryArea(id: 'kazanchis', name: 'Kazanchis'),
       DeliveryArea(id: 'piassa', name: 'Piassa'),

@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Real data-load state — driven by the API, not a demo toggle.
   HomeState _state = HomeState.loading;
 
-  DeliveryArea _area = const DeliveryArea(id: 'bole', name: 'Bole');
+  DeliveryArea _area = DeliveryArea.all;
 
   List<ServiceProviderModel> _availableToday = const [];
   List<ServiceProviderModel> _popular = const [];
@@ -82,12 +82,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final values = await Future.wait<dynamic>([
         CustomerApi.instance.listProviders(
           sort: 'rating',
-          location: _area.name,
+          location: _area.queryValue,
           limit: 5,
         ),
         CustomerApi.instance.listProviders(
           sort: 'popular',
-          location: _area.name,
+          location: _area.queryValue,
           limit: 8,
         ),
         CustomerApi.instance.listCategories(),

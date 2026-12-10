@@ -46,6 +46,21 @@ final class ServiceProviderModel {
   /// Total review count; rendered next to the rating.
   final int reviewCount;
 
+  /// Whether nobody has reviewed it yet. Shown as "New" rather than a 0.0
+  /// that reads like a bad score (Airbnb and Booking.com do the same).
+  bool get isNew => reviewCount == 0;
+
+  /// "4.8", or "New" before the first review.
+  String get ratingText => isNew ? 'New' : rating.toStringAsFixed(1);
+
+  /// "(128)", or nothing before the first review.
+  String get reviewCountText => isNew ? '' : '($reviewCount)';
+
+  /// The rating as one sentence for screen readers.
+  String get ratingSemantics => isNew
+      ? 'New, no reviews yet'
+      : 'Rated ${rating.toStringAsFixed(1)} out of 5 from $reviewCount reviews';
+
   /// Human-readable area / neighborhood, e.g. "Bole, Addis Ababa".
   final String location;
 

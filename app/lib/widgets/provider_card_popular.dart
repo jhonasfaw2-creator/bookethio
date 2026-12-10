@@ -49,22 +49,22 @@ class ProviderCardPopular extends StatelessWidget {
                   color: AppColors.surfaceAlt,
                   child:
                       (provider.imageUrl == null || provider.imageUrl!.isEmpty)
-                          ? Icon(
-                              Icons.image_outlined,
-                              size: 32,
-                              color: AppColors.textPlaceholder,
-                            )
-                          : Image.network(
-                              provider.imageUrl!,
-                              fit: BoxFit.cover,
-                              // Decorative: the card's text carries the meaning.
-                              excludeFromSemantics: true,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.image_outlined,
-                                size: 32,
-                                color: AppColors.textPlaceholder,
-                              ),
-                            ),
+                      ? Icon(
+                          Icons.image_outlined,
+                          size: 32,
+                          color: AppColors.textPlaceholder,
+                        )
+                      : Image.network(
+                          provider.imageUrl!,
+                          fit: BoxFit.cover,
+                          // Decorative: the card's text carries the meaning.
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) => Icon(
+                            Icons.image_outlined,
+                            size: 32,
+                            color: AppColors.textPlaceholder,
+                          ),
+                        ),
                 ),
               ),
               Padding(
@@ -102,8 +102,7 @@ class ProviderCardPopular extends StatelessWidget {
                     // than "star 4 point 8 open paren 128".
                     Semantics(
                       label: <String>[
-                        'Rated ${provider.rating.toStringAsFixed(1)} out of 5',
-                        'from ${provider.reviewCount} reviews',
+                        provider.ratingSemantics,
                         if (provider.distanceKm != null)
                           '${provider.distanceKm!.toStringAsFixed(1)} km away',
                       ].join(', '),
@@ -117,7 +116,7 @@ class ProviderCardPopular extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            provider.rating.toStringAsFixed(1),
+                            provider.ratingText,
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w600,
@@ -128,7 +127,7 @@ class ProviderCardPopular extends StatelessWidget {
                           // overflowing at the 200px rail-card width.
                           Expanded(
                             child: Text(
-                              '(${provider.reviewCount})',
+                              provider.reviewCountText,
                               style: AppTypography.bodySmall,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

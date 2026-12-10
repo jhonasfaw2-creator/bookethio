@@ -26,7 +26,7 @@ class BookingConfirmationScreen extends StatefulWidget {
   const BookingConfirmationScreen({
     super.key,
     required this.draft,
-    this.customerName = 'Customer',
+    this.customerName = '',
     this.customerPhone = '',
     this.onConfirm,
     this.onViewBooking,
@@ -283,7 +283,10 @@ class _SummaryView extends StatelessWidget {
               _SummaryRow(
                 icon: Icons.person_outline,
                 label: isAmharic ? 'ደንበኛ' : 'Customer',
-                value: '$customerName · $customerPhone',
+                value: <String>[
+                  customerName,
+                  customerPhone,
+                ].where((String s) => s.isNotEmpty).join(' · '),
               ),
             ],
           ),

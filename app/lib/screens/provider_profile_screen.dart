@@ -950,15 +950,9 @@ class _ProfileHeader extends StatelessWidget {
               children: <Widget>[
                 const Icon(Icons.star_rounded, size: 18, color: AppColors.star),
                 const SizedBox(width: 4),
-                Text(
-                  provider.rating.toStringAsFixed(1),
-                  style: AppTypography.titleSmall,
-                ),
+                Text(provider.ratingText, style: AppTypography.titleSmall),
                 const SizedBox(width: 4),
-                Text(
-                  '(${provider.reviewCount})',
-                  style: AppTypography.bodySmall,
-                ),
+                Text(provider.reviewCountText, style: AppTypography.bodySmall),
               ],
             ),
             const SizedBox(height: 8),

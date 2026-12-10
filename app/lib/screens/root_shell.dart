@@ -221,6 +221,8 @@ class _RootShellState extends State<RootShell> {
       AppPageRoute<void>(
         builder: (BuildContext context) => BookingConfirmationScreen(
           draft: draft,
+          customerName: AuthService.instance.session?.displayName?.trim() ?? '',
+          customerPhone: AuthService.instance.session?.phoneNumber ?? '',
           onConfirm: (draft) async {
             final booking = await CustomerApi.instance.createBooking(
               providerId: draft.provider.id,
@@ -355,6 +357,7 @@ class _RootShellState extends State<RootShell> {
               _searchCategoryId = null;
               _index = 1;
             }),
+            userName: session?.displayName?.trim() ?? '',
             unreadNotifications: _unreadNotifications,
             onOpenNotifications: _openNotifications,
             onBook: (provider) => _pushProviderProfile(context, provider),

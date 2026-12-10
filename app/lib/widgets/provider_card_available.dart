@@ -91,8 +91,7 @@ class ProviderCardAvailable extends StatelessWidget {
                     // Rating row. The star glyph and punctuation are noise to a
                     // screen reader, so the row is announced as one sentence.
                     Semantics(
-                      label: 'Rated ${provider.rating.toStringAsFixed(1)} out '
-                          'of 5 from ${provider.reviewCount} reviews',
+                      label: provider.ratingSemantics,
                       excludeSemantics: true,
                       child: Row(
                         children: <Widget>[
@@ -103,7 +102,7 @@ class ProviderCardAvailable extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            provider.rating.toStringAsFixed(1),
+                            provider.ratingText,
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w600,
@@ -111,7 +110,7 @@ class ProviderCardAvailable extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '(${provider.reviewCount})',
+                            provider.reviewCountText,
                             style: AppTypography.bodySmall,
                           ),
                         ],

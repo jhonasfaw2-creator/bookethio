@@ -35,7 +35,7 @@ class HomeScreen extends StatefulWidget {
     this.onOpenProvider,
     this.onCategorySelected,
     this.onOpenNotifications,
-    this.userName = 'Hanna',
+    this.userName = '',
     this.unreadNotifications = 0,
   });
 
@@ -198,8 +198,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (handler != null) {
       handler(provider);
     } else {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Selected ${provider.name}')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Selected ${provider.name}')));
     }
   }
 }

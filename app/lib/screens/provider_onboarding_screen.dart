@@ -409,7 +409,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           const SizedBox(height: 16),
           _buildInputLabel('Category'),
           DropdownButtonFormField<String>(
-            value: _data.category,
+            initialValue: _data.category,
             decoration: _inputDecoration('Select category'),
             items: categories
                 .map(

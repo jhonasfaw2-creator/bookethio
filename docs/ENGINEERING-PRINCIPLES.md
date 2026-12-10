@@ -251,6 +251,39 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - A time shows as free while at least one chair is free for the whole service. Lowering the chair count keeps existing bookings.
 - **Not yet:** choosing a specific staff member. That needs staff calendars (after launch).
 
+### 21. Reminders: store when each is due, claim it once ✅
+- **The rule (Fresha, Sidekiq scheduled jobs):** booking platforms send up to a few reminders at set times before the appointment (Fresha: two by default, up to three). A scheduled job stores its due time and is claimed by one worker. Our own addition: a reminder whose moment had already passed when the booking was made is skipped, so nobody is reminded of something they just booked.
+- **Sources:**
+  - [Fresha: send appointment reminders](https://www.fresha.com/help-center/knowledge-base/calendar/167-send-appointment-reminders)
+  - [Sidekiq: scheduled jobs](https://github.com/sidekiq/sidekiq/wiki/Scheduled-Jobs)
+  - [PostgreSQL: UPDATE re-checks the WHERE after a concurrent update (READ COMMITTED)](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED)
+- **What we did:**
+  - Each booking stores when its 24-hour and 2-hour reminders are due, set when it is made or moved; a time already past is left empty.
+  - The job empties the due time in the same UPDATE that claims it, so each reminder goes out at most once, after a restart or with two servers.
+  - Only confirmed bookings are reminded. A request accepted late skips what came due while it waited. The 24-hour reminder is never sent in the last 2 hours, so after downtime a customer gets one reminder, not two.
+  - In-app for the account holder, SMS for the person coming. The SMS is sent after the commit and never retried: a missed reminder is better than a double one.
+
+### 22. Push notifications: a transactional outbox ✅
+- **The rule (microservices.io, Firebase docs):** a message about a database change is written in the same transaction as the change and sent afterwards by a relay, so it is never sent for a change that rolled back. Firebase says to delete tokens it answers UNREGISTERED (404) or INVALID_ARGUMENT (400), the latter only when the payload is known to be valid (ours is fixed).
+- **Sources:**
+  - [Transactional outbox pattern (Chris Richardson)](https://microservices.io/patterns/data/transactional-outbox.html)
+  - [Firebase: send messages with the HTTP v1 API](https://firebase.google.com/docs/cloud-messaging/send-message)
+  - [Firebase: best practices for token management](https://firebase.google.com/docs/cloud-messaging/manage-tokens)
+  - [PostgreSQL: SELECT … FOR UPDATE SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)
+- **What we did:**
+  - The in-app notification row is the outbox. A job every 5 seconds claims waiting rows with SKIP LOCKED and pushes them to the person's phones.
+  - A phone's token belongs to one account; signing in elsewhere moves it. Dead tokens are deleted. Notifications older than an hour are not pushed late.
+  - Push is off until a Firebase service-account key is configured; nothing else depends on it.
+
+### 23. Browse first, sign in only to book ✅
+- **The rule (Baymard Institute):** forcing an account loses people: 18% of US shoppers in Baymard's survey abandoned an order because they didn't want to create an account. Ask for it at the moment it is needed, and ask for as little as possible.
+- **Sources:**
+  - [Baymard: make guest checkout prominent](https://baymard.com/blog/make-guest-checkout-prominent)
+  - [Baymard: current state of checkout UX](https://baymard.com/blog/current-state-of-checkout-ux)
+- **What we did:**
+  - The app opens straight to Home. Sign-in is asked for only at Continue after choosing a time, the Bookings tab, notifications and List your business, and returns to the same place.
+  - Phone, one code, and for a new account only the name. Everyone starts as a customer; a business is added from List your business.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

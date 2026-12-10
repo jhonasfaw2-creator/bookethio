@@ -43,10 +43,10 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 
 ## Progress
 
-**Overall: 61% of the roadmap to launch**
+**Overall: 66% of the roadmap to launch**
 
 ```
-[████████████░░░░░░░░]  61%
+[█████████████░░░░░░░]  66%
 ```
 
 | # | Step | Weight | Status |
@@ -58,7 +58,7 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 | 4 | Reviews, edit profile, photo uploads | 8% | ✅ Reviews with replies, profile photo, business cover and gallery |
 | 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
-| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | ⏳ |
+| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | 🟡 Reminders done · push ready on the server (app side needs the Firebase project) |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
 | 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
 
@@ -69,7 +69,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
-| 1 | Chair count ✅, browse without an account, reminders, push notifications | 🟡 Chair count done |
+| 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications 🟡 | 🟡 Done except push in the app, which needs the Firebase project |
 | 2 | Booking-fee payments (Chapa) with refunds | ⏳ |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
@@ -239,7 +239,21 @@ Each step's weight is a rough share of the total work. A step only counts once i
 - **2026-12-10: chair count** (PR #16): a business can serve several customers at the same time; the database still prevents double booking, per chair.
 - **2026-12-10: dev tools.** VS Code extensions installed; developer setup written above.
 
-**Next session:** Phase 1 continues: browse without an account, reminders (24 h and 2 h before), push notifications (needs a Firebase project). Small fix pending: the provider bookings list shows "in progress" and "no-show" under Pending.
+- **2026-12-10: full end-to-end check, run in a real browser** (customer and provider side by side): login, browse, book, accept, cancel, notifications. Fixed what it found:
+  - The provider dashboard was a stub that always said 0. It now shows today's numbers, requests waiting for an answer, and today's schedule.
+  - Provider booking tabs: in-progress and no-show bookings were under Pending; cards had no date; the badge showed the tab, not the real status; only allowed actions are offered now, and risky ones ask first.
+  - Home greeted everyone as "Hanna" and the booking summary said "Customer": placeholders. Businesses with no reviews read "New" instead of 0.0.
+  - The server refused PATCH and DELETE from browsers (CORS).
+- **2026-12-10: Phase 1 (PR #17):**
+  - **Reminders** 24 h and 2 h before, in the app and by SMS to the person coming; each at most once, even after a restart (decision 21).
+  - **Cancellation policy** on every business page: the free-cancellation rule plus the business's own words.
+  - **Browse without an account:** the app opens on Home; sign-in (phone, one code, name) only when booking, and it comes back to the same place. Welcome and account-type screens removed (decision 23).
+  - **Push notifications, server side:** phones register, every notification is pushed once through Firebase (outbox, decision 22). Off until the Firebase key is set.
+  - Backend: 415 tests. App: 124 tests.
+
+**Next session:** push in the app (needs the Firebase project: see below), then Phase 2: booking-fee payments (Chapa).
+
+**Waiting on you for push:** create a Firebase project, add an Android app with package `com.example.ethio_booking`, download `google-services.json`, and a service-account key (Project settings → Service accounts → Generate new private key). The key goes in `backend/.env` as `FCM_SERVICE_ACCOUNT`; never commit it.
 
 ## What the app already has (screens built, needs the backend)
 

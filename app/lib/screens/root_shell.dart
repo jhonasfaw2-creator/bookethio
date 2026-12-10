@@ -227,7 +227,7 @@ class _RootShellState extends State<RootShell> {
           provider: provider,
           initialSlotId: slotId,
           // The account is asked for here, after the time is chosen: the
-          // one moment it's needed (Fresha and Airbnb do the same).
+          // one moment it's needed (Baymard: forced sign-up loses people).
           onContinue: (BookingDraftModel draft) async {
             if (!await _signIn(reason: 'Sign in to book')) return;
             if (!context.mounted) return;

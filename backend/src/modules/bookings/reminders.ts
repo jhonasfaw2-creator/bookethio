@@ -16,7 +16,7 @@ const REMINDERS = {
 /**
  * When a booking starting at `startsAt`, made or moved at `now`, should be reminded. A reminder
  * whose moment has already passed is not due at all: someone who books for three hours from now
- * gets only the 2-hour reminder, and someone booking for in an hour gets none (Fresha's rule).
+ * gets only the 2-hour reminder, and someone booking for in an hour gets none.
  */
 export function remindersDue(
   startsAt: Date,

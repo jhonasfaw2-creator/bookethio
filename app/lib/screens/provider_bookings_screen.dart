@@ -1,58 +1,50 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../models/provider_booking_rules.dart';
 import '../models/provider_models.dart';
 import '../services/api_client.dart';
+import '../widgets/provider_appointment_card.dart';
 
-// -----------------------------------------------------------------------------
-// BOOKING MODEL
-// -----------------------------------------------------------------------------
-enum BookingStatus { pending, confirmed, completed, cancelled }
+/// Signature of the shell's status change: sends it and returns the
+/// server's version of the booking.
+typedef AdvanceStatus =
+    Future<ProviderAppointmentModel> Function(
+      ProviderAppointmentModel appointment,
+      ProviderAppointmentStatus status,
+    );
 
-class BookingItem {
-  final String id;
-  final String customerName;
-  final String customerPhone;
-  final String serviceName;
-  final double priceETB;
-  final DateTime appointmentTime;
-  final int durationMins;
-  BookingStatus status;
-  ProviderAppointmentModel? appointment;
-
-  BookingItem({
-    required this.id,
-    required this.customerName,
-    required this.customerPhone,
-    required this.serviceName,
-    required this.priceETB,
-    required this.appointmentTime,
-    required this.durationMins,
-    required this.status,
-    this.appointment,
-  });
+/// Sends [action] through [advance] and shows the server's refusal, if any.
+Future<void> runProviderAction(
+  BuildContext context,
+  AdvanceStatus? advance,
+  ProviderAppointmentModel appointment,
+  ProviderAction action,
+) async {
+  if (advance == null) return;
+  try {
+    await advance(appointment, action.target);
+  } on ApiException catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error.message)));
+  }
 }
 
-// -----------------------------------------------------------------------------
-// PROVIDER BOOKINGS SCREEN
-// -----------------------------------------------------------------------------
+/// The provider's bookings in four tabs: requests, upcoming, done and
+/// cancelled. Upcoming bookings read soonest first, the rest newest first.
 class ProviderBookingsScreen extends StatefulWidget {
-  final List<dynamic>? appointments;
-  final Function? onOpenAppointment;
-  final Future<ProviderAppointmentModel> Function(
-    ProviderAppointmentModel appointment,
-    ProviderAppointmentStatus status,
-  )?
-  onAdvanceStatus;
-  final VoidCallback? onNewBooking;
-
   const ProviderBookingsScreen({
     super.key,
-    this.appointments,
+    this.appointments = const [],
     this.onOpenAppointment,
     this.onAdvanceStatus,
-    this.onNewBooking,
   });
+
+  final List<ProviderAppointmentModel> appointments;
+  final void Function(ProviderAppointmentModel appointment)? onOpenAppointment;
+  final AdvanceStatus? onAdvanceStatus;
 
   @override
   State<ProviderBookingsScreen> createState() => _ProviderBookingsScreenState();
@@ -60,104 +52,35 @@ class ProviderBookingsScreen extends StatefulWidget {
 
 class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  late List<BookingItem> _bookings;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 4, vsync: this);
-    _loadApiData();
-  }
-
-  void _loadApiData() {
-    _bookings = (widget.appointments ?? const <dynamic>[])
-        .whereType<ProviderAppointmentModel>()
-        .map(
-          (appointment) => BookingItem(
-            id: appointment.id,
-            customerName: appointment.customerName,
-            customerPhone: appointment.customerPhone,
-            serviceName: appointment.serviceName,
-            priceETB: appointment.priceETB,
-            appointmentTime: appointment.start,
-            durationMins: appointment.durationMinutes,
-            status: switch (appointment.status) {
-              ProviderAppointmentStatus.confirmed => BookingStatus.confirmed,
-              ProviderAppointmentStatus.completed => BookingStatus.completed,
-              ProviderAppointmentStatus.cancelled ||
-              ProviderAppointmentStatus.declined ||
-              ProviderAppointmentStatus.expired => BookingStatus.cancelled,
-              _ => BookingStatus.pending,
-            },
-            appointment: appointment,
-          ),
-        )
-        .toList();
-  }
+  late final TabController _tabs = TabController(
+    length: ProviderBookingGroup.values.length,
+    vsync: this,
+  );
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
-  @override
-  void didUpdateWidget(covariant ProviderBookingsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.appointments, widget.appointments)) {
-      _loadApiData();
-    }
-  }
-
-  List<BookingItem> _getFilteredBookings(BookingStatus status) {
-    return _bookings.where((b) => b.status == status).toList();
-  }
-
-  Future<void> _updateStatus(
-    BookingItem booking,
-    BookingStatus newStatus,
-  ) async {
-    final appointment = booking.appointment;
-    if (appointment != null && widget.onAdvanceStatus != null) {
-      final status = switch (newStatus) {
-        BookingStatus.pending => ProviderAppointmentStatus.pending,
-        BookingStatus.confirmed => ProviderAppointmentStatus.confirmed,
-        BookingStatus.completed => ProviderAppointmentStatus.completed,
-        // Saying no to a request is a decline, not a cancellation.
-        BookingStatus.cancelled =>
-          appointment.status == ProviderAppointmentStatus.pending
-              ? ProviderAppointmentStatus.declined
-              : ProviderAppointmentStatus.cancelled,
-      };
-      try {
-        booking.appointment = await widget.onAdvanceStatus!(
-          appointment,
-          status,
-        );
-        if (!mounted) return;
-      } on ApiException catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(error.message)));
-        }
-        return;
-      }
-    }
-    setState(() {
-      booking.status = newStatus;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Booking updated to ${newStatus.name.toUpperCase()}'),
-        duration: const Duration(seconds: 2),
-      ),
+  List<ProviderAppointmentModel> _in(ProviderBookingGroup group) {
+    final list = widget.appointments
+        .where((a) => a.status.group == group)
+        .toList();
+    final bool soonestFirst =
+        group == ProviderBookingGroup.requests ||
+        group == ProviderBookingGroup.upcoming;
+    list.sort(
+      (x, y) => soonestFirst
+          ? x.start.compareTo(y.start)
+          : y.start.compareTo(x.start),
     );
+    return list;
   }
 
   @override
   Widget build(BuildContext context) {
+    final groups = {for (final g in ProviderBookingGroup.values) g: _in(g)};
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -165,69 +88,64 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
-          'Booking Management',
+          'Bookings',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
         ),
-        actions: [
-          if (widget.onNewBooking != null)
-            IconButton(
-              tooltip: 'New booking',
-              icon: const Icon(
-                Icons.add_circle_outline,
-                color: AppColors.primary,
-              ),
-              onPressed: widget.onNewBooking,
-            ),
-        ],
         bottom: TabBar(
-          controller: _tabController,
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           labelColor: AppColors.primary,
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.primary,
           indicatorWeight: 3,
           tabs: [
-            Tab(
-              text:
-                  'Pending (${_getFilteredBookings(BookingStatus.pending).length})',
-            ),
-            Tab(
-              text:
-                  'Confirmed (${_getFilteredBookings(BookingStatus.confirmed).length})',
-            ),
-            Tab(
-              text:
-                  'Done (${_getFilteredBookings(BookingStatus.completed).length})',
-            ),
-            Tab(
-              text:
-                  'Cancelled (${_getFilteredBookings(BookingStatus.cancelled).length})',
-            ),
+            for (final g in ProviderBookingGroup.values)
+              Tab(text: '${g.label} (${groups[g]!.length})'),
           ],
         ),
       ),
       body: TabBarView(
-        controller: _tabController,
+        controller: _tabs,
         children: [
-          _buildBookingList(BookingStatus.pending),
-          _buildBookingList(BookingStatus.confirmed),
-          _buildBookingList(BookingStatus.completed),
-          _buildBookingList(BookingStatus.cancelled),
+          for (final g in ProviderBookingGroup.values)
+            _BookingList(
+              group: g,
+              appointments: groups[g]!,
+              onOpen: widget.onOpenAppointment,
+              onAction: (a, action) =>
+                  runProviderAction(context, widget.onAdvanceStatus, a, action),
+            ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildBookingList(BookingStatus status) {
-    final list = _getFilteredBookings(status);
+class _BookingList extends StatelessWidget {
+  const _BookingList({
+    required this.group,
+    required this.appointments,
+    required this.onOpen,
+    required this.onAction,
+  });
 
-    if (list.isEmpty) {
+  final ProviderBookingGroup group;
+  final List<ProviderAppointmentModel> appointments;
+  final void Function(ProviderAppointmentModel)? onOpen;
+  final Future<void> Function(ProviderAppointmentModel, ProviderAction)
+  onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    if (appointments.isEmpty) {
       return Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.calendar_today_outlined,
@@ -236,7 +154,12 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
             ),
             const SizedBox(height: 12),
             Text(
-              'No ${status.name} bookings',
+              switch (group) {
+                ProviderBookingGroup.requests => 'No requests waiting',
+                ProviderBookingGroup.upcoming => 'Nothing booked yet',
+                ProviderBookingGroup.done => 'No finished bookings yet',
+                ProviderBookingGroup.cancelled => 'Nothing cancelled',
+              },
               style: const TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary,
@@ -247,234 +170,19 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
         ),
       );
     }
-
-    return ListView.builder(
+    return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: list.length,
-      itemBuilder: (context, index) {
-        final booking = list[index];
-        return _buildBookingCard(booking);
+      itemCount: appointments.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (BuildContext context, int i) {
+        final a = appointments[i];
+        return ProviderAppointmentCard(
+          key: ValueKey(a.id),
+          appointment: a,
+          onTap: onOpen == null ? null : () => onOpen!(a),
+          onAction: (action) => onAction(a, action),
+        );
       },
-    );
-  }
-
-  Widget _buildBookingCard(BookingItem booking) {
-    final timeFormatted =
-        '${booking.appointmentTime.hour.toString().padLeft(2, '0')}:${booking.appointmentTime.minute.toString().padLeft(2, '0')}';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.primarySoft,
-                    child: Text(
-                      booking.customerName[0],
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        booking.customerName,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                      Text(
-                        booking.customerPhone,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              _buildBadge(booking.status),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: AppColors.border),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    booking.serviceName,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$timeFormatted (${booking.durationMins} mins)',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Text(
-                '${booking.priceETB.toStringAsFixed(0)} ETB',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-          if (booking.status == BookingStatus.pending ||
-              booking.status == BookingStatus.confirmed) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                if (booking.status == BookingStatus.pending) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.error),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () =>
-                          _updateStatus(booking, BookingStatus.cancelled),
-                      child: const Text(
-                        'Decline',
-                        style: TextStyle(color: AppColors.error),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () =>
-                          _updateStatus(booking, BookingStatus.confirmed),
-                      child: const Text(
-                        'Accept',
-                        style: TextStyle(
-                          color: AppColors.onPrimary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (booking.status == BookingStatus.confirmed) ...[
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.success,
-                        foregroundColor: AppColors.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      onPressed: () =>
-                          _updateStatus(booking, BookingStatus.completed),
-                      icon: const Icon(
-                        Icons.check,
-                        color: AppColors.onPrimary,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Mark Completed',
-                        style: TextStyle(
-                          color: AppColors.onPrimary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBadge(BookingStatus status) {
-    late final Color bg;
-    late final Color fg;
-    final String label = status.name.toUpperCase();
-
-    switch (status) {
-      case BookingStatus.pending:
-        bg = AppColors.warningSoft;
-        fg = AppColors.onWarningSoft;
-        break;
-      case BookingStatus.confirmed:
-        bg = AppColors.primarySoft;
-        fg = AppColors.primary;
-        break;
-      case BookingStatus.completed:
-        bg = AppColors.successSoft;
-        fg = AppColors.onSuccessSoft;
-        break;
-      case BookingStatus.cancelled:
-        bg = AppColors.errorSoft;
-        fg = AppColors.onErrorSoft;
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.bold),
-      ),
     );
   }
 }

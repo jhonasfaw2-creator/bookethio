@@ -386,7 +386,9 @@ final class ProviderAppointmentModel {
   String get formattedPrice => 'ETB ${_groupThousands(priceETB.round())}';
 
   /// First grapheme of the customer name for the initial avatar.
-  String get customerInitial => customerName.characters.first.toUpperCase();
+  String get customerInitial => customerName.trim().isEmpty
+      ? '?'
+      : customerName.trim().characters.first.toUpperCase();
 
   /// Whether the appointment falls on the local calendar day.
   bool get isToday {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
@@ -53,11 +55,36 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
   String? _error;
   int _unreadNotifications = 0;
 
+  /// Re-reads bookings once a minute while the provider is signed in, so new
+  /// requests appear and time-based buttons (Start, Completed) show up on
+  /// time without leaving the screen.
+  Timer? _ticker;
+
   @override
   void initState() {
     super.initState();
     _loadAll();
     _refreshNotificationCount();
+    _ticker = Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  /// Quiet reload of bookings and the notification badge: no spinner, and a
+  /// failure keeps what is on screen.
+  Future<void> _refresh() async {
+    if (_business == null) return;
+    try {
+      final appointments = await ProviderApi.instance.listBookings();
+      if (mounted) setState(() => _appointments = appointments);
+    } on ApiException {
+      // Offline or the server is busy: the next tick tries again.
+    }
+    await _refreshNotificationCount();
   }
 
   Future<void> _refreshNotificationCount() async {
@@ -135,19 +162,16 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
   }
 
   Future<void> _loadAll() async {
-    debugPrint('🔵 [_loadAll] starting');
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      debugPrint('🔵 [_loadAll] fetching business/services/bookings…');
       final results = await Future.wait([
         ProviderApi.instance.getMyBusiness(),
         ProviderApi.instance.listServices(),
         ProviderApi.instance.listBookings(),
       ]);
-      debugPrint('🔵 [_loadAll] all 3 requests returned');
       if (!mounted) return;
       setState(() {
         _business = results[0] as ProviderBusinessModel;
@@ -155,9 +179,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
         _appointments = results[2] as List<ProviderAppointmentModel>;
         _loading = false;
       });
-      debugPrint('✅ [_loadAll] done');
     } on ApiException catch (e) {
-      debugPrint('❌ [_loadAll] ApiException: ${e.code} — ${e.message}');
       if (!mounted) return;
       if (e.code == 'BUSINESS_NOT_FOUND') {
         // Signed up as a provider but never created the business: finish it.
@@ -170,8 +192,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
         _error = e.message;
         _loading = false;
       });
-    } catch (e, st) {
-      debugPrint('❌ [_loadAll] unknown error: $e\n$st');
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = 'Unexpected error: $e';
@@ -204,27 +225,6 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
   }
 
   ProviderDayScheduleModel get _today => _days.first;
-
-  List<ProviderAppointmentModel> get _allAppointments => _appointments;
-
-  ProviderStatsModel get _stats {
-    final upcoming = _allAppointments
-        .where((a) => a.start.isAfter(_today.date) && a.status.isActive)
-        .length;
-    final completedToday = _today.appointments
-        .where((a) => a.status == ProviderAppointmentStatus.completed)
-        .length;
-    final pendingToday = _today.appointments
-        .where((a) => a.status.needsAction)
-        .length;
-    return ProviderStatsModel(
-      todayBookings: _today.count,
-      upcomingBookings: upcoming,
-      estimatedRevenueETB: _today.estimatedRevenueETB,
-      completedToday: completedToday,
-      pendingToday: pendingToday,
-    );
-  }
 
   // ── Mutations ─────────────────────────────────────────────────────────────
   Future<ProviderAppointmentModel> _advanceStatus(
@@ -547,8 +547,9 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
         children: <Widget>[
           ProviderDashboardScreen(
             business: business,
-            stats: _stats,
-            today: _today,
+            appointments: _appointments,
+            onRefresh: _refresh,
+            onAdvanceStatus: _advanceStatus,
             onAddService: _openAddService,
             onOpenCalendar: () => setState(() => _index = 1),
             onToggleAccepting: _toggleAccepting,
@@ -565,7 +566,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             onManageHours: _openEditAvailability,
           ),
           ProviderBookingsScreen(
-            appointments: _allAppointments,
+            appointments: _appointments,
             onOpenAppointment: _openAppointment,
             onAdvanceStatus: _advanceStatus,
           ),
@@ -591,9 +592,8 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
             onOpenInsights: () => showModalBottomSheet<void>(
               context: context,
               showDragHandle: true,
-              builder: (_) => InsightsSheet(
-                insights: ProviderInsights.from(_allAppointments),
-              ),
+              builder: (_) =>
+                  InsightsSheet(insights: ProviderInsights.from(_appointments)),
             ),
           ),
         ],

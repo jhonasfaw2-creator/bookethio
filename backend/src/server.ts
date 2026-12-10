@@ -4,6 +4,7 @@ import { closeDb, createDb } from './db/client.js';
 import { startJobs } from './jobs/scheduler.js';
 import { MockSmsSender } from './lib/sms.js';
 import { expireRequests } from './modules/bookings/expire.js';
+import { sendReminders } from './modules/bookings/reminders.js';
 
 function readConfig(): Config {
   try {
@@ -31,7 +32,10 @@ async function main(): Promise<void> {
   });
   const app = await buildApp({ config, db, sms });
   const stopJobs = startJobs(
-    [{ name: 'expire-requests', run: (now) => expireRequests({ db }, now) }],
+    [
+      { name: 'expire-requests', run: (now) => expireRequests({ db }, now) },
+      { name: 'send-reminders', run: (now) => sendReminders({ db, sms, log: app.log }, now) },
+    ],
     {
       everyMs: JOBS_EVERY_MS,
       now: () => new Date(),

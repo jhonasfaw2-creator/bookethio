@@ -275,6 +275,12 @@ export const bookings = pgTable(
     cancelledBy: cancelledBy('cancelled_by'),
     /** A request (PENDING) must be answered by this time, or it expires. Null otherwise. */
     respondBy: timestamp('respond_by', { withTimezone: true }),
+    /**
+     * When the 24-hour and 2-hour reminders are due. Set when the booking is made or moved, null
+     * when that moment had already passed; the reminder job empties each as it claims it.
+     */
+    remind24hAt: timestamp('remind_24h_at', { withTimezone: true }),
+    remind2hAt: timestamp('remind_2h_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -284,6 +290,12 @@ export const bookings = pgTable(
     index('bookings_pending_respond_by_idx')
       .on(t.respondBy)
       .where(sql`${t.status} = 'PENDING'`),
+    index('bookings_remind_24h_idx')
+      .on(t.remind24hAt)
+      .where(sql`${t.remind24hAt} is not null`),
+    index('bookings_remind_2h_idx')
+      .on(t.remind2hAt)
+      .where(sql`${t.remind2hAt} is not null`),
     check('bookings_time_check', sql`${t.endsAt} > ${t.startsAt}`),
     check('bookings_seat_check', sql`${t.seat} >= 1`),
   ],

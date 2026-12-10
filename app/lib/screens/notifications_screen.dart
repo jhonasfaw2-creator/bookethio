@@ -194,6 +194,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'BOOKING_DECLINED' ||
     'BOOKING_CANCELLED' ||
     'BOOKING_EXPIRED' => Icons.event_busy_outlined,
+    'BOOKING_REMINDER' => Icons.alarm_outlined,
     'BOOKING_RESCHEDULED' => Icons.update_outlined,
     _ => Icons.alarm_outlined,
   };

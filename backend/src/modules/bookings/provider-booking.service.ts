@@ -15,6 +15,7 @@ import { notify } from '../notifications/service.js';
 import type { NotificationType } from '../notifications/schemas.js';
 import { bookingNotFound, invalidTransition, lockBooking } from './booking.service.js';
 import { isOverdue } from './expire.js';
+import { dropPast } from './reminders.js';
 import { AppError } from '../../lib/errors.js';
 
 import type { ProviderAppointment, ProviderBookingsQuery, ProviderChangeBody } from './schemas.js';
@@ -146,6 +147,11 @@ export class ProviderBookingService {
           status: to,
           cancelledBy: to === 'CANCELLED' ? 'PROVIDER' : null,
           respondBy: null,
+          // A request accepted late skips the reminders that came due while it waited.
+          ...(to === 'CONFIRMED' && {
+            remind24hAt: dropPast(booking.remind24hAt, now),
+            remind2hAt: dropPast(booking.remind2hAt, now),
+          }),
           updatedAt: now,
         })
         .where(eq(bookings.id, booking.id))

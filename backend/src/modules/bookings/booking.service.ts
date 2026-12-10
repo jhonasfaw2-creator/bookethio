@@ -18,6 +18,7 @@ import { isExclusionViolation, isUniqueViolation } from '../../lib/db-errors.js'
 import { AppError, conflict } from '../../lib/errors.js';
 import { requestFingerprint, withIdempotency } from '../../lib/idempotency.js';
 import { isUuid } from '../../lib/uuid.js';
+import { remindersDue } from './reminders.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { respondByFor } from './expire.js';
@@ -199,6 +200,7 @@ export class BookingService {
       endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
       status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
       respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
+      ...remindersDue(startsAt, now),
       priceSantim: service.priceSantim,
       durationMins: service.durationMins,
       notes: body.notes === undefined || body.notes === '' ? null : body.notes,
@@ -283,6 +285,7 @@ export class BookingService {
             endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
             status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
             respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
+            ...remindersDue(startsAt, now),
             updatedAt: now,
           });
           await notify(

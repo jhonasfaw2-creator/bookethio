@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design_system/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/admin_widgets.dart';
-import '../auth/welcome_screen.dart';
+import '../root_shell.dart';
 
 /// The signed-in administrator and a way to sign out. Platform-wide settings
 /// have no backend yet, so none are shown.
@@ -37,7 +37,7 @@ class AdminSettingsScreen extends StatelessWidget {
               final navigator = Navigator.of(context, rootNavigator: true);
               await AuthService.instance.logout();
               navigator.pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+                MaterialPageRoute<void>(builder: (_) => const RootShell()),
                 (Route<dynamic> route) => false,
               );
             },

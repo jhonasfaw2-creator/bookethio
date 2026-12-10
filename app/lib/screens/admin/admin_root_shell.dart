@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../design_system/app_colors.dart';
 import '../../models/auth_models.dart';
 import '../../services/auth_service.dart';
-import '../auth/welcome_screen.dart';
 import 'admin_overview_screen.dart';
 import 'admin_users_screen.dart';
 import 'admin_businesses_screen.dart';
@@ -12,6 +11,7 @@ import 'admin_categories_screen.dart';
 import 'admin_verification_screen.dart';
 import 'admin_reports_screen.dart';
 import 'admin_settings_screen.dart';
+import '../root_shell.dart';
 
 class AdminRootShell extends StatefulWidget {
   const AdminRootShell({super.key});
@@ -30,7 +30,7 @@ class _AdminRootShellState extends State<AdminRootShell> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+          MaterialPageRoute<void>(builder: (_) => const RootShell()),
           (_) => false,
         );
       });

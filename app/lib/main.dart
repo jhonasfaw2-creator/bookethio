@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'design_system/app_theme.dart';
 import 'services/auth_service.dart';
-import 'screens/auth/welcome_screen.dart';
 import 'screens/provider_root_shell.dart';
 import 'screens/admin/admin_root_shell.dart';
 import 'screens/session_home.dart';
 import 'screens/tab_screens.dart';
+import 'screens/root_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +48,7 @@ class _EthioBookingAppState extends State<EthioBookingApp> {
     if (message == null) return;
     AuthService.instance.sessionEnded.value = null;
     _navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+      MaterialPageRoute<void>(builder: (_) => const RootShell()),
       (Route<dynamic> route) => false,
     );
     _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
@@ -75,7 +75,6 @@ class _EthioBookingAppState extends State<EthioBookingApp> {
         '/profile': (_) => ProfileScreen(onLocaleChanged: _handleLocaleChanged),
         '/provider': (_) => const ProviderRootShell(),
         '/admin': (_) => const AdminRootShell(),
-        '/welcome': (_) => const WelcomeScreen(),
       },
       home: sessionHome(AuthService.instance.session),
     );

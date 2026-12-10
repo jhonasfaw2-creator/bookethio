@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../screens/auth/welcome_screen.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/delete_account_dialog.dart';
 import 'api_client.dart';
 import 'auth_service.dart';
+import '../screens/root_shell.dart';
 
 /// Asks for confirmation, deletes the account, and returns to the welcome
 /// screen. If the server refuses, the person stays signed in and is told why.
@@ -26,7 +26,7 @@ Future<void> confirmAndDeleteAccount(
     return;
   }
   navigator.pushAndRemoveUntil(
-    AppPageRoute<void>(builder: (_) => const WelcomeScreen()),
+    AppPageRoute<void>(builder: (_) => const RootShell()),
     (Route<dynamic> route) => false,
   );
   messenger.showSnackBar(

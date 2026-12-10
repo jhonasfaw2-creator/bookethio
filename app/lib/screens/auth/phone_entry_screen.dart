@@ -3,13 +3,21 @@ import 'package:flutter/material.dart';
 import '../../design_system/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../services/api_client.dart';
+import '../../services/links.dart';
 import '../../widgets/auth_widgets.dart';
 import 'otp_screen.dart';
 import '../../widgets/app_page_route.dart';
 
 class PhoneEntryScreen extends StatefulWidget {
-  final bool isLogin;
-  const PhoneEntryScreen({super.key, this.isLogin = false});
+  const PhoneEntryScreen({super.key, this.reason, this.onSignedIn});
+
+  /// Why an account is needed right now, e.g. "Sign in to book". Shown as
+  /// the title; defaults to "Enter your phone".
+  final String? reason;
+
+  /// Called once signed in (and named, for a new account), instead of going
+  /// to the home screen. See `requireSignIn`.
+  final VoidCallback? onSignedIn;
 
   @override
   State<PhoneEntryScreen> createState() => _PhoneEntryScreenState();
@@ -51,15 +59,18 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
       if (!mounted) return;
       Navigator.of(context).push(
         AppPageRoute<void>(
-          builder: (_) =>
-              OtpScreen(phoneE164: e164, mockDelivery: mockDelivery),
+          builder: (_) => OtpScreen(
+            phoneE164: e164,
+            mockDelivery: mockDelivery,
+            onSignedIn: widget.onSignedIn,
+          ),
         ),
       );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(
         () => _error = error.code == 'NETWORK_ERROR'
-            ? 'Could not reach the BookEthio server. Check that the backend is running and the device API address is correct.'
+            ? 'Can\'t connect right now. Check your internet and try again.'
             : error.message,
       );
     } catch (_) {
@@ -89,7 +100,7 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AuthTitle(
-            title: widget.isLogin ? 'Welcome back' : 'Enter your phone',
+            title: widget.reason ?? 'Enter your phone',
             subtitle:
                 'We\'ll send a 6-digit code to verify your number. Standard SMS rates may apply.',
           ),
@@ -124,7 +135,61 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          // Consent at the moment an account is made (it used to sit on the
+          // welcome screen, which guests no longer see).
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'By continuing you agree to the ',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              _LegalLink(
+                label: 'Terms of Service',
+                onTap: () => openLink(context, legalUri('terms')),
+              ),
+              const Text(
+                ' and ',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              _LegalLink(
+                label: 'Privacy Policy',
+                onTap: () => openLink(context, legalUri('privacy')),
+              ),
+              const Text(
+                '.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _LegalLink extends StatelessWidget {
+  const _LegalLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.primary,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+          ),
+        ),
       ),
     );
   }

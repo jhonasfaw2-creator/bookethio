@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../design_system/app_colors.dart';
 import '../../models/auth_models.dart';
+import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_widgets.dart';
 import '../root_shell.dart';
@@ -12,10 +13,15 @@ class ProfileSetupScreen extends StatefulWidget {
   final String phoneE164;
   final AccountType accountType;
 
+  /// Called once the name is saved, instead of going to the home screen. See
+  /// `requireSignIn`.
+  final VoidCallback? onDone;
+
   const ProfileSetupScreen({
     super.key,
     required this.phoneE164,
     required this.accountType,
+    this.onDone,
   });
 
   @override
@@ -44,79 +50,28 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _saving = true;
     });
 
-    final session = await _auth.completeProfile(
-      e164Phone: widget.phoneE164,
-      accountType: widget.accountType,
-      name: name,
-    );
+    final AuthSession session;
+    try {
+      session = await _auth.completeProfile(
+        e164Phone: widget.phoneE164,
+        accountType: widget.accountType,
+        name: name,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _nameError = e.message;
+      });
+      return;
+    }
     if (!mounted) return;
     setState(() => _saving = false);
-    _showDoneDialog(session);
-  }
-
-  void _showDoneDialog(AuthSession session) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Column(
-          children: [
-            Icon(
-              Icons.check_circle_rounded,
-              color: AppColors.success,
-              size: 56,
-            ),
-            SizedBox(height: 12),
-            Text(
-              'You\'re all set!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          session.accountType == AccountType.provider
-              ? 'Next, you\'ll set up your business profile so customers can find you.'
-              : 'Start discovering trusted services near you.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                Navigator.pop(ctx);
-                _routeAfterAuth(session);
-              },
-              child: const Text(
-                'Continue',
-                style: TextStyle(
-                  color: AppColors.onPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    if (widget.onDone != null) {
+      widget.onDone!();
+      return;
+    }
+    _routeAfterAuth(session);
   }
 
   /// Sends the newly-authenticated user into the correct shell and clears
@@ -152,7 +107,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     return AuthScaffold(
       showBack: true,
       footer: AuthPrimaryButton(
-        label: 'Finish Setup',
+        label: 'Continue',
         loading: _saving,
         onPressed: _canContinue && !_saving ? _finish : null,
       ),
@@ -160,16 +115,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AuthTitle(
-            title: widget.accountType == AccountType.provider
-                ? 'Set up your provider profile'
-                : 'Set up your profile',
+            title: 'What\'s your name?',
             subtitle:
-                'This is how you\'ll appear on BookEthio. You can update it anytime.',
+                'So businesses know who\'s coming. You can change it any time.',
           ),
           const SizedBox(height: 32),
 
           const Text(
-            'Full Name',
+            'Your name',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 13,

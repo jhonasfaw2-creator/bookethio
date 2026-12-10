@@ -175,10 +175,7 @@ class ProviderBusinessScreen extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
                 title: const Text('Location'),
-                trailing: Text(
-                  business.area,
-                  style: AppTypography.bodySmall,
-                ),
+                trailing: Text(business.area, style: AppTypography.bodySmall),
                 // The location is part of the business details.
                 onTap: onEditDetails,
               ),

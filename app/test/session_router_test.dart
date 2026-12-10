@@ -10,19 +10,16 @@ AuthSession _session(AccountType type, {bool isNew = false}) => AuthSession(
 );
 
 void main() {
-  test('no session goes to the welcome screen', () {
-    expect(destinationFor(null), SessionDestination.welcome);
+  test('no session browses as a guest: straight to the customer home', () {
+    expect(destinationFor(null), SessionDestination.customerHome);
   });
 
-  test(
-    'a new user chooses an account type, even though the role reads customer',
-    () {
-      expect(
-        destinationFor(_session(AccountType.customer, isNew: true)),
-        SessionDestination.chooseAccountType,
-      );
-    },
-  );
+  test('a code confirmed but no name yet: asked only the name', () {
+    expect(
+      destinationFor(_session(AccountType.customer, isNew: true)),
+      SessionDestination.askName,
+    );
+  });
 
   test('returning users go straight to their own home', () {
     expect(

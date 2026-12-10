@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'auth_models.dart';
 
-/// The signed-in customer's demo identity, shown on the You / profile tab
-/// (§19.5). Placeholder values until the account feature lands (Prompt 9) —
-/// every field is overridable so a repository or auth provider can supply
-/// the real user without touching the screen.
+/// The signed-in customer, shown on the You tab. Built from the session
+/// with [CustomerModel.fromSession]; a guest has none.
 @immutable
 final class CustomerModel {
   const CustomerModel({
-    this.name = 'Hanna',
-    this.phone = '+251 9•• ••• ••',
+    required this.name,
+    required this.phone,
     this.photoUrl,
     this.city = 'Addis Ababa',
     this.area = 'Bole',

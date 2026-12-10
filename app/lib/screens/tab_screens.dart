@@ -25,6 +25,7 @@ import '../widgets/section_error_widget.dart';
 import '../widgets/app_page_route.dart';
 import 'booking_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/sign_in_prompt.dart';
 
 /// Search tab (§19.2): live field + filter chips + results list.
 class SearchScreen extends StatefulWidget {
@@ -961,6 +962,7 @@ class ProfileScreen extends StatefulWidget {
     this.onLogout,
     this.onDeleteAccount,
     this.onChangePhoto,
+    this.onSignIn,
   });
 
   /// Signed-in customer identity; defaults to the demo [CustomerModel].
@@ -991,6 +993,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Picks and uploads a new profile photo.
   final VoidCallback? onChangePhoto;
+
+  /// Shown to a guest (no [customer]) in place of the identity card.
+  final VoidCallback? onSignIn;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -1214,7 +1219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-    final CustomerModel user = widget.customer ?? const CustomerModel();
+    final CustomerModel? user = widget.customer;
+    final bool guest = user == null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -1225,49 +1231,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // ── Identity card ────────────────────────────────────────────
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    _Avatar(customer: user, onTap: widget.onChangePhoto),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            user.name,
-                            style: AppTypography.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            user.phone,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+              // ── Identity card, or sign-in for a guest ─────────────────────
+              if (user == null)
+                SignInPrompt(
+                  compact: true,
+                  title: 'Sign in to book',
+                  message:
+                      'Book in seconds and keep every booking in one place. '
+                      'Just your phone number: no password.',
+                  onSignIn: widget.onSignIn ?? () {},
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      _Avatar(customer: user, onTap: widget.onChangePhoto),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              user.name,
+                              style: AppTypography.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              user.phone,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    OutlinedButton(
-                      onPressed: widget.onEditProfile,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      OutlinedButton(
+                        onPressed: widget.onEditProfile,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        child: Text(isAmharic ? 'አርትዕ' : 'Edit Profile'),
                       ),
-                      child: Text(isAmharic ? 'አርትዕ' : 'Edit Profile'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 24),
 
               // ── Saved / favorite businesses ─────────────────────────────
@@ -1318,34 +1334,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 8),
               _ProfileGroup(
                 children: <Widget>[
-                  ListTile(
-                    leading: const Icon(
-                      Icons.event_note_outlined,
-                      size: 20,
-                      color: AppColors.textSecondary,
+                  if (!guest)
+                    ListTile(
+                      leading: const Icon(
+                        Icons.event_note_outlined,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      title: Text(
+                        isAmharic ? 'የቦታ ማስያዣ ታሪክ' : 'Booking history',
+                      ),
+                      trailing: _TrailingBadge(
+                        count: widget.upcomingBookingCount,
+                      ),
+                      onTap: widget.onOpenBookingHistory,
                     ),
-                    title: Text(isAmharic ? 'የቦታ ማስያዣ ታሪክ' : 'Booking history'),
-                    trailing: _TrailingBadge(
-                      count: widget.upcomingBookingCount,
+                  if (!guest)
+                    ListTile(
+                      leading: const Icon(
+                        Icons.notifications_outlined,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      title: Text(
+                        isAmharic ? 'ማሳወቂያ ቅንብሮች' : 'Notification settings',
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      onTap: widget.onOpenNotificationSettings,
                     ),
-                    onTap: widget.onOpenBookingHistory,
-                  ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.notifications_outlined,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                    title: Text(
-                      isAmharic ? 'ማሳወቂያ ቅንብሮች' : 'Notification settings',
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                    onTap: widget.onOpenNotificationSettings,
-                  ),
                   ListTile(
                     leading: const Icon(
                       Icons.storefront_outlined,
@@ -1410,7 +1430,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       isAmharic ? 'የመረጡት አካባቢ' : 'Location preference',
                     ),
                     trailing: Text(
-                      '${_area.name}, ${user.city}',
+                      '${_area.name}, ${user?.city ?? 'Addis Ababa'}',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1479,17 +1499,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 24),
 
               // ── Logout ───────────────────────────────────────────────────
-              OutlinedButton.icon(
-                onPressed: () => _confirmLogout(context),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.errorSoft),
-                  minimumSize: const Size.fromHeight(48),
+              if (!guest)
+                OutlinedButton.icon(
+                  onPressed: () => _confirmLogout(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.errorSoft),
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(Icons.logout, size: 20),
+                  label: Text(isAmharic ? 'ውጣ' : 'Log out'),
                 ),
-                icon: const Icon(Icons.logout, size: 20),
-                label: Text(isAmharic ? 'ውጣ' : 'Log out'),
-              ),
-              if (widget.onDeleteAccount != null)
+              if (!guest && widget.onDeleteAccount != null)
                 Center(
                   child: TextButton(
                     onPressed: widget.onDeleteAccount,

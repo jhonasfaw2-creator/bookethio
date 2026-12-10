@@ -6,7 +6,7 @@ import '../../design_system/app_colors.dart';
 import '../../models/auth_models.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_widgets.dart';
-import 'account_type_screen.dart';
+import 'profile_setup_screen.dart';
 import '../session_home.dart';
 import '../../widgets/app_page_route.dart';
 
@@ -14,10 +14,15 @@ class OtpScreen extends StatefulWidget {
   final String phoneE164;
   final bool mockDelivery;
 
+  /// Called once signed in (and named, for a new account), instead of going
+  /// to the home screen. See `requireSignIn`.
+  final VoidCallback? onSignedIn;
+
   const OtpScreen({
     super.key,
     required this.phoneE164,
     this.mockDelivery = false,
+    this.onSignedIn,
   });
 
   @override
@@ -67,14 +72,22 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _verifying = false);
 
     if (result.success) {
-      // Returning users go straight home; only new users set up an account.
+      // Returning people carry on; a new account is asked only its name.
+      // Everyone starts as a customer: a business is added later from
+      // "List your business", like Airbnb's "Switch to hosting".
       final session = _auth.session;
       if (session == null || session.isNewUser) {
         Navigator.of(context).pushReplacement(
           AppPageRoute<void>(
-            builder: (_) => AccountTypeScreen(phoneE164: widget.phoneE164),
+            builder: (_) => ProfileSetupScreen(
+              phoneE164: widget.phoneE164,
+              accountType: AccountType.customer,
+              onDone: widget.onSignedIn,
+            ),
           ),
         );
+      } else if (widget.onSignedIn != null) {
+        widget.onSignedIn!();
       } else {
         Navigator.of(context).pushAndRemoveUntil(
           AppPageRoute<void>(builder: (_) => sessionHome(session)),

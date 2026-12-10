@@ -14,7 +14,6 @@ import 'provider_onboarding_screen.dart';
 import 'root_shell.dart';
 import '../models/provider_insights.dart';
 import '../widgets/insights_sheet.dart';
-import '../screens/auth/welcome_screen.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
 import 'provider_business_sheets.dart';
@@ -156,7 +155,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     final navigator = Navigator.of(context);
     await AuthService.instance.logout();
     navigator.pushAndRemoveUntil(
-      AppPageRoute<void>(builder: (_) => const WelcomeScreen()),
+      AppPageRoute<void>(builder: (_) => const RootShell()),
       (Route<dynamic> route) => false,
     );
   }
@@ -526,7 +525,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
                     final navigator = Navigator.of(context);
                     await AuthService.instance.logout();
                     navigator.pushAndRemoveUntil(
-                      AppPageRoute<void>(builder: (_) => const WelcomeScreen()),
+                      AppPageRoute<void>(builder: (_) => const RootShell()),
                       (Route<dynamic> route) => false,
                     );
                   },

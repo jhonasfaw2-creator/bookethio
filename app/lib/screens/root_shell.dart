@@ -18,13 +18,14 @@ import '../services/notification_api.dart';
 import 'booking_confirmation_screen.dart';
 import 'booking_screen.dart';
 import 'home_screen.dart';
-import 'launch_screen.dart';
 import 'provider_onboarding_screen.dart';
 import 'provider_profile_screen.dart';
 import '../widgets/edit_name_dialog.dart';
 import 'provider_root_shell.dart';
 import 'notifications_screen.dart';
 import 'tab_screens.dart';
+import '../services/sign_in.dart';
+import '../widgets/sign_in_prompt.dart';
 
 /// Hosts the four customer tabs (§13): Home · Search · Bookings · You.
 ///
@@ -55,12 +56,28 @@ class _RootShellState extends State<RootShell> {
   @override
   void initState() {
     super.initState();
+    _refreshAccountBadges();
+  }
+
+  /// Badges that need an account; a guest has none to load.
+  void _refreshAccountBadges() {
     _refreshUnreadNotifications();
     _refreshUpcomingBookings();
   }
 
+  /// Signs a guest in where they are, then shows their account everywhere.
+  Future<bool> _signIn({String? reason}) async {
+    final bool ok = await requireSignIn(context, reason: reason);
+    if (ok && mounted) {
+      setState(() => _bookingsRevision++);
+      _refreshAccountBadges();
+    }
+    return ok;
+  }
+
   /// Feeds the "Booking history" badge. A failed load just hides the badge.
   Future<void> _refreshUpcomingBookings() async {
+    if (!isSignedIn) return;
     try {
       final list = await CustomerApi.instance.listMyBookings();
       if (mounted) setState(() => _upcomingBookings = upcomingCount(list));
@@ -70,6 +87,7 @@ class _RootShellState extends State<RootShell> {
   }
 
   Future<void> _refreshUnreadNotifications() async {
+    if (!isSignedIn) return;
     try {
       final result = await NotificationApi.instance.listMine();
       if (mounted) setState(() => _unreadNotifications = result.unreadCount);
@@ -79,6 +97,8 @@ class _RootShellState extends State<RootShell> {
   }
 
   Future<void> _openNotifications() async {
+    if (!await _signIn(reason: 'Sign in to see your notifications')) return;
+    if (!mounted) return;
     await Navigator.of(
       context,
     ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
@@ -206,8 +226,13 @@ class _RootShellState extends State<RootShell> {
           service: service,
           provider: provider,
           initialSlotId: slotId,
-          onContinue: (BookingDraftModel draft) =>
-              _pushConfirmation(context, draft),
+          // The account is asked for here, after the time is chosen: the
+          // one moment it's needed (Fresha and Airbnb do the same).
+          onContinue: (BookingDraftModel draft) async {
+            if (!await _signIn(reason: 'Sign in to book')) return;
+            if (!context.mounted) return;
+            await _pushConfirmation(context, draft);
+          },
         ),
       ),
     );
@@ -254,7 +279,7 @@ class _RootShellState extends State<RootShell> {
     final navigator = Navigator.of(context);
     await AuthService.instance.logout();
     navigator.pushAndRemoveUntil(
-      AppPageRoute<void>(builder: (_) => const LaunchScreen()),
+      AppPageRoute<void>(builder: (_) => const RootShell()),
       (_) => false,
     );
   }
@@ -331,7 +356,9 @@ class _RootShellState extends State<RootShell> {
   }
 
   /// A provider goes to their business; a customer is offered to list one.
-  void _openBusiness() {
+  Future<void> _openBusiness() async {
+    if (!await _signIn(reason: 'Sign in to list your business')) return;
+    if (!mounted) return;
     if (AuthService.instance.session?.accountType == AccountType.provider) {
       Navigator.of(context).pushAndRemoveUntil(
         AppPageRoute<void>(builder: (_) => const ProviderRootShell()),
@@ -374,10 +401,24 @@ class _RootShellState extends State<RootShell> {
             onOpenProvider: (provider) =>
                 _pushProviderProfile(context, provider),
           ),
-          BookingsScreen(key: ValueKey(_bookingsRevision)),
+          if (session == null || session.isNewUser)
+            Scaffold(
+              backgroundColor: AppColors.background,
+              appBar: AppBar(title: Text(isAmharic ? 'ቦታ ማስያዣ' : 'Bookings')),
+              body: SignInPrompt(
+                icon: Icons.event_note_outlined,
+                title: 'Your bookings live here',
+                message:
+                    'Sign in to see, move or cancel your bookings. Just your '
+                    'phone number: no password.',
+                onSignIn: _signIn,
+              ),
+            )
+          else
+            BookingsScreen(key: ValueKey(_bookingsRevision)),
           ProfileScreen(
             key: ValueKey(_favoritesRevision),
-            customer: session == null
+            customer: session == null || session.isNewUser
                 ? null
                 : CustomerModel.fromSession(session),
             isProvider: session?.accountType == AccountType.provider,
@@ -391,6 +432,7 @@ class _RootShellState extends State<RootShell> {
             onOpenBusinessDashboard: _openBusiness,
             onLocaleChanged: widget.onLocaleChanged,
             onLogout: _handleLogout,
+            onSignIn: _signIn,
             onDeleteAccount: () => confirmAndDeleteAccount(
               context,
               ownsBusiness: session?.accountType == AccountType.provider,

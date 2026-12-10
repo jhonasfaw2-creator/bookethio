@@ -113,6 +113,7 @@ final class ProviderBusinessModel {
     this.phone,
     this.address,
     this.description,
+    this.cancellationPolicy,
     this.gallery = const <String>[],
   });
 
@@ -161,6 +162,9 @@ final class ProviderBusinessModel {
 
   /// Free-text business description shown to customers; null when unset.
   final String? description;
+
+  /// The business's own rules on cancelling and lateness; null when unset.
+  final String? cancellationPolicy;
 
   /// Gallery photos, as full addresses (up to 8).
   final List<String> gallery;
@@ -224,6 +228,7 @@ final class ProviderBusinessModel {
       phone: json['phone'] as String?,
       address: json['location'] as String?,
       description: json['description'] as String?,
+      cancellationPolicy: json['cancellationPolicy'] as String?,
       gallery: galleryFrom(json['gallery']),
     );
   }
@@ -245,6 +250,7 @@ final class ProviderBusinessModel {
     String? phone,
     String? address,
     String? description,
+    String? cancellationPolicy,
   }) {
     return ProviderBusinessModel(
       id: id ?? this.id,
@@ -263,6 +269,7 @@ final class ProviderBusinessModel {
       phone: phone ?? this.phone,
       address: address ?? this.address,
       description: description ?? this.description,
+      cancellationPolicy: cancellationPolicy ?? this.cancellationPolicy,
     );
   }
 
@@ -285,7 +292,8 @@ final class ProviderBusinessModel {
           other.capacity == capacity &&
           other.phone == phone &&
           other.address == address &&
-          other.description == description;
+          other.description == description &&
+          other.cancellationPolicy == cancellationPolicy;
 
   @override
   int get hashCode => Object.hash(
@@ -303,6 +311,7 @@ final class ProviderBusinessModel {
     phone,
     address,
     description,
+    cancellationPolicy,
     instantBooking,
     capacity,
   );

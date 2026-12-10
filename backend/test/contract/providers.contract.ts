@@ -39,6 +39,7 @@ export const myBusinessContract = z.object({
   instantBooking: z.boolean(),
   phone: z.string().nullable(),
   description: z.string().nullable(),
+  cancellationPolicy: z.string().nullable(),
   slug: z.string().min(1),
 });
 export type MyBusinessContract = z.infer<typeof myBusinessContract>;
@@ -81,6 +82,7 @@ export const providerDetailContract = providerListItemContract.extend({
   description: z.string().nullable(),
   phone: z.string().nullable(),
   fullAddress: z.string().nullable(),
+  cancellationPolicy: z.string().nullable(),
   gallery: z.array(z.string()),
   services: z.array(
     z.object({

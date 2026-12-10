@@ -124,6 +124,8 @@ export const businesses = pgTable(
     location: text('location').notNull(),
     fullAddress: text('full_address'),
     description: text('description'),
+    /** The business's own rules on cancelling and lateness, shown on its profile. */
+    cancellationPolicy: text('cancellation_policy'),
     logoUrl: text('logo_url'),
     coverUrl: text('cover_url'),
     gallery: text('gallery')

@@ -61,6 +61,7 @@ export function toMyBusiness(b: Business, category: Category, hours: HourSpan): 
     instantBooking: b.instantBooking,
     phone: b.phone,
     description: b.description,
+    cancellationPolicy: b.cancellationPolicy,
     slug: b.slug,
   };
 }
@@ -201,6 +202,9 @@ export class BusinessService {
       ...(body.location !== undefined && { location: body.location }),
       ...(body.fullAddress !== undefined && { fullAddress: blankToNull(body.fullAddress) }),
       ...(body.description !== undefined && { description: blankToNull(body.description) }),
+      ...(body.cancellationPolicy !== undefined && {
+        cancellationPolicy: blankToNull(body.cancellationPolicy),
+      }),
       ...(body.instantBooking !== undefined && { instantBooking: body.instantBooking }),
       ...(body.acceptingBookings !== undefined && { acceptingBookings: body.acceptingBookings }),
       ...(body.capacity !== undefined && { capacity: body.capacity }),

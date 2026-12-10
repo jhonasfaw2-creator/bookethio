@@ -1,0 +1,1 @@
+ALTER TABLE "businesses" ADD COLUMN "cancellation_policy" text;

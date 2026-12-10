@@ -99,6 +99,13 @@
       "when": 1796907259486,
       "tag": "0013_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796907766003,
+      "tag": "0014_cancellation_policy",
+      "breakpoints": true
     }
   ]
 }

@@ -163,6 +163,7 @@ export class PublicProvidersService {
       description: b.description,
       phone: b.phone,
       fullAddress: b.fullAddress,
+      cancellationPolicy: b.cancellationPolicy,
       gallery: b.gallery,
       services: offered.map((s) => ({
         id: s.id,

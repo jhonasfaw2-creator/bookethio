@@ -10,6 +10,7 @@ import '../services/favorite_storage.dart';
 import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
+import '../widgets/cancellation_policy_section.dart';
 import '../widgets/gallery_strip.dart';
 import '../widgets/availability_section.dart';
 import '../widgets/reviews_section.dart';
@@ -431,6 +432,10 @@ class _LoadedBody extends StatelessWidget {
             error: servicesError,
             onRetry: onServicesRetry,
             onBook: onBookService,
+          ),
+          const SizedBox(height: 24),
+          CancellationPolicySection(
+            businessPolicy: provider.cancellationPolicy,
           ),
           const SizedBox(height: 24),
           ReviewsSection(

@@ -118,6 +118,7 @@ export const updateBusinessBody = z.object({
   location: businessFields.location.optional(),
   fullAddress: businessFields.fullAddress,
   description: businessFields.description,
+  cancellationPolicy: optionalText(500),
   instantBooking: z.boolean().optional(),
   acceptingBookings: z.boolean().optional(),
   /** How many customers the business serves at the same time (chairs, bays, staff). */
@@ -148,6 +149,7 @@ export const myBusinessResponse = z.object({
   instantBooking: z.boolean(),
   phone: z.string().nullable(),
   description: z.string().nullable(),
+  cancellationPolicy: z.string().nullable(),
   slug: z.string(),
 });
 export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;
@@ -233,6 +235,7 @@ export const providerDetailResponse = providerListItem.extend({
   description: z.string().nullable(),
   phone: z.string().nullable(),
   fullAddress: z.string().nullable(),
+  cancellationPolicy: z.string().nullable(),
   gallery: z.array(z.string()),
   services: z.array(
     z.object({

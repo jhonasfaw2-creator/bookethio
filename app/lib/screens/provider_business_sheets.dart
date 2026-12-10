@@ -18,6 +18,7 @@ class BusinessEditDraft {
     required this.phone,
     required this.location,
     required this.description,
+    required this.cancellationPolicy,
     required this.capacity,
   });
 
@@ -26,6 +27,9 @@ class BusinessEditDraft {
   final String phone;
   final String location;
   final String description;
+
+  /// The business's own rules on cancelling and lateness; empty removes them.
+  final String cancellationPolicy;
 
   /// Customers served at the same time (chairs).
   final int capacity;
@@ -94,6 +98,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
   late final TextEditingController _phone;
   late final TextEditingController _location;
   late final TextEditingController _description;
+  late final TextEditingController _policy;
   late final Future<List<CategoryModel>> _categories;
   late String? _categoryId;
   late int _capacity;
@@ -108,6 +113,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
     _phone = TextEditingController(text: business.phone ?? '');
     _location = TextEditingController(text: business.area);
     _description = TextEditingController(text: business.description ?? '');
+    _policy = TextEditingController(text: business.cancellationPolicy ?? '');
     _categoryId = business.category.id;
     _capacity = business.capacity;
     _categories = CustomerApi.instance.listCategories();
@@ -119,6 +125,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
     _phone.dispose();
     _location.dispose();
     _description.dispose();
+    _policy.dispose();
     super.dispose();
   }
 
@@ -140,6 +147,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
       phone: phone,
       location: _location.text.trim(),
       description: _description.text.trim(),
+      cancellationPolicy: _policy.text.trim(),
       capacity: _capacity,
     );
 
@@ -298,10 +306,22 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     TextFormField(
                       controller: _description,
                       maxLines: 4,
-                      maxLength: 2000,
+                      // The server takes up to 1000 characters.
+                      maxLength: 1000,
                       decoration: const InputDecoration(
                         hintText:
                             'Describe your services, experience, and facilities...',
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const _FieldLabel('Cancellation policy'),
+                    TextFormField(
+                      controller: _policy,
+                      maxLines: 3,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText:
+                            'e.g. Please come 10 minutes early. Late arrivals may get a shorter service.',
                       ),
                     ),
                     const SizedBox(height: 4),

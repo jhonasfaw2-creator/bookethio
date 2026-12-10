@@ -224,8 +224,6 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     });
   }
 
-  ProviderDayScheduleModel get _today => _days.first;
-
   // ── Mutations ─────────────────────────────────────────────────────────────
   Future<ProviderAppointmentModel> _advanceStatus(
     ProviderAppointmentModel appointment,
@@ -290,6 +288,8 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     final bool phoneChanged = draft.phone != (business.phone ?? '');
     final bool descriptionChanged = draft.description != currentDescription;
     final bool locationChanged = draft.location != business.area;
+    final bool policyChanged =
+        draft.cancellationPolicy != (business.cancellationPolicy ?? '');
     final bool capacityChanged = draft.capacity != business.capacity;
 
     if (!nameChanged &&
@@ -297,6 +297,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
         !phoneChanged &&
         !descriptionChanged &&
         !locationChanged &&
+        !policyChanged &&
         !capacityChanged) {
       return business;
     }
@@ -307,6 +308,7 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
       phone: phoneChanged ? draft.phone : null,
       description: descriptionChanged ? draft.description : null,
       location: locationChanged ? draft.location : null,
+      cancellationPolicy: policyChanged ? draft.cancellationPolicy : null,
       capacity: capacityChanged ? draft.capacity : null,
     );
   }

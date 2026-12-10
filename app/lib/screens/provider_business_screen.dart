@@ -176,10 +176,25 @@ class ProviderBusinessScreen extends StatelessWidget {
                 ),
                 title: const Text('Location'),
                 trailing: Text(
-                  '${business.area}, Addis Ababa',
+                  business.area,
                   style: AppTypography.bodySmall,
                 ),
                 // The location is part of the business details.
+                onTap: onEditDetails,
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.policy_outlined,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Cancellation policy'),
+                subtitle: Text(
+                  business.cancellationPolicy ??
+                      'Not set. Customers see only the free-cancellation rule.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 onTap: onEditDetails,
               ),
             ],

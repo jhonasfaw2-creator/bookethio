@@ -23,6 +23,7 @@ final class ServiceProviderModel {
     this.description,
     this.phone,
     this.fullAddress,
+    this.cancellationPolicy,
     this.openTime,
     this.closeTime,
     this.gallery = const <String>[],
@@ -87,6 +88,9 @@ final class ServiceProviderModel {
 
   /// Full street address beyond the short [location] area label.
   final String? fullAddress;
+
+  /// The business's own rules on cancelling and lateness; null when unset.
+  final String? cancellationPolicy;
 
   /// Weekday opening hour in 24h form (e.g. 8 for 8:00 AM). Null hides the
   /// status row entirely.
@@ -191,6 +195,7 @@ final class ServiceProviderModel {
       description: json['description'] as String?,
       phone: json['phone'] as String?,
       fullAddress: json['fullAddress'] as String?,
+      cancellationPolicy: json['cancellationPolicy'] as String?,
       openTime: parseInt(json['openTime']),
       closeTime: parseInt(json['closeTime']),
       gallery: galleryFrom(json['gallery']),
@@ -212,6 +217,7 @@ final class ServiceProviderModel {
     String? description,
     String? phone,
     String? fullAddress,
+    String? cancellationPolicy,
     int? openTime,
     int? closeTime,
   }) {
@@ -230,6 +236,7 @@ final class ServiceProviderModel {
       description: description ?? this.description,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,
+      cancellationPolicy: cancellationPolicy ?? this.cancellationPolicy,
       openTime: openTime ?? this.openTime,
       closeTime: closeTime ?? this.closeTime,
     );
@@ -253,6 +260,7 @@ final class ServiceProviderModel {
           other.description == description &&
           other.phone == phone &&
           other.fullAddress == fullAddress &&
+          other.cancellationPolicy == cancellationPolicy &&
           other.openTime == openTime &&
           other.closeTime == closeTime;
 
@@ -272,6 +280,7 @@ final class ServiceProviderModel {
     description,
     phone,
     fullAddress,
+    cancellationPolicy,
     openTime,
     closeTime,
   );

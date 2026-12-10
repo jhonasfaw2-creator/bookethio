@@ -16,9 +16,7 @@ final class AppTypography {
   static const String fontFamily = 'Inter';
 
   /// Ordered font fallback chain — Inter first, Ethiopic second.
-  static const List<String> fontFamilyFallback = <String>[
-    'Noto Sans Ethiopic',
-  ];
+  static const List<String> fontFamilyFallback = <String>['Noto Sans Ethiopic'];
 
   /// Extra line height added per style when rendering Amharic (§3.3).
   static const double amharicLineHeightDelta = 2.0;
@@ -132,11 +130,11 @@ final class AppTypography {
   static TextTheme localized(TextTheme base, Locale? locale) {
     if (locale?.languageCode.toLowerCase() != 'am') return base;
     TextStyle adjust(TextStyle s) => s.copyWith(
-          fontSize: s.fontSize,
-          height: s.height != null && s.fontSize != null
-              ? (s.fontSize! * s.height! + amharicLineHeightDelta) / s.fontSize!
-              : null,
-        );
+      fontSize: s.fontSize,
+      height: s.height != null && s.fontSize != null
+          ? (s.fontSize! * s.height! + amharicLineHeightDelta) / s.fontSize!
+          : null,
+    );
     return base.copyWith(
       displayLarge: adjust(base.displayLarge ?? display),
       displayMedium: adjust(base.displayMedium ?? display),
@@ -158,17 +156,17 @@ final class AppTypography {
 
   /// Builds the app `TextTheme` from the token scale above.
   static TextTheme get textTheme => TextTheme(
-        displayLarge: display,
-        headlineLarge: titleLarge,
-        headlineMedium: titleLarge,
-        titleLarge: titleLarge,
-        titleMedium: titleMedium,
-        titleSmall: titleSmall,
-        bodyLarge: bodyLarge,
-        bodyMedium: bodyMedium,
-        bodySmall: bodySmall,
-        labelLarge: labelLarge,
-        labelMedium: labelMedium,
-        labelSmall: labelSmall,
-      );
+    displayLarge: display,
+    headlineLarge: titleLarge,
+    headlineMedium: titleLarge,
+    titleLarge: titleLarge,
+    titleMedium: titleMedium,
+    titleSmall: titleSmall,
+    bodyLarge: bodyLarge,
+    bodyMedium: bodyMedium,
+    bodySmall: bodySmall,
+    labelLarge: labelLarge,
+    labelMedium: labelMedium,
+    labelSmall: labelSmall,
+  );
 }

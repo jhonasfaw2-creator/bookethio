@@ -37,11 +37,7 @@ class VerifiedBadge extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           padding: const EdgeInsets.all(2),
-          child: const Icon(
-            Icons.check,
-            size: 12,
-            color: AppColors.onPrimary,
-          ),
+          child: const Icon(Icons.check, size: 12, color: AppColors.onPrimary),
         ),
       ),
     );

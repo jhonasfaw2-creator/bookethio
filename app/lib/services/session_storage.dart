@@ -12,14 +12,14 @@ class SessionStorage {
   SessionStorage._();
   static final SessionStorage instance = SessionStorage._();
 
-  static const _kAccess    = 'auth.access_token';
-  static const _kRefresh   = 'auth.refresh_token';
-  static const _kUserId    = 'auth.user_id';
-  static const _kPhone     = 'auth.phone';
-  static const _kRole      = 'auth.role';
-  static const _kName      = 'auth.name';
-  static const _kPhotoUrl  = 'auth.photo_url';
-  static const _kIsNew     = 'auth.is_new_user';
+  static const _kAccess = 'auth.access_token';
+  static const _kRefresh = 'auth.refresh_token';
+  static const _kUserId = 'auth.user_id';
+  static const _kPhone = 'auth.phone';
+  static const _kRole = 'auth.role';
+  static const _kName = 'auth.name';
+  static const _kPhotoUrl = 'auth.photo_url';
+  static const _kIsNew = 'auth.is_new_user';
 
   SharedPreferences? _prefs;
 
@@ -31,14 +31,17 @@ class SessionStorage {
   /// Returns the persisted session, or null if none exists / malformed.
   Future<AuthSession?> load() async {
     final p = await _p;
-    final access  = p.getString(_kAccess);
+    final access = p.getString(_kAccess);
     final refresh = p.getString(_kRefresh);
-    final userId  = p.getString(_kUserId);
-    final phone   = p.getString(_kPhone);
-    final role    = p.getString(_kRole);
+    final userId = p.getString(_kUserId);
+    final phone = p.getString(_kPhone);
+    final role = p.getString(_kRole);
 
-    if (access == null || refresh == null || userId == null ||
-        phone == null || role == null) {
+    if (access == null ||
+        refresh == null ||
+        userId == null ||
+        phone == null ||
+        role == null) {
       return null;
     }
 
@@ -56,12 +59,12 @@ class SessionStorage {
 
   Future<void> save(AuthSession session) async {
     final p = await _p;
-    await p.setString(_kAccess,  session.accessToken ?? '');
+    await p.setString(_kAccess, session.accessToken ?? '');
     await p.setString(_kRefresh, session.refreshToken ?? '');
-    await p.setString(_kUserId,  session.userId);
-    await p.setString(_kPhone,   session.phoneNumber);
-    await p.setString(_kRole,    session.accountType.apiValue);
-    await p.setBool(_kIsNew,     session.isNewUser);
+    await p.setString(_kUserId, session.userId);
+    await p.setString(_kPhone, session.phoneNumber);
+    await p.setString(_kRole, session.accountType.apiValue);
+    await p.setBool(_kIsNew, session.isNewUser);
     if (session.displayName != null) {
       await p.setString(_kName, session.displayName!);
     } else {

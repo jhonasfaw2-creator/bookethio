@@ -15,8 +15,11 @@ void main() {
     expect((await AreaPreference.instance.load()).name, 'Sarbet');
   });
 
-  test('an area this app version no longer offers falls back to the whole city', () async {
-    SharedPreferences.setMockInitialValues({'prefs.area_id': 'atlantis'});
-    expect((await AreaPreference.instance.load()).id, DeliveryArea.all.id);
-  });
+  test(
+    'an area this app version no longer offers falls back to the whole city',
+    () async {
+      SharedPreferences.setMockInitialValues({'prefs.area_id': 'atlantis'});
+      expect((await AreaPreference.instance.load()).id, DeliveryArea.all.id);
+    },
+  );
 }

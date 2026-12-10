@@ -17,19 +17,59 @@ final class MockData {
 
   /// Launch categories (Prompt 3): the seven requested verticals plus moving.
   static const List<CategoryModel> categories = <CategoryModel>[
-    CategoryModel(id: 'beauty', titleEn: 'Beauty', titleAm: 'ውበት', icon: Icons.face_retouching_natural),
-    CategoryModel(id: 'barber', titleEn: 'Barber', titleAm: 'የወንድ ፀጉር', icon: Icons.content_cut),
-    CategoryModel(id: 'fitness', titleEn: 'Fitness', titleAm: 'አካል ብቃት', icon: Icons.fitness_center),
-    CategoryModel(id: 'medical', titleEn: 'Medical', titleAm: 'ሕክምና', icon: Icons.medical_services_outlined),
-    CategoryModel(id: 'auto', titleEn: 'Auto', titleAm: 'ተሽከርካሪ', icon: Icons.directions_car_outlined),
-    CategoryModel(id: 'photography', titleEn: 'Photography', titleAm: 'ፎቶግራፍ', icon: Icons.camera_alt_outlined),
-    CategoryModel(id: 'cleaning', titleEn: 'Cleaning', titleAm: 'ጽዳት', icon: Icons.cleaning_services),
-    CategoryModel(id: 'moving', titleEn: 'Moving', titleAm: 'ማሸጋገር', icon: Icons.local_shipping_outlined),
+    CategoryModel(
+      id: 'beauty',
+      titleEn: 'Beauty',
+      titleAm: 'ውበት',
+      icon: Icons.face_retouching_natural,
+    ),
+    CategoryModel(
+      id: 'barber',
+      titleEn: 'Barber',
+      titleAm: 'የወንድ ፀጉር',
+      icon: Icons.content_cut,
+    ),
+    CategoryModel(
+      id: 'fitness',
+      titleEn: 'Fitness',
+      titleAm: 'አካል ብቃት',
+      icon: Icons.fitness_center,
+    ),
+    CategoryModel(
+      id: 'medical',
+      titleEn: 'Medical',
+      titleAm: 'ሕክምና',
+      icon: Icons.medical_services_outlined,
+    ),
+    CategoryModel(
+      id: 'auto',
+      titleEn: 'Auto',
+      titleAm: 'ተሽከርካሪ',
+      icon: Icons.directions_car_outlined,
+    ),
+    CategoryModel(
+      id: 'photography',
+      titleEn: 'Photography',
+      titleAm: 'ፎቶግራፍ',
+      icon: Icons.camera_alt_outlined,
+    ),
+    CategoryModel(
+      id: 'cleaning',
+      titleEn: 'Cleaning',
+      titleAm: 'ጽዳት',
+      icon: Icons.cleaning_services,
+    ),
+    CategoryModel(
+      id: 'moving',
+      titleEn: 'Moving',
+      titleAm: 'ማሸጋገር',
+      icon: Icons.local_shipping_outlined,
+    ),
   ];
 
   CategoryModel categoryById(String id) => categories.firstWhere(
-        (CategoryModel c) => c.id == id,
-        orElse: () => categories.first,
+    (CategoryModel c) => c.id == id,
+    orElse: () => categories.first,
   );
 
   /// Deterministic "Saved" businesses for the You tab (§19.5): a stable
@@ -112,8 +152,10 @@ final class MockData {
   /// Providers with a bookable slot today — the "Available Today" section.
   static List<ServiceProviderModel> availableToday({int limit = 5}) =>
       generateProviders(count: 12)
-          .where((ServiceProviderModel p) =>
-              p.nextSlot != null && p.nextSlot!.contains('Today'))
+          .where(
+            (ServiceProviderModel p) =>
+                p.nextSlot != null && p.nextSlot!.contains('Today'),
+          )
           .take(limit)
           .toList();
 
@@ -133,7 +175,8 @@ final class MockData {
 
     return base.copyWith(
       description: blurbs[base.name.length % blurbs.length],
-      phone: '+251 911 ${100 + (base.name.length * 7) % 900} ${200 + (base.name.length * 13) % 800}',
+      phone:
+          '+251 911 ${100 + (base.name.length * 7) % 900} ${200 + (base.name.length * 13) % 800}',
       fullAddress: 'Bole Road, behind Getu Commercial Center, ${base.location}',
       openTime: 8,
       closeTime: 20,
@@ -153,50 +196,78 @@ final class MockData {
     const List<List<String>> menus = <List<String>>[
       // Beauty / salon menu — name, minutes, blurb.
       <String>[
-        'Kadameesa (Braid Style)', '45', 'Classic three-strand braids with attachment.',
-        'Wash & Deep Conditioning', '30', 'Clarifying wash with a 10-minute moisture treatment.',
-        'Shurububa (Facial)', '60', 'Deep-cleansing facial with steam and natural products.',
-        'Full Makeup Session', '90', 'Event makeup including lashes, by appointment only.',
+        'Kadameesa (Braid Style)',
+        '45',
+        'Classic three-strand braids with attachment.',
+        'Wash & Deep Conditioning',
+        '30',
+        'Clarifying wash with a 10-minute moisture treatment.',
+        'Shurububa (Facial)',
+        '60',
+        'Deep-cleansing facial with steam and natural products.',
+        'Full Makeup Session',
+        '90',
+        'Event makeup including lashes, by appointment only.',
       ],
       // Barber menu.
       <String>[
-        'Skin Fade', '30', 'Clipper fade with a straight-razor edge-up.',
-        'Beard Trim & Line', '20', 'Sculpted beard with hot-towel finish.',
-        'Kids Cut (Under 10)', '25', 'Patient, kid-friendly cut with a styling finish.',
-        'Cut + Beard Combo', '45', 'Full package — haircut, beard, and wash.',
+        'Skin Fade',
+        '30',
+        'Clipper fade with a straight-razor edge-up.',
+        'Beard Trim & Line',
+        '20',
+        'Sculpted beard with hot-towel finish.',
+        'Kids Cut (Under 10)',
+        '25',
+        'Patient, kid-friendly cut with a styling finish.',
+        'Cut + Beard Combo',
+        '45',
+        'Full package — haircut, beard, and wash.',
       ],
       // Generic professional menu (fitness, medical, auto, etc.).
       <String>[
-        'Standard Consultation', '30', 'One-on-one assessment with a certified specialist.',
-        'Full Service Package', '60', 'The complete starter package, materials included.',
-        'Express Visit', '20', 'Quick fix for simple jobs — no appointment needed.',
-        'Weekend Home Visit', '90', 'On-site service at your home, weekends only.',
+        'Standard Consultation',
+        '30',
+        'One-on-one assessment with a certified specialist.',
+        'Full Service Package',
+        '60',
+        'The complete starter package, materials included.',
+        'Express Visit',
+        '20',
+        'Quick fix for simple jobs — no appointment needed.',
+        'Weekend Home Visit',
+        '90',
+        'On-site service at your home, weekends only.',
       ],
     ];
 
     final List<String> menu = menus[seed % menus.length];
     final List<ServiceModel> services = <ServiceModel>[];
     for (int i = 0; i < menu.length; i += 3) {
-      services.add(ServiceModel(
-        id: '${base.id}_service_${i ~/ 3}',
-        name: menu[i],
-        durationMinutes: int.parse(menu[i + 1]),
-        description: menu[i + 2],
-        // Ascending from the card's "From ETB" base so catalog copy stays
-        // truthful; real pricing replaces this when the API lands.
-        priceETB: base.startingPriceETB + (i ~/ 3) * 120.0,
-      ));
+      services.add(
+        ServiceModel(
+          id: '${base.id}_service_${i ~/ 3}',
+          name: menu[i],
+          durationMinutes: int.parse(menu[i + 1]),
+          description: menu[i + 2],
+          // Ascending from the card's "From ETB" base so catalog copy stays
+          // truthful; real pricing replaces this when the API lands.
+          priceETB: base.startingPriceETB + (i ~/ 3) * 120.0,
+        ),
+      );
     }
     return services;
   }
 
   /// Highest-rated providers — the "Popular Near You" rail.
   static List<ServiceProviderModel> popular({int limit = 8}) {
-    final List<ServiceProviderModel> sorted = generateProviders(count: 12)
-        .where((ServiceProviderModel p) => p.rating >= 4.5)
-        .toList()
-      ..sort((ServiceProviderModel a, ServiceProviderModel b) =>
-          b.rating.compareTo(a.rating));
+    final List<ServiceProviderModel> sorted =
+        generateProviders(
+          count: 12,
+        ).where((ServiceProviderModel p) => p.rating >= 4.5).toList()..sort(
+          (ServiceProviderModel a, ServiceProviderModel b) =>
+              b.rating.compareTo(a.rating),
+        );
     return sorted.take(limit).toList();
   }
 
@@ -222,7 +293,10 @@ final class MockData {
 
         // Mid-week closed day; guarded for short ranges.
         if (i == 4 && days > 4) {
-          return DayAvailabilityModel(date: date, slots: const <TimeSlotModel>[]);
+          return DayAvailabilityModel(
+            date: date,
+            slots: const <TimeSlotModel>[],
+          );
         }
 
         return DayAvailabilityModel(
@@ -286,7 +360,9 @@ final class MockData {
         authorName: authors[i % authors.length],
         rating: ratings[i % ratings.length],
         comment: comments[i % comments.length],
-        createdAt: midnight.subtract(Duration(days: dayOffsets[i % dayOffsets.length])),
+        createdAt: midnight.subtract(
+          Duration(days: dayOffsets[i % dayOffsets.length]),
+        ),
         isVerifiedCustomer: i % 3 != 2,
       ),
     );
@@ -309,17 +385,28 @@ final class MockData {
     final DateTime day0 = DateTime(today.year, today.month, today.day);
 
     const List<String> customers = <String>[
-      'Selam T.', 'Dawit G.', 'Hanna M.', 'Yonas A.', 'Marta L.', 'Abel K.',
+      'Selam T.',
+      'Dawit G.',
+      'Hanna M.',
+      'Yonas A.',
+      'Marta L.',
+      'Abel K.',
     ];
     // Appointment hours through the business day (matches the slot grid).
     const List<(int, int)> times = <(int, int)>[
-      (9, 0), (11, 0), (14, 30), (16, 0), (18, 0),
+      (9, 0),
+      (11, 0),
+      (14, 30),
+      (16, 0),
+      (18, 0),
     ];
 
     return List<CustomerBookingModel>.generate(times.length, (int i) {
       final (int hour, int minute) = times[i];
       // Slots before "now" are completed; the rest are still upcoming.
-      final bool past = today.isAfter(day0.add(Duration(hours: hour, minutes: minute)));
+      final bool past = today.isAfter(
+        day0.add(Duration(hours: hour, minutes: minute)),
+      );
       return CustomerBookingModel(
         id: '${providerId}_today_$i',
         provider: provider,
@@ -348,11 +435,17 @@ final class MockData {
     final DateTime day0 = DateTime(today.year, today.month, today.day);
 
     const List<String> customers = <String>[
-      'Liya B.', 'Nahom S.', 'Rahel D.', 'Kalkidan F.',
+      'Liya B.',
+      'Nahom S.',
+      'Rahel D.',
+      'Kalkidan F.',
     ];
     const List<int> dayOffsets = <int>[1, 2, 3, 6];
     const List<(int, int)> times = <(int, int)>[
-      (9, 0), (10, 30), (14, 0), (16, 30),
+      (9, 0),
+      (10, 30),
+      (14, 0),
+      (16, 30),
     ];
 
     return List<CustomerBookingModel>.generate(dayOffsets.length, (int i) {

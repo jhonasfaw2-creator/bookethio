@@ -79,8 +79,9 @@ class _BannerError extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodyMedium
-                  .copyWith(color: AppColors.onErrorSoft),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.onErrorSoft,
+              ),
             ),
           ),
           if (onRetry != null) ...<Widget>[
@@ -129,7 +130,11 @@ class _FullError extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.wifi_off, size: 32, color: AppColors.error),
+              child: const Icon(
+                Icons.wifi_off,
+                size: 32,
+                color: AppColors.error,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
@@ -140,17 +145,16 @@ class _FullError extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               message,
-              style: AppTypography.bodyLarge
-                  .copyWith(color: AppColors.textSecondary),
+              style: AppTypography.bodyLarge.copyWith(
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...<Widget>[
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: onRetry,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                ),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 child: Text(retryLabel),
               ),
             ],

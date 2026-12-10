@@ -68,8 +68,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, (name.text.trim(), icon)),
+            onPressed: () => Navigator.pop(context, (name.text.trim(), icon)),
             child: const Text('Save'),
           ),
         ],
@@ -97,8 +96,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       _reload();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }
@@ -140,8 +140,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       _reload();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }

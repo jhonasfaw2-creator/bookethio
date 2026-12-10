@@ -33,7 +33,8 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
     if (local.length != 9 ||
         !(local.startsWith('9') || local.startsWith('7'))) {
       setState(
-        () => _error = 'Enter a valid Ethiopian mobile number (9 digits, starting with 9 or 7).',
+        () => _error =
+            'Enter a valid Ethiopian mobile number (9 digits, starting with 9 or 7).',
       );
       return;
     }
@@ -89,7 +90,8 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
         children: [
           AuthTitle(
             title: widget.isLogin ? 'Welcome back' : 'Enter your phone',
-            subtitle: 'We\'ll send a 6-digit code to verify your number. Standard SMS rates may apply.',
+            subtitle:
+                'We\'ll send a 6-digit code to verify your number. Standard SMS rates may apply.',
           ),
           const SizedBox(height: 32),
           EthiopianPhoneField(

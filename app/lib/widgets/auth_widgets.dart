@@ -31,8 +31,10 @@ class AuthScaffold extends StatelessWidget {
               scrolledUnderElevation: 0,
               leading: IconButton(
                 tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                ),
                 onPressed: onBack ?? () => Navigator.pop(context),
               ),
             )
@@ -75,11 +77,7 @@ class AuthTitle extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const AuthTitle({
-    super.key,
-    required this.title,
-    required this.subtitle,
-  });
+  const AuthTitle({super.key, required this.title, required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
@@ -223,13 +221,29 @@ class AuthBanner extends StatelessWidget {
   ({Color bg, Color fg, IconData icon}) get _style {
     switch (kind) {
       case AuthBannerKind.error:
-        return (bg: AppColors.errorSoft, fg: AppColors.onErrorSoft, icon: Icons.error_outline_rounded);
+        return (
+          bg: AppColors.errorSoft,
+          fg: AppColors.onErrorSoft,
+          icon: Icons.error_outline_rounded,
+        );
       case AuthBannerKind.warning:
-        return (bg: AppColors.warningSoft, fg: AppColors.onWarningSoft, icon: Icons.access_time_rounded);
+        return (
+          bg: AppColors.warningSoft,
+          fg: AppColors.onWarningSoft,
+          icon: Icons.access_time_rounded,
+        );
       case AuthBannerKind.success:
-        return (bg: AppColors.successSoft, fg: AppColors.onSuccessSoft, icon: Icons.check_circle_outline_rounded);
+        return (
+          bg: AppColors.successSoft,
+          fg: AppColors.onSuccessSoft,
+          icon: Icons.check_circle_outline_rounded,
+        );
       case AuthBannerKind.info:
-        return (bg: AppColors.infoSoft, fg: AppColors.onInfoSoft, icon: Icons.info_outline_rounded);
+        return (
+          bg: AppColors.infoSoft,
+          fg: AppColors.onInfoSoft,
+          icon: Icons.info_outline_rounded,
+        );
     }
   }
 
@@ -328,16 +342,14 @@ class EthiopianPhoneField extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Container(
-                    width: 1,
-                    height: 22,
-                    color: AppColors.border,
-                  ),
+                  Container(width: 1, height: 22, color: AppColors.border),
                 ],
               ),
             ),
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 0, minHeight: 0),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 0,
+              minHeight: 0,
+            ),
             hintText: '9XX XXX XXX',
             hintStyle: const TextStyle(
               fontSize: 15,
@@ -346,8 +358,10 @@ class EthiopianPhoneField extends StatelessWidget {
             ),
             filled: true,
             fillColor: AppColors.surface,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 16,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: AppColors.border),
@@ -355,17 +369,13 @@ class EthiopianPhoneField extends StatelessWidget {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: errorText == null
-                    ? AppColors.border
-                    : AppColors.error,
+                color: errorText == null ? AppColors.border : AppColors.error,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(
-                color: errorText == null
-                    ? AppColors.primary
-                    : AppColors.error,
+                color: errorText == null ? AppColors.primary : AppColors.error,
                 width: 1.6,
               ),
             ),
@@ -419,8 +429,7 @@ class _OtpInputState extends State<OtpInput> {
   @override
   void initState() {
     super.initState();
-    _controllers =
-        List.generate(widget.length, (_) => TextEditingController());
+    _controllers = List.generate(widget.length, (_) => TextEditingController());
     _focusNodes = List.generate(widget.length, (_) => FocusNode());
   }
 
@@ -494,9 +503,7 @@ class _OtpInputState extends State<OtpInput> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: widget.hasError
-                      ? AppColors.error
-                      : AppColors.primary,
+                  color: widget.hasError ? AppColors.error : AppColors.primary,
                   width: 1.8,
                 ),
               ),

@@ -29,13 +29,18 @@ class BookingDayStrip extends StatelessWidget {
   /// Amharic weekday initials, Monday-first to match `DateTime.weekday`
   /// (ሰኞ, ማክሰኞ, ረቡዕ, ሐሙስ, ዓርብ, ቅዳሜ, እሑድ).
   static const List<String> _weekdayAm = <String>[
-    'ሰ', 'ማ', 'ረ', 'ሐ', 'ዓ', 'ቅ', 'እ',
+    'ሰ',
+    'ማ',
+    'ረ',
+    'ሐ',
+    'ዓ',
+    'ቅ',
+    'እ',
   ];
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic =
-        Localizations.localeOf(context).languageCode == 'am';
+    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
 
     return SizedBox(
       height: 64,
@@ -48,7 +53,8 @@ class BookingDayStrip extends StatelessWidget {
           final bool selected = index == selectedIndex;
           final String weekday = isAmharic
               ? _weekdayAm[day.date.weekday - 1]
-              : <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'][day.date.weekday - 1];
+              : <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'][day.date.weekday -
+                    1];
 
           return _DayChip(
             weekday: weekday,
@@ -177,9 +183,9 @@ class BookingSlotGrid extends StatelessWidget {
             slot: slot,
             selected: selectedSlotId != null && selectedSlotId == slot.id,
             onTap: slot.isAvailable
-              ? onSlotSelected == null
-                ? null
-                : () => onSlotSelected!(slot)
+                ? onSlotSelected == null
+                      ? null
+                      : () => onSlotSelected!(slot)
                 : null,
           ),
       ],
@@ -205,13 +211,13 @@ class _SlotChip extends StatelessWidget {
     final Color background = selected
         ? AppColors.primary
         : enabled
-            ? AppColors.surface
-            : AppColors.surfaceAlt;
+        ? AppColors.surface
+        : AppColors.surfaceAlt;
     final Color textColor = selected
         ? AppColors.onPrimary
         : enabled
-            ? AppColors.textPrimary
-            : AppColors.textPlaceholder;
+        ? AppColors.textPrimary
+        : AppColors.textPlaceholder;
 
     return Material(
       color: background,
@@ -268,8 +274,9 @@ class AvailabilityNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodyMedium
-                  .copyWith(color: AppColors.textSecondary),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],

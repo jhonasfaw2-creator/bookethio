@@ -51,8 +51,7 @@ class _AvailabilitySectionState extends State<AvailabilitySection> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic =
-        Localizations.localeOf(context).languageCode == 'am';
+    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
     final ProviderAvailabilityModel availability = widget.availability;
     if (availability.days.isEmpty) {
       return Padding(
@@ -193,10 +192,8 @@ class AvailabilitySectionSkeleton extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, _) => ShimmerSkeleton.block(
-                width: 48,
-                height: 64,
-              ),
+              itemBuilder: (_, _) =>
+                  ShimmerSkeleton.block(width: 48, height: 64),
             ),
           ),
           const SizedBox(height: 16),

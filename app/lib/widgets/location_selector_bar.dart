@@ -81,8 +81,10 @@ class LocationSelectorBar extends StatelessWidget {
                   child: Row(
                     children: <Widget>[
                       Expanded(
-                        child:
-                            Text('Choose area', style: AppTypography.titleLarge),
+                        child: Text(
+                          'Choose area',
+                          style: AppTypography.titleLarge,
+                        ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(sheetContext).pop(),
@@ -100,14 +102,18 @@ class LocationSelectorBar extends StatelessWidget {
                     children: <Widget>[
                       for (final DeliveryArea area in areas)
                         ListTile(
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 16),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
                           leading: const Icon(
                             Icons.location_on_outlined,
                             size: 20,
                             color: AppColors.textSecondary,
                           ),
-                          title: Text(area.name, style: AppTypography.bodyLarge),
+                          title: Text(
+                            area.name,
+                            style: AppTypography.bodyLarge,
+                          ),
                           trailing: area.name == areaName
                               ? const Icon(
                                   Icons.check,

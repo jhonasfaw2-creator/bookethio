@@ -7,6 +7,9 @@ void main() {
   });
 
   test('a neighbourhood filters by its name', () {
-    expect(const DeliveryArea(id: 'sarbet', name: 'Sarbet').queryValue, 'Sarbet');
+    expect(
+      const DeliveryArea(id: 'sarbet', name: 'Sarbet').queryValue,
+      'Sarbet',
+    );
   });
 }

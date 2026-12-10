@@ -143,15 +143,16 @@ class _AccountTypeCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: selected ? AppColors.primary : Colors.transparent,
                 border: Border.all(
-                  color: selected
-                      ? AppColors.primary
-                      : AppColors.borderStrong,
+                  color: selected ? AppColors.primary : AppColors.borderStrong,
                   width: 1.8,
                 ),
               ),
               child: selected
-                  ? const Icon(Icons.check,
-                      size: 14, color: AppColors.onPrimary)
+                  ? const Icon(
+                      Icons.check,
+                      size: 14,
+                      color: AppColors.onPrimary,
+                    )
                   : null,
             ),
           ],

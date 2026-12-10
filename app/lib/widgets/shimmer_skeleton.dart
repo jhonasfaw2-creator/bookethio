@@ -27,11 +27,11 @@ class ShimmerSkeleton extends StatefulWidget {
 
   /// Circle (avatars, icons).
   factory ShimmerSkeleton.circle({double size = 48}) => ShimmerSkeleton(
-        width: size,
-        height: size,
-        shape: BoxShape.circle,
-        radius: size / 2,
-      );
+    width: size,
+    height: size,
+    shape: BoxShape.circle,
+    radius: size / 2,
+  );
 
   /// Rounded block (images, thumbnails).
   factory ShimmerSkeleton.block({double? width, double height = 100}) =>

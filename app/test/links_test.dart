@@ -20,8 +20,13 @@ void main() {
     );
   });
 
-  test('legal pages are served by the backend, so the stores can link the same page', () {
-    expect(legalUri('privacy', baseUrl: 'https://api.example.com').toString(),
-        'https://api.example.com/legal/privacy');
-  });
+  test(
+    'legal pages are served by the backend, so the stores can link the same page',
+    () {
+      expect(
+        legalUri('privacy', baseUrl: 'https://api.example.com').toString(),
+        'https://api.example.com/legal/privacy',
+      );
+    },
+  );
 }

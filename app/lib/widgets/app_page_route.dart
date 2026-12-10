@@ -11,41 +11,42 @@ import '../design_system/app_motion.dart';
 /// transition for users who ask for it.
 class AppPageRoute<T> extends PageRouteBuilder<T> {
   AppPageRoute({required this.builder, super.settings, super.fullscreenDialog})
-      : super(
-          transitionDuration: _durationFor(AppMotion.slow),
-          reverseTransitionDuration: _durationFor(AppMotion.fast),
-          pageBuilder: (
-            BuildContext context,
-            Animation<double> animation,
-            Animation<double> secondaryAnimation,
-          ) =>
-              builder(context),
-          transitionsBuilder: (
-            BuildContext context,
-            Animation<double> animation,
-            Animation<double> secondaryAnimation,
-            Widget child,
-          ) {
-            if (AppMotion.reduceMotionOf(context)) return child;
+    : super(
+        transitionDuration: _durationFor(AppMotion.slow),
+        reverseTransitionDuration: _durationFor(AppMotion.fast),
+        pageBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+            ) => builder(context),
+        transitionsBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+              Widget child,
+            ) {
+              if (AppMotion.reduceMotionOf(context)) return child;
 
-            final Animation<double> curved = CurvedAnimation(
-              parent: animation,
-              curve: AppMotion.standard,
-              reverseCurve: Curves.easeInCubic,
-            );
+              final Animation<double> curved = CurvedAnimation(
+                parent: animation,
+                curve: AppMotion.standard,
+                reverseCurve: Curves.easeInCubic,
+              );
 
-            return FadeTransition(
-              opacity: curved,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.02),
-                  end: Offset.zero,
-                ).animate(curved),
-                child: child,
-              ),
-            );
-          },
-        );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.02),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+      );
 
   /// Builds the destination screen — the same contract as `routes` builders.
   final WidgetBuilder builder;
@@ -55,7 +56,10 @@ class AppPageRoute<T> extends PageRouteBuilder<T> {
   /// instantly instead of holding the navigator for 350ms.
   static Duration _durationFor(Duration preferred) {
     final bool reduced = WidgetsBinding
-        .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
     return reduced ? Duration.zero : preferred;
   }
 }

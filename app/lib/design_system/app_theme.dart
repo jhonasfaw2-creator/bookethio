@@ -24,12 +24,12 @@ final class AppTheme {
   /// (see their doc comments at the bottom of this file).
   static const Iterable<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    DefaultMaterialLocalizations.delegate,
-    AmharicMaterialLocalizationsDelegate(),
-    DefaultWidgetsLocalizations.delegate,
-    AmharicWidgetsLocalizationsDelegate(),
-    GlobalCupertinoLocalizations.delegate,
-  ];
+        DefaultMaterialLocalizations.delegate,
+        AmharicMaterialLocalizationsDelegate(),
+        DefaultWidgetsLocalizations.delegate,
+        AmharicWidgetsLocalizationsDelegate(),
+        GlobalCupertinoLocalizations.delegate,
+      ];
 
   static ThemeData light() {
     final ColorScheme scheme = ColorScheme.fromSeed(
@@ -132,10 +132,12 @@ final class AppTheme {
           horizontal: 16,
           vertical: 14,
         ),
-        hintStyle: AppTypography.bodyMedium
-            .copyWith(color: AppColors.textPlaceholder),
-        labelStyle:
-            AppTypography.labelSmall.copyWith(color: AppColors.textSecondary),
+        hintStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.textPlaceholder,
+        ),
+        labelStyle: AppTypography.labelSmall.copyWith(
+          color: AppColors.textSecondary,
+        ),
         helperStyle: AppTypography.labelSmall,
         errorStyle: AppTypography.labelSmall.copyWith(color: AppColors.error),
         border: _inputBorder(AppColors.borderStrong),
@@ -155,8 +157,9 @@ final class AppTheme {
         labelStyle: AppTypography.labelLarge.copyWith(
           color: AppColors.textSecondary,
         ),
-        secondaryLabelStyle:
-            AppTypography.labelLarge.copyWith(color: AppColors.primary),
+        secondaryLabelStyle: AppTypography.labelLarge.copyWith(
+          color: AppColors.primary,
+        ),
         side: const BorderSide(color: AppColors.borderStrong),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -191,8 +194,9 @@ final class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         titleTextStyle: AppTypography.titleLarge,
-        contentTextStyle: AppTypography.bodyLarge
-            .copyWith(color: AppColors.textSecondary),
+        contentTextStyle: AppTypography.bodyLarge.copyWith(
+          color: AppColors.textSecondary,
+        ),
         elevation: 8,
         shadowColor: const Color(0x24111827),
       ),
@@ -211,8 +215,9 @@ final class AppTheme {
       // ── Snackbars (§18.4) ───────────────────────────────────────────────
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.textPrimary,
-        contentTextStyle:
-            AppTypography.bodyMedium.copyWith(color: Colors.white),
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: Colors.white,
+        ),
         actionTextColor: const Color(0xFFA5B4FC),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -284,11 +289,8 @@ class AmharicWidgetsLocalizationsDelegate
 
   @override
   Future<WidgetsLocalizations> load(Locale locale) =>
-      Future<WidgetsLocalizations>.value(
-        const _AmharicWidgetsLocalizations(),
-      );
+      Future<WidgetsLocalizations>.value(const _AmharicWidgetsLocalizations());
 
   @override
   bool shouldReload(AmharicWidgetsLocalizationsDelegate old) => false;
 }
-

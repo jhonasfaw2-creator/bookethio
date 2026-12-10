@@ -26,31 +26,31 @@ class AppointmentStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color fg, Color bg) = switch (status) {
       ProviderAppointmentStatus.pending => (
-          AppColors.onWarningSoft,
-          AppColors.warningSoft,
-        ),
+        AppColors.onWarningSoft,
+        AppColors.warningSoft,
+      ),
       ProviderAppointmentStatus.confirmed => (
-          AppColors.onInfoSoft,
-          AppColors.infoSoft,
-        ),
+        AppColors.onInfoSoft,
+        AppColors.infoSoft,
+      ),
       ProviderAppointmentStatus.inProgress => (
-          AppColors.onPrimary,
-          AppColors.primary,
-        ),
+        AppColors.onPrimary,
+        AppColors.primary,
+      ),
       ProviderAppointmentStatus.completed => (
-          AppColors.onSuccessSoft,
-          AppColors.successSoft,
-        ),
+        AppColors.onSuccessSoft,
+        AppColors.successSoft,
+      ),
       ProviderAppointmentStatus.cancelled ||
       ProviderAppointmentStatus.declined ||
       ProviderAppointmentStatus.expired => (
-          AppColors.textSecondary,
-          AppColors.surfaceAlt,
-        ),
+        AppColors.textSecondary,
+        AppColors.surfaceAlt,
+      ),
       ProviderAppointmentStatus.noShow => (
-          AppColors.onErrorSoft,
-          AppColors.errorSoft,
-        ),
+        AppColors.onErrorSoft,
+        AppColors.errorSoft,
+      ),
     };
 
     return Container(
@@ -108,10 +108,7 @@ class ProviderAvatar extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Text(
-        initial,
-        style: AppTypography.titleSmall.copyWith(color: fg),
-      ),
+      child: Text(initial, style: AppTypography.titleSmall.copyWith(color: fg)),
     );
   }
 }
@@ -137,12 +134,9 @@ class ProviderQuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color background =
-        primary ? AppColors.primary : AppColors.surface;
-    final Color foreground =
-        primary ? AppColors.onPrimary : AppColors.primary;
-    final Color border =
-        primary ? AppColors.primary : AppColors.border;
+    final Color background = primary ? AppColors.primary : AppColors.surface;
+    final Color foreground = primary ? AppColors.onPrimary : AppColors.primary;
+    final Color border = primary ? AppColors.primary : AppColors.border;
 
     return Material(
       color: background,
@@ -276,7 +270,9 @@ class ProviderAvailabilityIndicator extends StatelessWidget {
     }
 
     final Color dot = positive ? AppColors.success : AppColors.warning;
-    final Color fg = positive ? AppColors.onSuccessSoft : AppColors.onWarningSoft;
+    final Color fg = positive
+        ? AppColors.onSuccessSoft
+        : AppColors.onWarningSoft;
     final Color bg = positive ? AppColors.successSoft : AppColors.warningSoft;
 
     return Container(
@@ -328,11 +324,7 @@ class ProviderBusinessHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        ProviderAvatar(
-          initial: business.initial,
-          size: 52,
-          radius: 14,
-        ),
+        ProviderAvatar(initial: business.initial, size: 52, radius: 14),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -468,9 +460,7 @@ class ProviderAppointmentTile extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: urgent ? AppColors.warning : AppColors.border,
-        ),
+        side: BorderSide(color: urgent ? AppColors.warning : AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -482,10 +472,7 @@ class ProviderAppointmentTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _TimeGutter(
-                    appointment: appointment,
-                    showDate: showDate,
-                  ),
+                  _TimeGutter(appointment: appointment, showDate: showDate),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -623,9 +610,7 @@ class ProviderSectionCard extends StatelessWidget {
                 Icon(icon, size: 18, color: AppColors.primary),
                 const SizedBox(width: 8),
               ],
-              Expanded(
-                child: Text(title, style: AppTypography.titleSmall),
-              ),
+              Expanded(child: Text(title, style: AppTypography.titleSmall)),
               ?trailing,
             ],
           ),

@@ -51,14 +51,18 @@ class SectionEmptyWidget extends StatelessWidget {
               child: Icon(icon, size: 32, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
-            Text(title, style: AppTypography.titleMedium,
-                textAlign: TextAlign.center),
+            Text(
+              title,
+              style: AppTypography.titleMedium,
+              textAlign: TextAlign.center,
+            ),
             if (message != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 message!,
-                style: AppTypography.bodyLarge
-                    .copyWith(color: AppColors.textSecondary),
+                style: AppTypography.bodyLarge.copyWith(
+                  color: AppColors.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],

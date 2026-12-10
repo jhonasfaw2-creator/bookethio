@@ -60,7 +60,7 @@ Future<ProviderBusinessModel?> showEditBusinessSheet(
   BuildContext context, {
   required ProviderBusinessModel business,
   required Future<ProviderBusinessModel> Function(BusinessEditDraft draft)
-      onSave,
+  onSave,
 }) {
   return showModalBottomSheet<ProviderBusinessModel>(
     context: context,
@@ -126,8 +126,9 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
     if (_saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final String? phone =
-        AuthService.normalizeEthiopianPhone(_phone.text.trim());
+    final String? phone = AuthService.normalizeEthiopianPhone(
+      _phone.text.trim(),
+    );
     if (phone == null) {
       setState(() => _error = 'Enter a valid Ethiopian phone number.');
       return;
@@ -204,8 +205,9 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     TextFormField(
                       controller: _name,
                       textInputAction: TextInputAction.next,
-                      decoration:
-                          const InputDecoration(hintText: 'e.g. Master Cut'),
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. Master Cut',
+                      ),
                       validator: (String? value) {
                         final String name = (value ?? '').trim();
                         if (name.isEmpty) return 'Enter a business name';
@@ -217,47 +219,51 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     const _FieldLabel('Category'),
                     FutureBuilder<List<CategoryModel>>(
                       future: _categories,
-                      builder: (BuildContext context,
-                          AsyncSnapshot<List<CategoryModel>> snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const _InlineLoader();
-                        }
-                        if (snapshot.hasError) {
-                          return Text(
-                            'Could not load categories. Close and try again.',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.error,
-                            ),
-                          );
-                        }
-                        final List<CategoryModel> categories =
-                            snapshot.data ?? const <CategoryModel>[];
-                        final Set<String> ids = <String>{
-                          for (final CategoryModel category in categories)
-                            category.id,
-                        };
-                        final String? selected = ids.contains(_categoryId)
-                            ? _categoryId
-                            : null;
-                        return DropdownButtonFormField<String>(
-                          initialValue: selected,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            hintText: 'Select category',
-                          ),
-                          items: <DropdownMenuItem<String>>[
-                            for (final CategoryModel category in categories)
-                              DropdownMenuItem<String>(
-                                value: category.id,
-                                child: Text(category.titleEn),
+                      builder:
+                          (
+                            BuildContext context,
+                            AsyncSnapshot<List<CategoryModel>> snapshot,
+                          ) {
+                            if (snapshot.connectionState !=
+                                ConnectionState.done) {
+                              return const _InlineLoader();
+                            }
+                            if (snapshot.hasError) {
+                              return Text(
+                                'Could not load categories. Close and try again.',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.error,
+                                ),
+                              );
+                            }
+                            final List<CategoryModel> categories =
+                                snapshot.data ?? const <CategoryModel>[];
+                            final Set<String> ids = <String>{
+                              for (final CategoryModel category in categories)
+                                category.id,
+                            };
+                            final String? selected = ids.contains(_categoryId)
+                                ? _categoryId
+                                : null;
+                            return DropdownButtonFormField<String>(
+                              initialValue: selected,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                hintText: 'Select category',
                               ),
-                          ],
-                          onChanged: (String? value) =>
-                              setState(() => _categoryId = value),
-                          validator: (String? value) =>
-                              value == null ? 'Choose a category' : null,
-                        );
-                      },
+                              items: <DropdownMenuItem<String>>[
+                                for (final CategoryModel category in categories)
+                                  DropdownMenuItem<String>(
+                                    value: category.id,
+                                    child: Text(category.titleEn),
+                                  ),
+                              ],
+                              onChanged: (String? value) =>
+                                  setState(() => _categoryId = value),
+                              validator: (String? value) =>
+                                  value == null ? 'Choose a category' : null,
+                            );
+                          },
                     ),
                     const SizedBox(height: 16),
                     const _FieldLabel('Phone'),
@@ -270,9 +276,9 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       ),
                       validator: (String? value) =>
                           AuthService.normalizeEthiopianPhone(value ?? '') ==
-                                  null
-                              ? 'Enter a valid Ethiopian phone'
-                              : null,
+                              null
+                          ? 'Enter a valid Ethiopian phone'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     const _FieldLabel('Location'),
@@ -284,8 +290,8 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       ),
                       validator: (String? value) =>
                           (value ?? '').trim().length < 2
-                              ? 'Enter a location'
-                              : null,
+                          ? 'Enter a location'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     const _FieldLabel('Description'),
@@ -362,10 +368,7 @@ Future<bool?> showEditAvailabilitySheet(
     ),
     builder: (BuildContext context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: _EditAvailabilitySheet(
-        availability: availability,
-        onSave: onSave,
-      ),
+      child: _EditAvailabilitySheet(availability: availability, onSave: onSave),
     ),
   );
 }
@@ -398,11 +401,10 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
   void initState() {
     super.initState();
 
-    final Map<int, Map<String, dynamic>> byDay =
-        <int, Map<String, dynamic>>{};
+    final Map<int, Map<String, dynamic>> byDay = <int, Map<String, dynamic>>{};
     final List<dynamic> rawHours =
         (widget.availability['workingHours'] as List<dynamic>?) ??
-            const <dynamic>[];
+        const <dynamic>[];
     for (final dynamic raw in rawHours) {
       if (raw is Map) {
         final Map<String, dynamic> entry = Map<String, dynamic>.from(raw);
@@ -417,11 +419,17 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
       _selectedDays = <int>{1, 2, 3, 4, 5, 6};
     }
 
-    final Map<String, dynamic>? first =
-        byDay.isEmpty ? null : byDay.values.first;
-    _openTime = _parseHhMm(first?['openTime'], const TimeOfDay(hour: 8, minute: 30));
-    _closeTime =
-        _parseHhMm(first?['closeTime'], const TimeOfDay(hour: 19, minute: 0));
+    final Map<String, dynamic>? first = byDay.isEmpty
+        ? null
+        : byDay.values.first;
+    _openTime = _parseHhMm(
+      first?['openTime'],
+      const TimeOfDay(hour: 8, minute: 30),
+    );
+    _closeTime = _parseHhMm(
+      first?['closeTime'],
+      const TimeOfDay(hour: 19, minute: 0),
+    );
 
     Map<String, dynamic>? withBreak;
     for (final Map<String, dynamic> entry in byDay.values) {
@@ -442,16 +450,13 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
 
     _daysOff = <_DayOff>[];
     final List<dynamic> rawDaysOff =
-        (widget.availability['daysOff'] as List<dynamic>?) ??
-            const <dynamic>[];
+        (widget.availability['daysOff'] as List<dynamic>?) ?? const <dynamic>[];
     for (final dynamic raw in rawDaysOff) {
       if (raw is Map) {
         final Map<String, dynamic> entry = Map<String, dynamic>.from(raw);
         final DateTime? date = _parseDate(entry['date']);
         if (date != null) {
-          _daysOff.add(
-            _DayOff(date: date, reason: entry['reason'] as String?),
-          );
+          _daysOff.add(_DayOff(date: date, reason: entry['reason'] as String?));
         }
       }
     }
@@ -770,14 +775,14 @@ class _SheetHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 36,
-        height: 4,
-        margin: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.borderStrong,
-          borderRadius: BorderRadius.circular(999),
-        ),
-      );
+    width: 36,
+    height: 4,
+    margin: const EdgeInsets.symmetric(vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.borderStrong,
+      borderRadius: BorderRadius.circular(999),
+    ),
+  );
 }
 
 class _FieldLabel extends StatelessWidget {
@@ -787,14 +792,12 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(
-          label,
-          style: AppTypography.labelMedium.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      label,
+      style: AppTypography.labelMedium.copyWith(color: AppColors.textSecondary),
+    ),
+  );
 }
 
 class _InlineLoader extends StatelessWidget {
@@ -802,16 +805,16 @@ class _InlineLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 14),
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AppColors.primary,
-          ),
-        ),
-      );
+    padding: EdgeInsets.symmetric(vertical: 14),
+    child: SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        color: AppColors.primary,
+      ),
+    ),
+  );
 }
 
 class _ButtonLoader extends StatelessWidget {
@@ -819,13 +822,13 @@ class _ButtonLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: AppColors.onPrimary,
-        ),
-      );
+    width: 20,
+    height: 20,
+    child: CircularProgressIndicator(
+      strokeWidth: 2,
+      color: AppColors.onPrimary,
+    ),
+  );
 }
 
 class _ErrorBanner extends StatelessWidget {
@@ -835,19 +838,17 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.errorSoft,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          message,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.onErrorSoft,
-          ),
-        ),
-      );
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.errorSoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      message,
+      style: AppTypography.bodySmall.copyWith(color: AppColors.onErrorSoft),
+    ),
+  );
 }
 
 class _TimeField extends StatelessWidget {
@@ -863,41 +864,41 @@ class _TimeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _FieldLabel(label),
-          InkWell(
-            onTap: () async {
-              final TimeOfDay? picked = await showTimePicker(
-                context: context,
-                initialTime: time,
-              );
-              if (picked != null) onChanged(picked);
-            },
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      _FieldLabel(label),
+      InkWell(
+        onTap: () async {
+          final TimeOfDay? picked = await showTimePicker(
+            context: context,
+            initialTime: time,
+          );
+          if (picked != null) onChanged(picked);
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderStrong),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(_hhmm(time), style: AppTypography.bodyMedium),
-                  ),
-                  const Icon(
-                    Icons.schedule_outlined,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
+            border: Border.all(color: AppColors.borderStrong),
           ),
-        ],
-      );
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(_hhmm(time), style: AppTypography.bodyMedium),
+              ),
+              const Icon(
+                Icons.schedule_outlined,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 String _hhmm(TimeOfDay time) =>

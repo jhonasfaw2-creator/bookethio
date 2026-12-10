@@ -59,9 +59,9 @@ class AppContent extends StatelessWidget {
   static double scaledHeight(BuildContext context, double base) {
     final double factor =
         (MediaQuery.maybeOf(context)?.textScaler.scale(1) ?? 1.0).clamp(
-      1.0,
-      1.6,
-    );
+          1.0,
+          1.6,
+        );
     return base * factor;
   }
 

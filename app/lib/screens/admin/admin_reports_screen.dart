@@ -137,9 +137,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                         for (final row in activity.take(20))
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Text(
-                              describeActivity(row),
-                            ),
+                            child: Text(describeActivity(row)),
                           ),
                       ],
                     ),

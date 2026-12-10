@@ -5,6 +5,8 @@ import { startJobs } from './jobs/scheduler.js';
 import { MockSmsSender } from './lib/sms.js';
 import { expireRequests } from './modules/bookings/expire.js';
 import { sendReminders } from './modules/bookings/reminders.js';
+import { sendPushes } from './modules/notifications/push.js';
+import { FcmPushSender, NoPushSender } from './lib/push.js';
 
 function readConfig(): Config {
   try {
@@ -22,6 +24,8 @@ function readConfig(): Config {
 const SHUTDOWN_GRACE_MS = 10_000;
 /** How often background jobs run. */
 const JOBS_EVERY_MS = 60_000;
+/** How often waiting push notifications are sent. */
+const PUSH_EVERY_MS = 5_000;
 
 async function main(): Promise<void> {
   const config = readConfig();
@@ -31,6 +35,20 @@ async function main(): Promise<void> {
     app.log.info(msg);
   });
   const app = await buildApp({ config, db, sms });
+  const push = config.fcmServiceAccount
+    ? new FcmPushSender(config.fcmServiceAccount)
+    : new NoPushSender();
+  // Pushes go out within seconds; the other jobs can wait a minute.
+  const stopPushes = push.enabled
+    ? startJobs(
+        [{ name: 'send-pushes', run: (now) => sendPushes({ db, push, log: app.log }, now) }],
+        {
+          everyMs: PUSH_EVERY_MS,
+          now: () => new Date(),
+          log: app.log,
+        },
+      )
+    : () => Promise.resolve();
   const stopJobs = startJobs(
     [
       { name: 'expire-requests', run: (now) => expireRequests({ db }, now) },
@@ -52,7 +70,7 @@ async function main(): Promise<void> {
       app.log.error('shutdown took too long, forcing exit');
       process.exit(1);
     }, SHUTDOWN_GRACE_MS).unref();
-    stopJobs()
+    Promise.all([stopJobs(), stopPushes()])
       .then(() => app.close())
       .then(() => closeDb(db))
       .then(() => process.exit(0))

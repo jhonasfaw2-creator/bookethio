@@ -53,3 +53,32 @@ describe('loadConfig', () => {
     expect(config.corsOrigins).toEqual(['https://a.et', 'https://b.et']);
   });
 });
+
+describe('push notification key', () => {
+  const key = {
+    type: 'service_account',
+    project_id: 'bota-test',
+    client_email: 'push@bota-test.iam.gserviceaccount.com',
+    private_key: 'not-a-real-key',
+  };
+
+  test('push is off without a key', () => {
+    expect(loadConfig(valid).fcmServiceAccount).toBeUndefined();
+  });
+
+  test('reads the key file as JSON or as base64', () => {
+    for (const raw of [JSON.stringify(key), Buffer.from(JSON.stringify(key)).toString('base64')]) {
+      expect(loadConfig({ ...valid, FCM_SERVICE_ACCOUNT: raw }).fcmServiceAccount).toEqual({
+        project_id: 'bota-test',
+        client_email: key.client_email,
+        private_key: 'not-a-real-key',
+      });
+    }
+  });
+
+  test('refuses something that is not a service-account key', () => {
+    expect(issuesOf({ ...valid, FCM_SERVICE_ACCOUNT: '{"hello":1}' })).toEqual([
+      'FCM_SERVICE_ACCOUNT: must be a Firebase service-account key (JSON, or JSON in base64)',
+    ]);
+  });
+});

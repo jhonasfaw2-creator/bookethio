@@ -13,6 +13,7 @@ import {
   services,
   users,
   type User,
+  deviceTokens,
 } from '../../db/schema.js';
 import { formatAddisDateTime } from '../../lib/clock-time.js';
 import { forbidden } from '../../lib/errors.js';
@@ -59,6 +60,7 @@ export async function deleteAccount(deps: AppDeps, user: User): Promise<void> {
     }
 
     await tx.delete(refreshTokens).where(eq(refreshTokens.userId, user.id));
+    await tx.delete(deviceTokens).where(eq(deviceTokens.userId, user.id));
     await tx.delete(notifications).where(eq(notifications.userId, user.id));
     await tx.delete(notificationPrefs).where(eq(notificationPrefs.userId, user.id));
     await tx.delete(idempotencyKeys).where(eq(idempotencyKeys.userId, user.id));

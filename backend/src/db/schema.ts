@@ -320,9 +320,16 @@ export const notifications = pgTable(
     body: text('body').notNull(),
     bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
     readAt: timestamp('read_at', { withTimezone: true }),
+    /** When the push job handled it (pushed, or skipped: no phone, too old). Null = waiting. */
+    pushedAt: timestamp('pushed_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index('notifications_user_created_idx').on(t.userId, t.createdAt.desc())],
+  (t) => [
+    index('notifications_user_created_idx').on(t.userId, t.createdAt.desc()),
+    index('notifications_push_waiting_idx')
+      .on(t.createdAt)
+      .where(sql`${t.pushedAt} is null`),
+  ],
 );
 export type Notification = typeof notifications.$inferSelect;
 
@@ -360,6 +367,27 @@ export const reviews = pgTable(
   ],
 );
 export type Review = typeof reviews.$inferSelect;
+
+export const devicePlatform = pgEnum('device_platform', ['android', 'ios', 'web']);
+
+/** A phone's push token (Firebase Cloud Messaging). One per phone; a person may have several. */
+export const deviceTokens = pgTable(
+  'device_tokens',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    platform: devicePlatform('platform').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('device_tokens_user_idx').on(t.userId)],
+);
+export type DeviceToken = typeof deviceTokens.$inferSelect;
 
 export const notificationPrefs = pgTable('notification_prefs', {
   userId: uuid('user_id')

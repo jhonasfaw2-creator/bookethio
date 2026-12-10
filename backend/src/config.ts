@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseServiceAccount, type ServiceAccount } from './lib/push.js';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
@@ -17,6 +18,8 @@ export interface Config {
   sentryDsn: string | undefined;
   /** Folder where uploaded photos are kept, until hosting picks cloud storage. */
   uploadDir: string;
+  /** Firebase service account for push notifications; undefined turns push off. */
+  fcmServiceAccount: ServiceAccount | undefined;
 }
 
 /** Thrown when environment variables are missing or invalid. Lists every problem. */
@@ -46,6 +49,7 @@ const envSchema = z
     CORS_ORIGINS: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
+    FCM_SERVICE_ACCOUNT: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
@@ -56,6 +60,17 @@ const envSchema = z
         path: ['SMS_PROVIDER'],
         message: 'mock SMS is not allowed in production',
       });
+    }
+    if (env.FCM_SERVICE_ACCOUNT) {
+      try {
+        parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['FCM_SERVICE_ACCOUNT'],
+          message: 'must be a Firebase service-account key (JSON, or JSON in base64)',
+        });
+      }
     }
   });
 
@@ -83,5 +98,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       .filter((origin) => origin.length > 0),
     sentryDsn: e.SENTRY_DSN,
     uploadDir: e.UPLOAD_DIR,
+    fcmServiceAccount: e.FCM_SERVICE_ACCOUNT
+      ? parseServiceAccount(e.FCM_SERVICE_ACCOUNT)
+      : undefined,
   };
 }

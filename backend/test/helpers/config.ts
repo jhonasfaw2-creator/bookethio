@@ -18,4 +18,5 @@ export const testConfig: Config = {
   corsOrigins: [],
   sentryDsn: undefined,
   uploadDir: mkdtempSync(join(tmpdir(), 'bookethio-uploads-')),
+  fcmServiceAccount: undefined,
 };

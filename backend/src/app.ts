@@ -31,6 +31,7 @@ import { providerMeRoutes } from './modules/providers/routes-me.js';
 import { providerPublicRoutes } from './modules/providers/routes-public.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { notificationRoutes } from './modules/notifications/routes.js';
+import { deviceRoutes } from './modules/devices/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -106,6 +107,7 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   providerBookingRoutes(app, deps);
   providerPublicRoutes(app, deps);
   notificationRoutes(app, deps);
+  deviceRoutes(app, deps);
   customerBookingRoutes(app, deps);
   reviewRoutes(app, deps);
   photoRoutes(app, deps, photos);

@@ -75,6 +75,9 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   await app.register(helmet);
   await app.register(cors, {
     origin: config.corsOrigins.length > 0 ? config.corsOrigins : false,
+    // @fastify/cors allows only GET, HEAD and POST unless told otherwise; the
+    // API also uses PUT, PATCH and DELETE (status changes, edits, removals).
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(compress);
   await app.register(multipart, { limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 0 } });

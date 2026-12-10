@@ -244,7 +244,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Provider booking tabs: in-progress and no-show bookings were under Pending; cards had no date; the badge showed the tab, not the real status; only allowed actions are offered now, and risky ones ask first.
   - Home greeted everyone as "Hanna" and the booking summary said "Customer": placeholders. Businesses with no reviews read "New" instead of 0.0.
   - The server refused PATCH and DELETE from browsers (CORS).
-- **2026-12-10: Phase 1 (PR #17):**
+- **2026-12-10: Phase 1:**
   - **Reminders** 24 h and 2 h before, in the app and by SMS to the person coming; each at most once, even after a restart (decision 21).
   - **Cancellation policy** on every business page: the free-cancellation rule plus the business's own words.
   - **Browse without an account:** the app opens on Home; sign-in (phone, one code, name) only when booking, and it comes back to the same place. Welcome and account-type screens removed (decision 23).

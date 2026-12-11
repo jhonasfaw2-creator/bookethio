@@ -189,6 +189,18 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 Demo: board "Splash and welcome film" on the canvas (it loops).
 
+### Sign-in, Airbnb style (proposed 2026-12-11)
+
+It replaces the old phone, code and profile screens.
+
+1. **Phone.** A sheet slides up over the business page when someone taps Book. It has one grouped field (country, then phone number) and a violet Continue button. A note says the booking is held while they sign in.
+2. **Code.** "Enter the code we sent by SMS to +251…". Six boxes that fill themselves from the SMS (Android SMS User Consent, iOS one-time-code autofill), a resend countdown, and Continue.
+3. **Name, new accounts only.** First and last name in one grouped field (sent to the server as one name), the Terms and Privacy line, and "Agree and continue".
+
+Returning people skip step 3, and everyone lands back on the business page they came from.
+
+Demo: board "Sign-in, Airbnb style" on the canvas.
+
 ## Experience rules
 
 These apply to every screen.

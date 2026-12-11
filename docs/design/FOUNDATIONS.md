@@ -123,21 +123,20 @@ The owner asked for Uber's font. Uber Move (Uber) and Airbnb Cereal (Airbnb) are
 
 ### Logo: the Ribbon B (chosen 2026-12-11)
 
-The owner chose Gemini's "Ribbon B" concept, engineered on the grid (board "Logo: the Ribbon B (chosen)"). One ribbon folds into a capital B: the front face forms the stem and top bowl, and the loop slides behind the stem to form the bottom bowl.
+The owner chose Gemini's "Ribbon B" concept and kept Gemini's design as drawn (board "Logo: the Ribbon B (chosen, Gemini design)"). One ribbon forms the stem and top bowl, folds diagonally across the stem, and runs behind it as the lighter bottom loop. It was measured from Gemini's image and rebuilt as a vector on the 100-unit grid, so it is sharp at every size and its parts can be animated.
 
 | Part | Spec |
 |---|---|
-| Grid | 100 × 100 units, letter centred |
-| Stroke | 13 units; both bowls radius 13.25; top-left corner radius 10 |
-| Bottom bowl | 4 units wider than the top bowl, so it never reads as a P |
-| Ends | Flat ribbon cuts, flush on the baseline |
-| Depth | 4-unit tuck shadows where the loop passes under the stem (waist and base); no gradients |
-| On the violet tile | Front `#FFFFFF`, loop `#D9C4F7`, shadow `#BFA0F0` |
-| On white | Front `#914DE6`, loop `#C9AEF5`, shadow `#A981EC` |
+| Grid | 100 × 100 units; the letter fills about 58% of the tile's height, as in Gemini's design |
+| Front stroke | 11.8 units; stem from the baseline (y 79) up to a corner of radius 9, top bowl radius 12.05 |
+| Fold | The top bowl's lower stroke sweeps diagonally across the stem; the part over the stem takes the fold colour |
+| Loop | 11 units, radius 11.25, slightly wider than the top bowl, behind the stem |
+| On the violet tile | Front `#FFFFFF`, loop `#D9C4F7`, fold `#EBE1FB` |
+| On white | Front `#914DE6`, loop `#D2BDF6`, fold `#8442DD` |
 | Wordmark | "Bota" in Sora Bold (Google Fonts, open licence), tracking about -4% |
 | Smallest size | 16 px |
 
-**Motion.** Splash: the front draws up the stem and over the top bowl, then the loop slides out from behind the stem. Loader: the loop pulls in behind the stem and slides back out.
+**Motion.** Splash: the ribbon draws up the stem and round the top bowl, the fold appears, then the loop slides out from behind the stem. Loader: the loop pulls in behind the stem and slides back out.
 
 ### Spacing, corners, surfaces
 

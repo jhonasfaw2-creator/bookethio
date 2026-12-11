@@ -50,9 +50,9 @@ Each uses three colours and a different font, shown on the same splash and Home 
 
 ## Decisions
 
-### Colour: Airbnb's structure, Rich Berry accent (decided 2026-12-11)
+### Colour: Airbnb's structure, BOTA violet (final, 2026-12-11)
 
-The owner chose Airbnb's colours exactly, with Airbnb's red replaced by **Rich Berry**. This will be reviewed once every screen is designed; if Berry doesn't carry the right energy, the fallback is violet `#914DE6` or a blue.
+The owner chose Airbnb's colours exactly, with Airbnb's red replaced by **BOTA violet**. Rich Berry was considered first and set aside by the owner. Everything else follows Airbnb's patterns.
 
 | Role | Colour | Where it is used |
 |---|---|---|
@@ -61,13 +61,13 @@ The owner chose Airbnb's colours exactly, with Airbnb's red replaced by **Rich B
 | Grey | `#6A6A6A` | Secondary text (5.4:1 on white) |
 | Line | `#DDDDDD` | Borders and dividers |
 | Soft fill | `#F7F7F7` | Search field, quiet backgrounds |
-| **Accent: Rich Berry** | **`#B52D62`** | The main action on a screen (Book, Pay), the selected tab, saved hearts, the logo. White text on it: 5.97:1 |
-| Berry pressed | `#9D0D4F` | Button while pressed |
-| Berry tint | `#FDEFF2` | Selected time slot or chip background (Berry text on it 5.35:1) |
+| **Accent: BOTA violet** | **`#914DE6`** | The main action on a screen (Book, Pay), the selected tab, saved hearts, the logo. White text on it: 4.76:1 |
+| Violet pressed | `#7A30CA` | Button while pressed; any violet text placed on the tint (6.8:1 on white) |
+| Violet tint | `#F5F1FC` | Selected time slot, chip or tab background |
 
 The neutrals match Airbnb's as reconstructed by the design community; Airbnb does not publish its palette.
 
-**Status colours**, chosen to stay apart from Berry and from each other:
+**Status colours**, chosen to stay apart from violet and from each other:
 
 | Status | Colour | White text |
 |---|---|---|
@@ -75,14 +75,16 @@ The neutrals match Airbnb's as reconstructed by the design community; Airbnb doe
 | Error (failed, refused) | `#D92D20` red | 4.83:1 |
 | Warning (waiting, expiring) | `#B25E09` amber | 4.67:1 |
 
-Success is teal, not green. That keeps it away from Berry and doubles its distance from error red for red-green colour-blind users (0.085 → 0.158).
+Success is teal, not green, which nearly doubles its distance from error red for red-green colour-blind users (0.085 → 0.158). Violet's worst-case distances from the status colours: 0.126 to teal, 0.154 to amber, 0.243 to red.
 
-**Rule: status is never colour alone.** Every status shows an icon and a word ("Confirmed", "Payment failed"), as WCAG 1.4.1 requires. This is what makes Berry safe. On its own, Berry is close to success green for red-green colour-blind users (worst-case distance 0.032). With teal success and icon-plus-word statuses, nobody has to tell them apart by colour.
+**Rule: status is never colour alone.** Every status shows an icon and a word ("Confirmed", "Payment failed"), as WCAG 1.4.1 requires.
 
-**Why Berry over violet and red:**
-- **Red (Airbnb-style):** out. White text fails at 3.52:1, it looks like an error message, and it puts BOTA in the same family as Airbnb and OpenTable.
-- **Violet:** the safest by numbers, but cooler and more "tech" in feeling.
-- **Berry:** the most readable accent tested (5.97:1). It carries Airbnb's warmth, which suits a hospitality product, and no major booking app uses it. Its colour-blind weakness is solved by the status rule above; violet's lack of warmth could not be solved by any rule.
+**Why violet:**
+- Of every hue, it is the hardest to confuse with error, success, warning or text, in normal vision and in all three common types of colour-blindness.
+- White text on it passes.
+- No major booking app owns it.
+- Red was ruled out: white text on Airbnb's red fails at 3.52:1, and red looks like an error message.
+- Rich Berry `#B52D62` was the owner's first pick, then replaced by violet.
 
 Booking platforms mostly use blue for trust (Fresha `#037AFF`, ClassPass, Calendly, Booking.com) or red for energy (Airbnb, OpenTable). No study shows that one hue gets more bookings. The evidence supports readability, distinctiveness, a match with the brand's personality (Labrecque and Milne, 2012), and never confusing actions with statuses.
 
@@ -103,7 +105,7 @@ Booking platforms mostly use blue for trust (Fresha `#037AFF`, ClassPass, Calend
 | Airbnb Rausch `#FF385C` | 3.52:1 | 0.041 |
 | Terracotta `#C8441F` (earlier proposal) | 4.88:1 | **0.006**: looks the same as error red to red-green colour-blind users |
 
-Rich Berry `#B52D62` scores 0.032 against the original green success, and 0.070 with teal success.
+For comparison, Rich Berry `#B52D62` scores 0.032 against green success and 0.070 against teal success.
 
 ### Type: Inter (decided 2026-12-11)
 
@@ -132,14 +134,14 @@ The owner asked for Uber's font. Uber Move (Uber) and Airbnb Cereal (Airbnb) are
 ### Components (first set)
 
 - **Buttons:**
-  - Berry primary: one per screen, for the action that matters.
+  - Violet primary: one per screen, for the action that matters.
   - Ink outline: secondary.
   - Text button: dismiss.
-  - Disabled is grey, never faded Berry.
-- **Time and option chips:** unselected have a line; selected have a Berry border on the Berry tint.
+  - Disabled is grey, never faded violet.
+- **Time and option chips:** unselected have a line; selected have a violet border on the violet tint.
 - **Status labels:** icon plus word plus colour, always all three.
 - **Inputs:** a label above, a 2 px ink border when focused, a helpful hint below.
-- **Tab bar:** floating pill. The selected tab shows its label on the Berry tint; the others show icons only.
+- **Tab bar:** floating pill. The selected tab shows its label in pressed violet on the violet tint; the others show icons only.
 
 ### Motion timing
 
@@ -168,7 +170,7 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 **The flow:**
 1. **Splash, about 1.2 s, while the app loads.**
-   - The Berry tile springs in with a slight overshoot.
+   - The violet tile springs in with a slight overshoot.
    - The check draws itself.
    - "bota" slides out from behind the tile.
 2. **Welcome film, first launch only.** One screen, no swiping. An 8-second loop of the real booking journey, with story-style progress bars:
@@ -176,11 +178,11 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
    | Time | Animation | Headline |
    |---|---|---|
    | 0–2 s | Business cards glide up, one after another | "Find the best in Addis" |
-   | 2–4 s | The Friday chip snaps dark, then 10:30 snaps Berry (a soft haptic on the device) | "Pick your time" |
+   | 2–4 s | The Friday chip snaps dark, then 10:30 snaps violet (a soft haptic on the device) | "Pick your time" |
    | 4–6 s | The deposit card appears; the pay circle turns teal and a check draws | "Hold it with a deposit" |
    | 6–8 s | The Confirmed card lifts, with a few confetti flecks | "You're booked" |
 
-   - "Explore BOTA" (Berry) and "Sign in" work from the first second. Nobody has to watch.
+   - "Explore BOTA" (violet) and "Sign in" work from the first second. Nobody has to watch.
    - With reduce-motion on, the first scene shows still.
 3. **Sign-in only when booking** (decision 23).
 4. **The big celebration** is saved for the first real booking.
@@ -198,7 +200,7 @@ These apply to every screen.
 - Pull to refresh everywhere a list can change.
 
 **Three kinds of waiting, each with its own look** (board "Loading states"):
-1. **Logo loader**, only for full-screen waits of more than about 1 s (confirming a payment, signing in, opening a share link). The Berry tile breathes and the check draws, fades and redraws. It always has a line of text saying what is happening.
+1. **Logo loader**, only for full-screen waits of more than about 1 s (confirming a payment, signing in, opening a share link). The violet tile breathes and the check draws, fades and redraws. It always has a line of text saying what is happening.
 2. **Skeleton**: lists and pages show grey shapes in the layout of the content, with a soft shimmer.
 3. **Button dots**: an action being sent swaps its label for three pulsing dots, and the button can't be tapped twice. On success it turns into the result ("Booked").
 

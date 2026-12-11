@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOTA first launch: motion prototype</title>
+<meta name="claude:search" content="A playable motion prototype of a booking app's first launch: an animated splash, then a continuous welcome film in which a violet ribbon leads from the logo to a confirmed booking. A phone sits beside a timeline with play, scrub, speed and reduced-motion controls and a shot list with timings, easing curves and haptics. Also called an onboarding animation spec or motion handoff.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@700&family=Noto+Sans+Ethiopic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ECECEF,#101012);--card:light-dark(#FFFFFF,#1B1B1F);--ink:light-dark(#222222,#F2F2F2);--mut:light-dark(#5E5E5E,#A9A9AF);--line:light-dark(#DDDDDD,#2E2E34);--v:#914DE6;--vp:light-dark(#7A30CA,#B48BF2);--tint:light-dark(#F5F1FC,#2A2238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+.top{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
+.top p{margin:0;color:var(--mut);max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 20px 48px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.devbox{position:relative;justify-self:center}
+.phone{position:absolute;left:0;top:0;width:406px;height:860px;border-radius:56px;background:#0B0B0C;padding:8px;transform-origin:0 0;box-shadow:0 30px 60px rgba(0,0,0,.18)}
+#scene{position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;background:#914DE6;font-family:Inter,sans-serif;color:#222}
+#scene *{position:absolute}
+#scene .flow,#scene .flow *{position:static}
+#cards,#ticketWrap,#slivers,#heads,#taps{inset:0;pointer-events:none}
+.sb span{position:static!important}
+.chip .lb,.chip .lb *{position:relative!important}
+.panel{display:flex;flex-direction:column;gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--v);border-color:var(--v);color:#fff}
+button[aria-pressed=true]{background:var(--tint);border-color:var(--v);color:var(--vp)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}
+label.chk input{width:20px;height:20px;accent-color:var(--v)}
+.scrub{display:flex;gap:12px;align-items:center;margin-top:12px}
+.scrub input{flex:1;accent-color:var(--v);height:44px}
+.scrub output{font:600 14px Inter;font-variant-numeric:tabular-nums;width:56px;text-align:right}
+.track{position:relative;height:28px;margin-top:4px;border-radius:8px;background:var(--bg);overflow:hidden}
+.track span{position:absolute;top:0;bottom:0;border-right:1px solid var(--card);font:600 11px/28px Inter;color:var(--mut);padding-left:6px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.track span.on{background:var(--tint);color:var(--vp)}
+.beats{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.beats li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px;border-radius:12px;cursor:pointer}
+.beats li.on{background:var(--tint)}
+.beats b{display:block;font-size:15px}
+.beats .t{font:600 13px Inter;color:var(--vp);font-variant-numeric:tabular-nums;padding-top:2px}
+.beats p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.beats .h{font-size:13px;color:var(--ink);margin-top:4px}
+h2{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);border-top:0}
+code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+/* scene parts */
+.gnd{inset:0;background:#914DE6}
+#white{inset:0;clip-path:circle(0px at 195px 380px)}
+#white .bg{inset:0;background:#fff}
+svg.full{left:0;top:0;width:390px;height:844px;overflow:visible}
+.card{width:212px;height:92px;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.10);overflow:hidden}
+.face{inset:0}
+.thumb{left:12px;top:12px;width:68px;height:68px;border-radius:12px;display:grid;place-items:center}
+.thumb svg{position:static}
+.nm{left:92px;top:14px;right:10px;font:600 15px/20px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar{left:92px;top:36px;font:400 13px/18px Inter;color:#6A6A6A;white-space:nowrap}
+.rt{left:92px;top:60px;font:600 13px/18px Inter;display:flex!important;align-items:center;gap:4px;white-space:nowrap}
+.rt *{position:static!important}
+.chip{border:1px solid #DDDDDD;border-radius:12px;background:#fff;display:grid;place-items:center;text-align:center;font:500 14px/18px Inter;overflow:hidden}
+.chip .fill{inset:0;border-radius:11px;transform-origin:left center;transform:scaleX(0)}
+.chip .lb{position:relative!important;z-index:1}
+.w{display:inline-block!important;position:relative!important;overflow:hidden;vertical-align:top;padding-bottom:4px;margin-bottom:-4px}
+.w>i{display:inline-block;position:relative!important;font-style:normal}
+.hd{left:24px;right:24px;top:606px;font:700 31px/37px Inter;letter-spacing:-.9px;color:#222}
+.sb{left:24px;right:24px;top:686px;font:400 15.5px/22px Inter;color:#5E5E5E}
+.cta{left:20px;right:20px;top:760px;height:54px;border-radius:12px;background:#914DE6;color:#fff;font:600 17px/54px Inter;text-align:center}
+.tap{width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(34,34,34,.22);opacity:0;pointer-events:none}
+.tk{background:#fff;border:1px solid #E2E2E2}
+.dot{width:8px;height:8px;border-radius:50%;background:#fff;top:22px}
+.sl{width:16px;height:6px;border-radius:3px;left:195px;top:350px;opacity:0}
+.sk{background:#EFEFEF;border-radius:10px;overflow:hidden}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:sh 1.2s infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>BOTA first launch: one ribbon, one booking</h1>
+<p>A playable motion prototype. The ribbon from the logo unrolls out of the B, pulls the screen from violet to white, and leads the viewer from finding a place to a confirmed booking without a single cut. Press play, scrub the timeline, or open a beat on the right.</p>
+</header>
+<main class="wrap">
+<div class="devbox" id="devbox">
+<div class="phone" id="phone">
+<div id="scene" aria-label="Phone screen showing the BOTA first-launch animation" role="img">
+ <div class="gnd" id="gnd"></div>
+ <svg class="full" id="ribV" viewBox="0 0 390 844" aria-hidden="true"><path id="rpV" pathLength="1" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>
+ <div id="white">
+  <div class="bg"></div>
+  <!-- returning user's Home sits under everything else in the white layer -->
+  <div id="home" style="inset:0;opacity:0"></div>
+  <svg class="full" id="ribW" viewBox="0 0 390 844" aria-hidden="true">
+   <path id="rpW" pathLength="1" fill="none" stroke="#914DE6" stroke-width="18" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+   <path id="f1" pathLength="1" fill="none" stroke="#D9C4F7" stroke-width="18" stroke-dasharray="0 .30 .035 2" opacity="0"/>
+   <path id="f2" pathLength="1" fill="none" stroke="#D9C4F7" stroke-width="18" stroke-dasharray="0 .64 .035 2" opacity="0"/>
+  </svg>
+  <div id="cards"></div>
+  <svg class="full" id="lineSvg" viewBox="0 0 390 844" aria-hidden="true"><path id="tline" pathLength="1" d="M-20 367 C 10 367 20 367 46 367" fill="none" stroke="#914DE6" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>
+  <div id="ticketWrap"></div>
+  <div id="slivers"></div>
+  <div id="prog" style="left:20px;right:20px;top:54px;height:3px;opacity:0"></div>
+  <div id="signin" style="right:20px;top:70px;font:600 15px/24px Inter;color:#222;opacity:0">Sign in</div>
+  <div id="heads"></div>
+  <div class="cta" id="cta" style="opacity:0">Explore BOTA</div>
+  <div id="taps"></div>
+ </div>
+ <svg id="mark" width="112" height="112" viewBox="0 0 100 100" style="left:139px;top:336px" aria-hidden="true">
+  <defs><clipPath id="mcl"><rect x="36.5" y="0" width="70" height="100"/></clipPath><clipPath id="mca"><rect x="24.8" y="0" width="80" height="100"/></clipPath><clipPath id="mcb"><rect x="24.8" y="0" width="11.8" height="100"/></clipPath></defs>
+  <g clip-path="url(#mcl)"><g id="mLoop"><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/></g></g>
+  <path id="mStem" pathLength="1" d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+  <g id="mFold" opacity="0"><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#mca)" fill="none" stroke="#fff" stroke-width="11.8"/><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#mcb)" fill="none" stroke="#EBE1FB" stroke-width="11.8"/></g>
+ </svg>
+ <div id="word" style="left:0;right:0;top:446px;text-align:center;font:700 42px/52px Sora;letter-spacing:-1.6px;color:#fff;display:flex;justify-content:center"></div>
+</div>
+</div>
+</div>
+
+<div class="panel">
+ <section class="box" aria-label="Playback">
+  <div class="ctrl">
+   <button class="pri" id="play">Pause</button>
+   <button id="replay">Replay</button>
+   <button id="mFirst" aria-pressed="true">First launch</button>
+   <button id="mBack" aria-pressed="false">Returning user</button>
+   <select id="speed" aria-label="Speed"><option value="1">1× speed</option><option value="0.5">0.5× speed</option><option value="0.25">0.25× speed</option></select>
+   <label class="chk"><input type="checkbox" id="rm"> Reduce motion</label>
+  </div>
+  <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline position"><output id="clock">0.00 s</output></div>
+  <div class="track" id="track"></div>
+ </section>
+ <section class="box" aria-label="Shot list">
+  <h2>Shot list</h2>
+  <ol class="beats" id="beats"></ol>
+  <p class="note">Businesses, prices and times are sample content.</p>
+ </section>
+ <section class="box">
+  <h2>Motion tokens</h2>
+  <table>
+   <tr><th>Token</th><th>Value</th><th>Used for</th></tr>
+   <tr><td>Emphasized decelerate</td><td><code>cubic(0.05, 0.7, 0.1, 1.0)</code></td><td>Things arriving: headline words, sheet content</td></tr>
+   <tr><td>Emphasized accelerate</td><td><code>cubic(0.3, 0.0, 0.8, 0.15)</code></td><td>Things leaving: old headline, cards that step aside</td></tr>
+   <tr><td>Standard</td><td><code>cubic(0.2, 0.0, 0.0, 1.0)</code></td><td>Moves on screen: card to sheet, slot to ticket</td></tr>
+   <tr><td>Spring, settle</td><td>500 ms, bounce 0.15</td><td>The logo's loop sliding out</td></tr>
+   <tr><td>Spring, arrive</td><td>500 ms, bounce 0.2</td><td>Business cards, the Confirmed label</td></tr>
+   <tr><td>Spring, select</td><td>400 ms, bounce 0.15</td><td>The 10:30 slot filling with violet</td></tr>
+   <tr><td>Stagger</td><td>35–40 ms per word or letter</td><td>Headlines, the name</td></tr>
+   <tr><td>Reduce motion</td><td>Every move becomes a 150 ms fade</td><td>Phone setting respected; no ribbon travel, no burst</td></tr>
+  </table>
+  <p class="note">Curves are Flutter's own Material 3 values (<code>Easing</code> in flutter/material/motion.dart). Springs use duration and bounce, the model shared by SwiftUI's <code>.spring(duration:bounce:)</code> and Flutter's <code>SpringDescription.withDurationAndBounce</code>, so the app can use these numbers unchanged.</p>
+ </section>
+ <section class="box">
+  <h2>How it gets built in the app</h2>
+  <p style="margin:0 0 8px">The film is made of real app parts (cards, time chips, the ticket), so it is built in Flutter code, not as a video: it stays sharp, matches the real screens, and its words can be translated to Amharic later.</p>
+  <ul style="margin:0;padding-left:20px">
+   <li>Native launch screen: plain violet, so the hand-over to the animated splash is invisible.</li>
+   <li>Ribbon: one path drawn with <code>PathMetric.extractPath</code> in a <code>CustomPainter</code>; its tip drives the violet-to-white reveal.</li>
+   <li>Timing: one <code>AnimationController</code> with <code>Interval</code>s per beat, the curves above, and springs from <code>SpringDescription.withDurationAndBounce</code>.</li>
+   <li>Haptics: <code>HapticFeedback.selectionClick</code> on choices, <code>lightImpact</code> on pay, <code>mediumImpact</code> on booked.</li>
+   <li>Shown once: a saved flag skips the film on later launches; the splash then flies the logo into the Home header.</li>
+  </ul>
+ </section>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/CustomEase.min.js"></script>
+<script>
+{
+gsap.registerPlugin(CustomEase);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V='#914DE6', INK='#222222', TEAL='#087E8B';
+CustomEase.create('emDec','M0,0 C0.05,0.7 0.1,1 1,1');
+CustomEase.create('emAcc','M0,0 C0.3,0 0.8,0.15 1,1');
+CustomEase.create('std','M0,0 C0.2,0 0,1 1,1');
+// Spring with Apple/Flutter duration+bounce model: k=4π²/d², ζ=1-bounce
+function spring(d,b){
+  const w=2*Math.PI/d, z=b>0?1-b:1/(b+1), T=Math.min(6.9/(z*w),d*3);
+  const wd=w*Math.sqrt(Math.max(1-z*z,1e-6));
+  const f=t=> z<1 ? 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t)) : 1-Math.exp(-w*t)*(1+w*t);
+  return {ease:p=>p>=1?1:f(p*T), duration:T};
+}
+const S15=spring(.5,.15), S20=spring(.5,.2), SSel=spring(.4,.15), STear=spring(.6,.25);
+
+/* ---------- build scene content ---------- */
+const ico={
+ cut:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7A30CA" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.2 15.8 19 4M15.8 15.8 5 4"/></svg>',
+ comb:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#087E8B" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="5" rx="2"/><path d="M6 10v8M9.5 10v8M13 10v8M16.5 10v8M20 10v6"/></svg>',
+ leaf:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#B25E09" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15Z"/><path d="M5 19 13 11"/></svg>'
+};
+const star='<svg width="13" height="13" viewBox="0 0 24 24" fill="#222"><path d="m12 2 2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6Z"/></svg>';
+const biz=[
+ {id:'cA',x:22,y:118,n:'Abebe Barbershop',a:'Bole · 1.2 km',r:'4.8',p:'from ETB 250',i:'cut',t:'#F5F1FC'},
+ {id:'cB',x:156,y:262,n:'Lulit Beauty Salon',a:'Kazanchis · 2.0 km',r:'4.9',p:'from ETB 400',i:'comb',t:'#E6F3F4'},
+ {id:'cC',x:22,y:406,n:'Selam Spa',a:'CMC · 3.4 km',r:'4.7',p:'from ETB 900',i:'leaf',t:'#FBF0E4'}
+];
+const days=[['Wed','10'],['Thu','11'],['Fri','12'],['Sat','13'],['Mon','15']];
+const times=['9:00','9:30','10:00','10:30','11:00','11:30','2:00 pm','2:30 pm','4:00 pm'];
+$('#cards').innerHTML=biz.map(b=>`<div class="card" id="${b.id}" style="left:${b.x}px;top:${b.y}px;opacity:0">
+ <div class="face"><div class="thumb" style="background:${b.t}">${ico[b.i]}</div><div class="nm">${b.n}</div><div class="ar">${b.a}</div><div class="rt">${star}<span>${b.r}</span><span style="color:#6A6A6A;font-weight:400">· Open now</span></div></div>
+ ${b.id==='cB'?`<div class="sheet" id="sheet" style="left:0;top:0;width:358px;height:482px;opacity:1">
+  <div class="sh1" style="left:20px;top:20px;font:600 20px/26px Inter;opacity:0">Lulit Beauty Salon</div>
+  <div class="sh1" style="left:20px;top:48px;font:400 14px/20px Inter;color:#6A6A6A;opacity:0">Hair styling · 60 min · Kazanchis</div>
+  ${days.map((d,i)=>`<div class="chip day" id="d${i}" style="left:${19+i*66}px;top:92px;width:56px;height:64px;opacity:0"><div class="fill" style="background:${INK}"></div><span class="lb"><span style="display:block;font-size:12px;color:inherit;opacity:.75">${d[0]}</span><b style="font-size:17px">${d[1]}</b></span></div>`).join('')}
+  <div class="sh1" style="left:20px;top:174px;font:500 13px/18px Inter;color:#6A6A6A;opacity:0">Open times on Friday</div>
+  ${times.map((t,i)=>`<div class="chip tm" id="t${i}" style="left:${20+(i%3)*109}px;top:${200+Math.floor(i/3)*53}px;width:100px;height:44px;opacity:0"><div class="fill" style="background:${V}"></div><span class="lb">${t}</span></div>`).join('')}
+ </div>`:''}
+</div>`).join('');
+
+$('#ticketWrap').innerHTML=`
+<div id="morph" style="left:36px;top:345px;width:100px;height:44px;border-radius:12px;background:${V};opacity:0"></div>
+<div id="ticket" style="left:32px;top:128px;width:326px;height:392px;opacity:0">
+ <div class="tk" id="tTop" style="left:0;top:0;width:326px;height:222px;border-radius:20px 20px 0 0;border-bottom:0">
+  <svg width="30" height="30" viewBox="0 0 100 100" style="left:18px;top:18px" aria-hidden="true"><rect width="100" height="100" rx="24" fill="${V}"/><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/><path d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H44C37.5 51.3 32.5 54 30.7 60" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round"/></svg>
+  <div class="ti" style="left:58px;top:22px;font:600 15px/22px Inter">Lulit Beauty Salon</div>
+  <div id="conf" style="right:16px;top:18px;height:30px;padding:0 12px 0 8px;border-radius:15px;background:#E6F3F4;color:${TEAL};font:600 13px/30px Inter;display:flex;gap:4px;align-items:center;opacity:0">
+   <svg width="18" height="18" viewBox="0 0 24 24" style="position:static" aria-hidden="true"><path id="confck" pathLength="1" d="M5 12.5 10 17 19 7" fill="none" stroke="${TEAL}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg><span style="position:static">Confirmed</span></div>
+  <div class="ti" style="left:22px;top:64px;font:400 14px/20px Inter;color:#6A6A6A">Hair styling · 60 min</div>
+  <div class="ti" style="left:22px;top:96px;font:700 30px/36px Inter;letter-spacing:-.8px">Fri 12 Dec</div>
+  <div class="ti" style="left:22px;top:132px;font:700 30px/36px Inter;letter-spacing:-.8px;color:${V}">10:30 am</div>
+  <div class="ti" style="left:22px;top:182px;font:400 14px/20px Inter;color:#6A6A6A">Deposit</div>
+  <div class="ti" style="right:22px;top:182px;font:600 14px/20px Inter">ETB 150</div>
+ </div>
+ <svg id="perf" width="326" height="24" viewBox="0 0 326 24" style="left:0;top:210px;overflow:visible" aria-hidden="true">
+  <path d="M0 12H326" stroke="#fff" stroke-width="24"/>
+  <path id="perfL" pathLength="1" d="M20 12H306" stroke="#C9C9C9" stroke-width="2" stroke-linecap="round" stroke-dasharray=".001 .025"/>
+  <circle cx="0" cy="12" r="11" fill="#fff" stroke="#E2E2E2"/><circle cx="326" cy="12" r="11" fill="#fff" stroke="#E2E2E2"/>
+ </svg>
+ <div class="tk" id="tStub" style="left:0;top:222px;width:326px;height:170px;border-radius:0 0 20px 20px;border-top:0;transform-origin:0 0">
+  <div id="pay" style="left:22px;top:30px;width:282px;height:52px;border-radius:12px;background:${V};color:#fff;font:600 16px/52px Inter;text-align:center;overflow:hidden">
+   <span id="payL" style="left:0;right:0;top:0">Pay deposit · ETB 150</span>
+   <span id="payD" style="left:0;right:0;top:0;opacity:0">${[0,1,2].map(i=>`<span class="dot" style="left:${125+i*14}px"></span>`).join('')}</span>
+   <span id="payOk" style="left:0;right:0;top:0;opacity:0;display:flex;gap:6px;justify-content:center;align-items:center"><svg width="20" height="20" viewBox="0 0 24 24" style="position:static" aria-hidden="true"><path id="payck" pathLength="1" d="M5 12.5 10 17 19 7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg><span style="position:static">Paid</span></span>
+  </div>
+  <div style="left:22px;top:96px;font:400 13px/18px Inter;color:#6A6A6A">The rest, ETB 450, you pay at the salon.</div>
+ </div>
+</div>`;
+
+const sliverCols=[V,'#D9C4F7',TEAL,V,'#B48BF2'];
+$('#slivers').innerHTML=Array.from({length:14},(_,i)=>`<div class="sl" style="background:${sliverCols[i%5]}"></div>`).join('');
+
+$('#prog').innerHTML=[0,1,2,3].map(i=>`<div style="left:${i*89}px;width:83px;top:0;height:3px;border-radius:2px;background:rgba(34,34,34,.12);overflow:hidden"><div class="pf" style="inset:0;background:#222;transform-origin:left;transform:scaleX(0)"></div></div>`).join('');
+
+const heads=[
+ ['Find your place.','<span style="font-family:\'Noto Sans Ethiopic\'">ቦታ</span> means place. Barbers, salons, spas and clinics across Addis.'],
+ ['Pick your time.','See real open times and choose the one that suits you.'],
+ ['Hold it with a deposit.','A small deposit holds your spot. The rest you pay at the business.'],
+ ["You're booked.",'We will remind you before you go. Change of plans? Manage it in the app.']
+];
+$('#heads').innerHTML=heads.map((h,i)=>`<div class="hd" id="h${i}">${h[0].split(' ').map(w=>`<span class="w"><i>${w}</i></span>`).join(' ')}</div><div class="sb" id="s${i}" style="opacity:0">${h[1]}</div>`).join('');
+$$('.hd i').forEach(e=>gsap.set(e,{yPercent:115}));
+
+$('#word').innerHTML='Bota'.split('').map(c=>`<span class="w" style="position:relative"><i>${c}</i></span>`).join('');
+$('#taps').innerHTML=[0,1,2].map(i=>`<div class="tap" id="tap${i}"></div>`).join('');
+
+// Home for the returning user
+$('#home').innerHTML=`
+ <div style="left:70px;top:62px;font:700 23px/32px Sora;letter-spacing:-.8px;opacity:0" id="hWord">Bota</div>
+ <div id="hBody" style="left:0;top:110px;width:390px;height:734px">
+  <div style="left:20px;top:0;width:350px;height:52px;border-radius:26px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.12);font:500 15px/52px Inter;color:#6A6A6A;padding-left:48px" class="hc">Search barbers, salons, spas
+   <svg width="20" height="20" viewBox="0 0 24 24" style="left:18px;top:16px" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
+  ${['Barber','Hair','Nails','Spa','Clinic'].map((c,i)=>`<div class="hc" style="left:${20+i*72}px;top:72px;height:36px;width:64px;border-radius:18px;border:1px solid #DDDDDD;font:500 14px/34px Inter;text-align:center;${i===0?'background:#222;color:#fff;border-color:#222':''}">${c}</div>`).join('')}
+  <div class="hc" style="left:20px;top:132px;font:600 20px/26px Inter">Near you</div>
+  ${[0,1].map(i=>`<div class="sk hs" style="left:${20+i*180}px;top:172px;width:170px;height:170px;border-radius:16px"></div><div class="sk hs" style="left:${20+i*180}px;top:352px;width:120px;height:14px"></div><div class="sk hs" style="left:${20+i*180}px;top:374px;width:90px;height:12px"></div>`).join('')}
+  ${biz.slice(0,2).map((b,i)=>`<div class="hc" style="left:${20+i*180}px;top:172px;width:170px;height:170px;border-radius:16px;background:${b.t};display:grid;place-items:center">${ico[b.i].replace(/width="30" height="30"/,'width="56" height="56"')}</div><div class="hc" style="left:${20+i*180}px;top:350px;font:600 15px/20px Inter;width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.n}</div><div class="hc" style="left:${20+i*180}px;top:372px;font:400 13px/18px Inter;color:#6A6A6A">${b.a}</div>`).join('')}
+  <div class="hc" style="left:63px;top:636px;width:264px;height:60px;border-radius:30px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 28px rgba(0,0,0,.14)">
+   <div style="left:8px;top:8px;width:92px;height:44px;border-radius:22px;background:#F5F1FC;color:#7A30CA;font:600 14px/44px Inter;text-align:center">Explore</div>
+   ${[0,1,2].map(i=>`<svg width="22" height="22" viewBox="0 0 24 24" style="left:${126+i*46}px;top:19px" fill="none" stroke="#6A6A6A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${['<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>','<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'][i]}</svg>`).join('')}
+  </div>
+ </div>`;
+
+/* ---------- ribbon state ---------- */
+const RIB='M217 380 C 380 440 400 290 300 280 C 180 268 30 300 40 200 C 50 110 250 60 440 110';
+['#rpV','#rpW','#f1','#f2'].forEach(s=>$(s).setAttribute('d',RIB));
+const rp=$('#rpW'), L=rp.getTotalLength();
+const R={p:0,q:0}, W={r:0,x:217,y:380};
+function drawRib(){
+  const o=(1-R.p)-R.q, vis=(R.p>.002&&R.q<.998)?1:0;
+  $('#rpV').style.opacity=vis; rp.style.opacity=vis;
+  $('#rpV').style.strokeDashoffset=o; rp.style.strokeDashoffset=o;
+  const pt=rp.getPointAtLength(L*Math.min(R.p,1)); W.x=pt.x; W.y=pt.y;
+  $('#f1').setAttribute('opacity',R.p>=.335&&R.q<.30?1:0);
+  $('#f2').setAttribute('opacity',R.p>=.675&&R.q<.64?1:0);
+}
+function drawWhite(){ $('#white').style.clipPath=`circle(${W.r}px at ${W.x}px ${W.y}px)`; }
+
+/* ---------- timeline helpers ---------- */
+let RM=false;
+const D=(d)=>RM?Math.min(d,.15):d;
+function tw(tl,t,vars,pos){
+  const v={...vars};
+  if(RM){ v.duration=.15; v.ease='none'; if(v.stagger) v.stagger=0; }
+  tl.to(t,v,pos); return tl;
+}
+function from(tl,t,fromV,toV,pos){
+  const v={...toV};
+  if(RM){ v.duration=.15; v.ease='none'; if(v.stagger) v.stagger=0; const f={...fromV}; ['x','y','scale','yPercent','xPercent','rotation'].forEach(k=>delete f[k]); tl.fromTo(t,{...f,opacity:0},{...v,opacity:1},pos); return tl;}
+  tl.fromTo(t,fromV,v,pos); return tl;
+}
+function tap(tl,i,x,y,pos){ if(RM) return; tl.set('#tap'+i,{left:x,top:y},pos); tl.fromTo('#tap'+i,{scale:.5,opacity:.9},{scale:1.6,opacity:0,duration:.45,ease:'emDec',immediateRender:false},pos); }
+function headIn(tl,i,pos){
+  from(tl,`#h${i} i`,{yPercent:115},{yPercent:0,duration:.5,ease:'emDec',stagger:.035},pos);
+  from(tl,`#s${i}`,{opacity:0,y:8},{opacity:1,y:0,duration:.4,ease:'emDec'},`${pos}+=0.12`);
+}
+function headOut(tl,i,pos){
+  tw(tl,`#h${i} i`,{yPercent:-115,duration:.2,ease:'emAcc',stagger:.015},pos);
+  tw(tl,`#s${i}`,{opacity:0,y:-6,duration:.18,ease:'emAcc'},pos);
+}
+function progFill(tl,i,dur,pos){ tl.fromTo($$('.pf')[i],{scaleX:0},{scaleX:1,duration:dur,ease:'none'},pos); }
+
+/* ---------- build timelines ---------- */
+let master, mode='first', beats=[];
+function reset(){
+  gsap.killTweensOf('*');
+  R.p=0;R.q=0;W.r=0;W.x=217;W.y=380;drawRib();drawWhite();
+  gsap.set('#mStem',{strokeDashoffset:1}); gsap.set('#mFold',{opacity:0}); gsap.set('#mLoop',{x:-40});
+  gsap.set('#mStem,#mFold path:first-child',{stroke:'#fff'}); gsap.set('#mLoop path',{stroke:'#D9C4F7'}); gsap.set('#mFold path:last-child',{stroke:'#EBE1FB'});
+  gsap.set('#mark',{x:0,y:0,scale:1,opacity:1,transformOrigin:'50% 50%'}); gsap.set('#word',{x:0,y:0,scale:1,opacity:1});
+  gsap.set('#word i',{yPercent:115}); gsap.set('#gnd',{yPercent:0,opacity:1});
+  gsap.set('.card',{opacity:0,y:0,scale:1,clearProps:'left,top,width,height,borderRadius'});
+  biz.forEach(b=>gsap.set('#'+b.id,{left:b.x,top:b.y,width:212,height:92,borderRadius:16}));
+  gsap.set('.face',{opacity:1}); gsap.set('.sh1,.chip',{opacity:0,y:0}); gsap.set('.chip .fill',{scaleX:0}); gsap.set('.chip .lb',{color:'#222'});
+  gsap.set('#tline',{strokeDashoffset:1,opacity:1}); gsap.set('#morph',{left:36,top:345,width:100,height:44,borderRadius:12,backgroundColor:V,opacity:0,boxShadow:'0 0 0 rgba(0,0,0,0)'});
+  gsap.set('#ticket',{opacity:0,y:0}); gsap.set('#tTop .ti,#tTop svg,#perf,#tStub',{opacity:1}); gsap.set('#tStub',{rotation:0,y:0,x:0});
+  gsap.set('#conf',{opacity:0,scale:1}); gsap.set('#confck,#payck',{strokeDashoffset:1}); gsap.set('#payL',{opacity:1}); gsap.set('#payD,#payOk',{opacity:0}); gsap.set('#pay',{backgroundColor:V});
+  gsap.set('.sl',{x:0,y:0,rotation:0,opacity:0}); gsap.set('#prog,#signin,#cta',{opacity:0,y:0}); gsap.set('.pf',{scaleX:0});
+  gsap.set('.hd i',{yPercent:115}); gsap.set('.sb',{opacity:0,y:0}); gsap.set('#home',{opacity:0}); gsap.set('#hWord',{opacity:0});
+  gsap.set('.hc',{opacity:0,y:0}); gsap.set('.hs',{opacity:1}); gsap.set('#perfL',{strokeDashoffset:0});
+}
+function splash(tl){
+  beats.push({t:0,n:'Launch mark',d:'Stem and top bowl draw in one stroke (450 ms, emphasized decelerate). The fold appears (120 ms), then the loop slides out from behind the stem (spring 500 ms, bounce 0.15).',h:'None: the app is still opening'});
+  tw(tl,'#mStem',{strokeDashoffset:0,duration:.45,ease:'emDec'},.05);
+  tw(tl,'#mFold',{opacity:1,duration:.12,ease:'none'},.42);
+  if(RM) tw(tl,'#mLoop',{x:0},.5); else tl.to('#mLoop',{x:0,duration:S15.duration,ease:S15.ease},.5);
+  beats.push({t:.95,n:'Name',d:'The mark rises 26 pt (standard, 450 ms) while the letters of Bota rise through a mask, 40 ms apart (emphasized decelerate, 500 ms).',h:'None'});
+  tw(tl,'#mark',{y:-26,duration:.45,ease:'std'},.95);
+  from(tl,'#word i',{yPercent:115},{yPercent:0,duration:.5,ease:'emDec',stagger:.04},1.0);
+}
+function film(tl){
+  // UNFURL
+  tl.addLabel('unfurl',1.6);
+  beats.push({t:1.6,n:'Unfurl',d:'The loop of the B unrolls into a long ribbon (1.4 s). Its tip pulls a white circle across the violet, so the ribbon is the visible reason the screen changes.',h:'Soft tick as the white fills the screen'});
+  tw(tl,['#mark','#word'],{y:'-=40',opacity:0,duration:.25,ease:'emAcc'},1.66);
+  if(RM){ tl.set(R,{p:1,onUpdate:drawRib},1.6); tl.call(drawRib,null,1.6); tl.to(W,{r:1100,duration:.15,ease:'none',onUpdate:drawWhite},1.6); }
+  else{
+    tl.fromTo(R,{p:0},{p:1,duration:1.4,ease:'power1.inOut',onUpdate:()=>{drawRib();drawWhite();}},1.6);
+    tl.fromTo(W,{r:0},{r:1100,duration:1.25,ease:'power2.in',onUpdate:drawWhite},1.62);
+  }
+  // FIND
+  tl.addLabel('find',2.3);
+  beats.push({t:2.3,n:'Find your place',d:'Each business card springs in at the moment the ribbon passes behind it (spring 500 ms, bounce 0.2). Headline words rise through a mask, 35 ms apart.',h:'None'});
+  const cardT=[1.82,2.21,2.48];
+  ['#cC','#cB','#cA'].forEach((c,i)=>{ if(RM) from(tl,c,{},{duration:.15},2.3); else tl.fromTo(c,{opacity:0,y:18,scale:.94},{opacity:1,y:0,scale:1,duration:S20.duration,ease:S20.ease},cardT[i]); });
+  from(tl,'#prog',{opacity:0},{opacity:1,duration:.3,ease:'emDec'},2.3);
+  from(tl,'#signin',{opacity:0,y:-6},{opacity:1,y:0,duration:.4,ease:'emDec'},2.35);
+  headIn(tl,0,2.35);
+  from(tl,'#cta',{opacity:0,y:16},{opacity:1,y:0,duration:.5,ease:'emDec'},2.55);
+  progFill(tl,0,2.5,2.3);
+  if(!RM){ ['#cA','#cC'].forEach((c,i)=>tl.to(c,{y:i?3:-3,duration:1.1,ease:'sine.inOut',yoyo:true,repeat:1},3.0)); }
+  // PICK
+  tl.addLabel('pick',4.8);
+  beats.push({t:4.8,n:'Pick your time',d:'The ribbon reels in. The chosen card grows into the booking sheet (container transform, 500 ms, standard). Friday snaps to ink, then the ribbon lays itself down and becomes the 10:30 slot (spring 400 ms, bounce 0.15).',h:'Selection click on Friday and on 10:30'});
+  headOut(tl,0,4.8); headIn(tl,1,5.05); progFill(tl,1,2.5,4.8);
+  if(!RM) tl.to(R,{q:1,duration:.55,ease:'emAcc',onUpdate:drawRib},4.8); else tl.set(R,{q:1,onUpdate:drawRib},4.8);
+  tw(tl,['#cA','#cC'],{opacity:0,y:10,scale:.96,duration:.25,ease:'emAcc'},4.85);
+  tw(tl,'#cB .face',{opacity:0,duration:.12,ease:'none'},4.9);
+  tw(tl,'#cB',{left:16,top:92,width:358,height:482,borderRadius:24,duration:.5,ease:'std'},4.9);
+  from(tl,'#cB .sh1',{opacity:0,y:12},{opacity:1,y:0,duration:.4,ease:'emDec',stagger:.05},5.25);
+  from(tl,'#cB .day',{opacity:0,y:12},{opacity:1,y:0,duration:.4,ease:'emDec',stagger:.03},5.32);
+  from(tl,'#cB .tm',{opacity:0,y:12},{opacity:1,y:0,duration:.4,ease:'emDec',stagger:.025},5.42);
+  tap(tl,0,195,216,5.95);
+  tw(tl,'#d2',{scale:.97,duration:.1,ease:'std'},5.95); tw(tl,'#d2',{scale:1,duration:.2,ease:'std'},6.05);
+  tw(tl,'#d2 .fill',{scaleX:1,duration:.2,ease:'std'},6.0); tw(tl,'#d2 .lb',{color:'#fff',duration:.2,ease:'std'},6.0);
+  tw(tl,'#tline',{strokeDashoffset:0,duration:.35,ease:'power2.out'},6.35);
+  tap(tl,1,86,367,6.62);
+  if(RM) tw(tl,'#t3 .fill',{scaleX:1},6.62); else tl.to('#t3 .fill',{scaleX:1,duration:SSel.duration,ease:SSel.ease},6.62);
+  tw(tl,'#t3 .lb',{color:'#fff',duration:.2,ease:'std'},6.66);
+  tw(tl,'#tline',{opacity:0,duration:.15,ease:'none'},6.72);
+  // HOLD
+  tl.addLabel('hold',7.3);
+  beats.push({t:7.3,n:'Hold it',d:'The 10:30 slot lifts and becomes the ticket (550 ms, standard) while the sheet steps back. Pay turns into three dots while the payment runs, then teal with a check: the button tells you what is happening.',h:'Light tap on Pay, success when Paid'});
+  headOut(tl,1,7.3); headIn(tl,2,7.55); progFill(tl,2,2.4,7.3);
+  tl.set('#morph',{opacity:1},7.3); tl.set('#t3',{opacity:0},7.3);
+  if(!RM) tl.to('#morph',{scale:1.06,boxShadow:'0 10px 24px rgba(145,77,230,.35)',duration:.18,ease:'std'},7.3);
+  tw(tl,'#cB',{opacity:0,scale:.97,duration:.25,ease:'emAcc'},7.45);
+  tw(tl,'#morph',{left:32,top:128,width:326,height:392,borderRadius:20,scale:1,backgroundColor:'#ffffff',boxShadow:'0 6px 16px rgba(0,0,0,.12)',duration:.55,ease:'std'},7.45);
+  tl.set('#ticket',{opacity:1},7.95);
+  from(tl,'#tTop .ti,#tTop svg',{opacity:0,y:10},{opacity:1,y:0,duration:.35,ease:'emDec',stagger:.04},7.95);
+  from(tl,['#perf','#tStub'],{opacity:0},{opacity:1,duration:.25,ease:'emDec'},7.95);
+  tw(tl,'#morph',{opacity:0,duration:.2,ease:'none'},8.25);
+  tl.set('#ticket',{boxShadow:'none'},8.25);
+  tap(tl,2,195,378,8.5);
+  tw(tl,'#pay',{scale:.97,duration:.1,ease:'std'},8.5); tw(tl,'#pay',{scale:1,duration:.2,ease:'std'},8.6);
+  tw(tl,'#payL',{opacity:0,duration:.12,ease:'none'},8.55); tw(tl,'#payD',{opacity:1,duration:.12,ease:'none'},8.6);
+  if(!RM) tl.to('#payD .dot',{y:-5,duration:.25,ease:'sine.inOut',yoyo:true,repeat:3,stagger:.1},8.65);
+  tw(tl,'#payD',{opacity:0,duration:.12,ease:'none'},9.45);
+  tw(tl,'#pay',{backgroundColor:TEAL,duration:.25,ease:'std'},9.45);
+  tw(tl,'#payOk',{opacity:1,duration:.15,ease:'none'},9.5);
+  tw(tl,'#payck',{strokeDashoffset:0,duration:.3,ease:'emDec'},9.52);
+  // BOOKED
+  tl.addLabel('booked',9.9);
+  beats.push({t:9.9,n:"You're booked",d:'Confirmed arrives with a check (icon and word, never colour alone). The perforation runs, the stub tears a little, and ribbon pieces burst once (900 ms). This is the only celebration in the film.',h:'Success haptic as Confirmed lands'});
+  headOut(tl,2,9.9); headIn(tl,3,10.15); progFill(tl,3,1.9,9.9);
+  if(RM) from(tl,'#conf',{},{duration:.15},9.95); else tl.fromTo('#conf',{opacity:0,scale:.6},{opacity:1,scale:1,duration:S20.duration,ease:S20.ease},9.95);
+  tw(tl,'#confck',{strokeDashoffset:0,duration:.3,ease:'emDec'},10.05);
+  if(!RM){
+    tl.fromTo('#perfL',{strokeDashoffset:0},{strokeDashoffset:-.104,duration:.4,ease:'none'},10.1);
+    tl.to('#tStub',{rotation:-4,y:10,x:4,duration:STear.duration,ease:STear.ease},10.25);
+    const rnd=i=>{const s=Math.sin(i*12.9898)*43758.5453;return s-Math.floor(s);};
+    $$('.sl').forEach((e,i)=>{const a=-Math.PI*(.08+.84*rnd(i)), d=90+80*rnd(i+7);
+      tl.fromTo(e,{x:0,y:0,rotation:0,opacity:1},{x:Math.cos(a)*d,y:Math.sin(a)*d,rotation:(rnd(i+3)-.5)*540,duration:.6,ease:'emDec',immediateRender:false},10.25);
+      tl.to(e,{y:`+=${30+20*rnd(i+5)}`,opacity:0,duration:.35,ease:'emAcc'},10.8);});
+  }
+  // OUTRO
+  tl.addLabel('outro',11.8);
+  beats.push({t:11.8,n:'Loop',d:'The white closes back into the ticket, the logo returns, and the film runs again from the unfurl. Explore BOTA and Sign in work from the first second and never move.',h:'None'});
+  headOut(tl,3,11.8);
+  tw(tl,['#ticket','#tStub'],{opacity:0,y:-20,duration:.3,ease:'emAcc'},11.8);
+  tw(tl,'#prog',{opacity:0,duration:.2,ease:'none'},11.8);
+  tl.to(W,{r:0,x:195,y:324,duration:D(.5),ease:RM?'none':'power2.in',onUpdate:drawWhite},11.9);
+  tw(tl,['#mark','#word'],{y:'+=40',opacity:1,duration:.3,ease:'emDec'},12.35);
+  tl.addLabel('end',12.8);
+}
+function back(tl){
+  beats.push({t:1.6,n:'Into Home',d:'Returning user: the mark and the name fly to the Home header (shared element, 500 ms, standard) while the violet slides up and away. Home shows skeletons, then content fades in 40 ms apart.',h:'None'});
+  tl.set(W,{r:1200,x:195,y:422,onUpdate:drawWhite},1.6); tl.call(drawWhite,null,1.6);
+  tl.set('#home',{opacity:1},1.6);
+  tw(tl,'#gnd',{yPercent:-100,duration:.5,ease:'std'},1.6);
+  tw(tl,'#mark',{x:-150,y:-300,scale:.3,duration:.5,ease:'std'},1.6);
+  // lands on white: switch to the on-white logo colours (FOUNDATIONS: front #914DE6, loop #D2BDF6, fold #8442DD)
+  tw(tl,'#mStem',{stroke:'#914DE6',duration:.3,ease:'none'},1.7);
+  tw(tl,'#mLoop path',{stroke:'#D2BDF6',duration:.3,ease:'none'},1.7);
+  tw(tl,'#mFold path:first-child',{stroke:'#914DE6',duration:.3,ease:'none'},1.7);
+  tw(tl,'#mFold path:last-child',{stroke:'#8442DD',duration:.3,ease:'none'},1.7);
+  tw(tl,'#word',{opacity:0,duration:.2,ease:'emAcc'},1.6);
+  from(tl,'#hWord',{opacity:0,x:12},{opacity:1,x:0,duration:.35,ease:'emDec'},1.95);
+  from(tl,'#hBody .hc',{opacity:0,y:10},{opacity:1,y:0,duration:.35,ease:'emDec',stagger:.04},2.9);
+  tw(tl,'.hs',{opacity:0,duration:.2,ease:'none'},2.85);
+  tl.addLabel('end',3.8);
+}
+function build(){
+  if(master) master.kill();
+  beats=[]; reset();
+  master=gsap.timeline({paused:true,onComplete:()=>{ if(mode==='first'&&playing) master.play('unfurl'); else {playing=false;$('#play').textContent='Play';} }});
+  splash(master);
+  if(mode==='first') film(master); else back(master);
+  renderBeats(); master.timeScale(+$('#speed').value);
+  master.progress(0).pause(); if(playing) master.play();
+}
+/* ---------- panel ---------- */
+let playing=true;
+function renderBeats(){
+  const end=master.labels.end||master.duration();
+  $('#beats').innerHTML=beats.map((b,i)=>`<li data-t="${b.t}" tabindex="0"><span class="t">${b.t.toFixed(2)} s</span><div><b>${b.n}</b><p>${b.d}</p><p class="h">Haptic: ${b.h}</p></div></li>`).join('');
+  $('#track').innerHTML=beats.map((b,i)=>{const nx=i<beats.length-1?beats[i+1].t:end;return `<span data-t="${b.t}" style="left:${b.t/end*100}%;width:${(nx-b.t)/end*100}%">${b.n}</span>`}).join('');
+  $$('#beats li,#track span').forEach(el=>{const go=()=>{master.pause(+el.dataset.t+.001);playing=false;$('#play').textContent='Play';master.play();playing=true;$('#play').textContent='Pause';};el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+}
+function sync(){
+  const t=master.time(), end=master.labels.end||master.duration();
+  $('#scrub').value=Math.round(t/end*1000); $('#clock').textContent=t.toFixed(2)+' s';
+  let cur=0; beats.forEach((b,i)=>{if(t>=b.t-.001) cur=i;});
+  $$('#beats li').forEach((li,i)=>li.classList.toggle('on',i===cur));
+  $$('#track span').forEach((s,i)=>s.classList.toggle('on',i===cur));
+}
+$('#play').addEventListener('click',()=>{playing=!playing; $('#play').textContent=playing?'Pause':'Play'; if(playing){ if(master.progress()>=1) master.restart(); else master.play(); } else master.pause();});
+$('#replay').addEventListener('click',()=>{playing=true;$('#play').textContent='Pause';master.restart();});
+$('#scrub').addEventListener('input',e=>{playing=false;$('#play').textContent='Play';const end=master.labels.end||master.duration();master.pause(e.target.value/1000*end);});
+$('#speed').addEventListener('change',e=>master.timeScale(+e.target.value));
+$('#rm').addEventListener('change',e=>{RM=e.target.checked;build();});
+const setMode=m=>{mode=m;$('#mFirst').setAttribute('aria-pressed',m==='first');$('#mBack').setAttribute('aria-pressed',m!=='first');playing=true;$('#play').textContent='Pause';build();};
+$('#mFirst').addEventListener('click',()=>setMode('first'));
+$('#mBack').addEventListener('click',()=>setMode('back'));
+/* ---------- fit the phone ---------- */
+function fit(){
+  const box=$('#devbox'), avail=Math.min(box.parentElement.clientWidth,440), h=Math.max(480,innerHeight-40);
+  const s=Math.min(1,avail/406,h/860); $('#phone').style.transform=`scale(${s})`; box.style.width=406*s+'px'; box.style.height=860*s+'px';
+}
+const ro=new ResizeObserver(fit); ro.observe(document.body); fit();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){ RM=true; $('#rm').checked=true; playing=false; $('#play').textContent='Play'; }
+gsap.ticker.add(()=>{drawRib();drawWhite();if(master)sync();});
+build();
+const q=new URLSearchParams(location.search); if(q.has('t')){ playing=false; $('#play').textContent='Play'; if(q.get('mode')==='back') setMode('back'); playing=false; master.pause(+q.get('t')); }
+}
+</script>
+</body>
+</html>

@@ -185,26 +185,37 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 - **Apple:** launch must feel instant, and onboarding should be "fast, fun, and optional".
 - **Splash animations work best under about 2 seconds.** Uber was criticised when its logo intro slowed app opening.
 
-**The flow:**
-1. **Splash, about 1.2 s, while the app loads.**
-   - The violet tile springs in with a slight overshoot.
-   - The check draws itself.
-   - "bota" slides out from behind the tile.
-2. **Welcome film, first launch only.** One screen, no swiping. An 8-second loop of the real booking journey, with story-style progress bars:
+**The film: one ribbon, one booking (updated 2026-12-11).** The earlier slide-style film is replaced by one continuous shot with no cuts. The loop of the Ribbon B unrolls into a long ribbon. Its tip draws the screen from violet to white and leads the viewer from finding a place to a confirmed booking.
 
-   | Time | Animation | Headline |
-   |---|---|---|
-   | 0–2 s | Business cards glide up, one after another | "Find the best in Addis" |
-   | 2–4 s | The Friday chip snaps dark, then 10:30 snaps violet (a soft haptic on the device) | "Pick your time" |
-   | 4–6 s | The deposit card appears; the pay circle turns teal and a check draws | "Hold it with a deposit" |
-   | 6–8 s | The Confirmed card lifts, with a few confetti flecks | "You're booked" |
+| Time | Beat | What moves | Haptic |
+|---|---|---|---|
+| 0.00 s | Launch mark | The stem and top bowl draw in one stroke (450 ms, emphasized decelerate). The fold appears, then the loop slides out from behind the stem (spring 500 ms, bounce 0.15). | None |
+| 0.95 s | Name | The mark rises 26 pt; the letters of "Bota" rise through a mask, 40 ms apart. | None |
+| 1.60 s | Unfurl | The loop unrolls into a ribbon (1.4 s). Its tip pulls a white circle across the screen. | Soft tick |
+| 2.30 s | Find your place | Business cards spring in as the ribbon passes behind them (spring 500 ms, bounce 0.2). | None |
+| 4.80 s | Pick your time | The ribbon reels in. The middle card grows into the time sheet (shared element). Friday is tapped, and 10:30 fills violet (spring 400 ms, bounce 0.15). | Selection click |
+| 7.30 s | Hold it | The chosen time morphs into the ticket. Pay is tapped; three dots, then teal "Paid". | Light impact |
+| 9.90 s | You're booked | "Confirmed" springs in. The perforation marches and the stub tears off with a small burst. | Success |
+| 11.80 s | Back to the mark | White closes into the logo, then the film loops. | None |
 
-   - "Explore BOTA" (violet) and "Sign in" work from the first second. Nobody has to watch.
-   - With reduce-motion on, the first scene shows still.
-3. **Sign-in only when booking** (decision 23).
-4. **The big celebration** is saved for the first real booking.
+- **Returning users** skip the film. The mark flies to the Home header (shared element, 500 ms, standard), turning from its on-violet to its on-white colours. Home shows skeletons, then content fades in 40 ms apart.
+- "Explore BOTA" and "Sign in" work from the first second. Nobody has to watch.
+- **Reduce motion on:** every move becomes a 150 ms fade, and the ribbon is not drawn.
 
-Demo: board "Splash and welcome film" on the canvas (it loops).
+**Motion tokens (verified against the sources):**
+- **Curves:** from Flutter's `material/motion.dart` (Material 3):
+  - emphasized decelerate `Cubic(0.05, 0.7, 0.1, 1.0)` for things entering;
+  - emphasized accelerate `Cubic(0.3, 0, 0.8, 0.15)` for things leaving;
+  - standard `Cubic(0.2, 0, 0, 1)` for things moving on screen.
+- **Springs:** given as duration and bounce, the way SwiftUI's `.spring(duration:bounce:)` and Flutter's `SpringDescription.withDurationAndBounce` both define them (mass 1, stiffness 4π²/d², damping ratio 1 − bounce). Bounce 0.15 is subtle and 0.3 is noticeable (WWDC23 "Animate with springs"). The same numbers work on both platforms.
+
+**How it gets built in the app:**
+- Code, not a video file, so it is sharp at any size, small, and can react to taps.
+- The ribbon is a `CustomPainter` that draws part of one path (`PathMetric.extractPath`).
+- One `AnimationController`, with `Interval`s for the beats.
+- Haptics with `HapticFeedback`.
+
+**Prototype:** [BOTA first launch: motion prototype](https://claude.ai/artifact/XMEkD4bsxWgkNomXNqMYKs), with play, scrub, 0.25× speed, returning-user mode and reduce motion. Source: `docs/design/prototypes/first-launch.html` (GSAP 3.13).
 
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
@@ -315,6 +326,10 @@ These apply to every screen.
 - [Design Week: DesignStudio's Bélo for Airbnb](https://www.designweek.co.uk/issues/july-2014/designstudio-creates-symbol-of-belonging-for-airbnb-rebrand/) and [Dezeen: Airbnb rebrand](https://www.dezeen.com/2014/07/16/airbnb-rebrand-designstudio/)
 - [TidBITS: Rob Janoff explains the Apple bite](https://tidbits.com/2009/08/07/original-apple-logo-designer-explains-the-bite/)
 - [Google Fonts FAQ: open-source licences, commercial use](https://developers.google.com/fonts/faq)
+- [Flutter: material/motion.dart (durations and easing curves)](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/motion.dart)
+- [Flutter: SpringDescription.withDurationAndBounce](https://api.flutter.dev/flutter/physics/SpringDescription/SpringDescription.withDurationAndBounce.html)
+- [WWDC23: Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/)
+- [GSAP is now free, including all plugins (Webflow, 2025)](https://webflow.com/blog/gsap-becomes-free)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
 - [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)

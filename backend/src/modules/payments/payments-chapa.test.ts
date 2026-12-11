@@ -334,19 +334,42 @@ describe('refunds', () => {
 
   test("are sent to Chapa by Chapa's reference and wait while Chapa works", async () => {
     const { refund, payment } = await refunded();
-    expect(refund).toMatchObject({ status: 'PENDING', amountSantim: 5000 });
+    // The business cancelled: the customer gets the fee they paid on top back too.
+    expect(refund).toMatchObject({ status: 'PENDING', amountSantim: 5150 });
     expect(refund.sentAt).not.toBeNull();
     expect(refund.gatewayReference).toMatch(/^REF/);
     expect(fake.last('/v2/refunds')?.body).toMatchObject({
       payment_reference: (await t.db.select().from(payments).where(eq(payments.id, payment.id)))[0]
         ?.gatewayReference,
-      amount: 5000,
+      amount: 5150,
     });
 
     // Not sent a second time while waiting.
     t.clock.advance(60 * 60_000);
     await sendRefunds(jobDeps(), t.clock.now());
     expect(fake.requests.filter((r) => r.path === '/v2/refunds')).toHaveLength(1);
+  });
+
+  test("the customer's own early cancel returns the deposit; the fee stays with Chapa", async () => {
+    const scene = await checkout({ payout: true });
+    fake.set(scene.payment.merchantReference, 'SUCCESS');
+    await webhook(successEvent(scene.payment.merchantReference));
+    const cancel = await t.app.inject({
+      method: 'PATCH',
+      url: `/me/bookings/${scene.booking.id}`,
+      headers: bearer(scene.token),
+      payload: { status: 'CANCELLED' },
+    });
+    expect(cancel.statusCode).toBe(200);
+    const [refund] = await t.db.select().from(refunds);
+    expect(refund?.amountSantim).toBe(5000);
+  });
+
+  test('a payment Chapa shows as refunded still counts as paid', async () => {
+    const { booking, payment } = await checkout();
+    fake.set(payment.merchantReference, 'PARTIALLY_REFUNDED');
+    await webhook(successEvent(payment.merchantReference));
+    expect(await statusOf(booking.id)).toBe('CONFIRMED');
   });
 
   test("Chapa's refund webhook finishes it", async () => {

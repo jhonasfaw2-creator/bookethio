@@ -69,6 +69,12 @@ export async function paidPaymentOf(exec: Executor, bookingId: string): Promise<
  * Writes a refund in the caller's transaction; a job sends it to the payment company afterwards
  * (decision 25). One refund per payment; less than 1 ETB isn't sent. Returns the amount queued.
  */
+/**
+ * Everything the customer paid, the company's fee on top included: what goes back when the
+ * customer is not at fault (business cancels, double or late payment). BOTA bears the fee.
+ */
+export const fullRefundOf = (payment: Payment) => payment.amountSantim + payment.customerFeeSantim;
+
 export async function queueRefund(
   exec: Executor,
   payment: Payment,
@@ -328,7 +334,8 @@ export class PaymentService {
         .set({
           status: 'SUCCEEDED',
           paidAt: now,
-          gatewayFeeSantim: feeOnTop && result.feeSantim > 0 ? 0 : result.feeSantim,
+          gatewayFeeSantim: feeOnTop ? 0 : result.feeSantim,
+          customerFeeSantim: feeOnTop ? result.feeSantim : 0,
           gatewayReference: result.gatewayReference ?? payment.gatewayReference,
           updatedAt: now,
         })
@@ -433,7 +440,7 @@ export class PaymentService {
     reason: 'LATE_PAYMENT' | 'DUPLICATE',
     now: Date,
   ): Promise<void> {
-    const amount = await queueRefund(tx, payment, payment.amountSantim, reason, now);
+    const amount = await queueRefund(tx, payment, fullRefundOf(payment), reason, now);
     if (amount === 0) return;
     await notify(
       tx,

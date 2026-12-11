@@ -522,6 +522,8 @@ export const payments = pgTable(
     platformFeeSantim: integer('platform_fee_santim').notNull(),
     /** Paid by the company straight to the business (Chapa split). 0: BOTA holds it all. */
     splitSantim: integer('split_santim').notNull().default(0),
+    /** The company's fee the customer paid on top of the deposit (Chapa's default). */
+    customerFeeSantim: integer('customer_fee_santim').notNull().default(0),
     /** What the payment company charged, once known; an early customer cancel doesn't get it back. */
     gatewayFeeSantim: integer('gateway_fee_santim').notNull().default(0),
     checkoutUrl: text('checkout_url'),

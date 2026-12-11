@@ -17,7 +17,7 @@ import { bookingNotFound, invalidTransition, lockBooking } from './booking.servi
 import { isOverdue } from './expire.js';
 import { dropPast } from './reminders.js';
 import { AppError } from '../../lib/errors.js';
-import { paidPaymentOf, queueRefund } from '../payments/service.js';
+import { fullRefundOf, paidPaymentOf, queueRefund } from '../payments/service.js';
 import { paymentFacts, type PaymentFacts } from '../payments/views.js';
 
 const etbText = (santim: number) => `ETB ${santimToEtb(santim).toLocaleString('en-US')}`;
@@ -185,7 +185,7 @@ export class ProviderBookingService {
       let refundNote = '';
       const paid = booking.depositSantim > 0 ? await paidPaymentOf(tx, booking.id) : null;
       if (to === 'CANCELLED' && paid) {
-        const amount = await queueRefund(tx, paid, paid.amountSantim, 'BUSINESS_CANCELLED', now);
+        const amount = await queueRefund(tx, paid, fullRefundOf(paid), 'BUSINESS_CANCELLED', now);
         if (amount > 0) {
           refundNote = ` Your ${etbText(amount)} deposit is on its way back.`;
         }

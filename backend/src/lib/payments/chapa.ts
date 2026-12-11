@@ -83,6 +83,10 @@ const subaccountData = z.object({ subaccount_reference: z.string() });
 function paymentStatusOf(status: string): 'SUCCEEDED' | 'PENDING' | 'FAILED' {
   switch (status.toUpperCase()) {
     case 'SUCCESS':
+    // Refunded later (seen in test mode after a refund): it was paid.
+    case 'PARTIALLY_REFUNDED':
+    case 'FULLY_REFUNDED':
+    case 'REFUNDED':
       return 'SUCCEEDED';
     case 'FAILED':
     case 'CANCELLED':

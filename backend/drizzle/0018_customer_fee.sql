@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "customer_fee_santim" integer DEFAULT 0 NOT NULL;

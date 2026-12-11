@@ -65,6 +65,35 @@ final class DepositRefund {
   );
 }
 
+/// How an admin decided the customer's no-show dispute.
+enum DisputeState { open, refunded, rejected }
+
+/// A paid booking the business marked a no-show (BOTA decision 28): the
+/// customer may dispute it once, until [disputeBy].
+@immutable
+final class NoShowInfo {
+  const NoShowInfo({
+    required this.disputeBy,
+    required this.canDispute,
+    this.dispute,
+  });
+
+  final DateTime disputeBy;
+  final bool canDispute;
+  final DisputeState? dispute;
+
+  factory NoShowInfo.fromApi(Map<String, dynamic> json) => NoShowInfo(
+    disputeBy: DateTime.parse(json['disputeBy'] as String).toLocal(),
+    canDispute: json['canDispute'] == true,
+    dispute: switch (json['dispute']) {
+      'open' => DisputeState.open,
+      'refunded' => DisputeState.refunded,
+      'rejected' => DisputeState.rejected,
+      _ => null,
+    },
+  );
+}
+
 /// The deposit on a booking (BOTA decision 24): paid upfront to confirm,
 /// kept by the business on a late cancel or a no-show.
 @immutable
@@ -77,6 +106,7 @@ final class DepositInfo {
     required this.canMove,
     this.payBy,
     this.refund,
+    this.noShow,
   });
 
   final double amountETB;
@@ -95,6 +125,9 @@ final class DepositInfo {
   final bool canMove;
   final DepositRefund? refund;
 
+  /// Set when the business marked the booking a no-show.
+  final NoShowInfo? noShow;
+
   /// True while a cancel would still return the deposit.
   bool freeCancelAt(DateTime now) => now.isBefore(freeCancelUntil);
 
@@ -112,6 +145,9 @@ final class DepositInfo {
     refund: json['refund'] == null
         ? null
         : DepositRefund.fromApi(json['refund'] as Map<String, dynamic>),
+    noShow: json['noShow'] is Map<String, dynamic>
+        ? NoShowInfo.fromApi(json['noShow'] as Map<String, dynamic>)
+        : null,
   );
 }
 
@@ -166,6 +202,9 @@ final class CustomerBookingModel {
 
   /// Booked but not paid yet: the customer still has to pay to keep it.
   bool get needsPayment => status == BookingStatus.awaitingPayment;
+
+  /// The business marked it a no-show and the customer may still say so.
+  bool get canDispute => deposit?.noShow?.canDispute == true;
 
   /// Builds from the API's booking shape. The API returns provider and
   /// service summaries; the model's `ServiceProviderModel` and `ServiceModel`

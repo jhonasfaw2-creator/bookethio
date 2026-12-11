@@ -385,6 +385,36 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
   }
 
+  Future<void> _dispute(CustomerBookingModel booking) async {
+    final String? reason = await showDialog<String>(
+      context: context,
+      builder: (_) => DisputeDialog(booking: booking),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      final updated = await CustomerApi.instance.disputeNoShow(
+        booking.id,
+        reason,
+      );
+      if (!mounted) return;
+      setState(() {
+        _bookings = _bookings
+            .map((b) => b.id == updated.id ? updated : b)
+            .toList();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Dispute sent. We'll let you know what we decide."),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _pay(CustomerBookingModel booking) async {
     final CustomerBookingModel? paid = await Navigator.of(context)
         .push<CustomerBookingModel>(
@@ -571,6 +601,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
               emptyMessage:
                   'Cancelled, declined and unanswered requests appear here.',
               onDetails: _showDetails,
+              onDispute: _dispute,
             ),
           ],
         ),
@@ -589,9 +620,11 @@ class _BookingList extends StatelessWidget {
     this.onReschedule,
     this.onRate,
     this.onPay,
+    this.onDispute,
   });
 
   final ValueChanged<CustomerBookingModel>? onPay;
+  final ValueChanged<CustomerBookingModel>? onDispute;
   final List<CustomerBookingModel> bookings;
   final String emptyTitle;
   final String emptyMessage;
@@ -631,6 +664,9 @@ class _BookingList extends StatelessWidget {
           onPay: bookings[index].needsPayment && onPay != null
               ? () => onPay?.call(bookings[index])
               : null,
+          onDispute: bookings[index].canDispute && onDispute != null
+              ? () => onDispute?.call(bookings[index])
+              : null,
         ),
       ),
     );
@@ -645,10 +681,14 @@ class _BookingCard extends StatelessWidget {
     this.onReschedule,
     this.onRate,
     this.onPay,
+    this.onDispute,
   });
 
   final CustomerBookingModel booking;
   final VoidCallback onDetails;
+
+  /// Set while a no-show can still be disputed.
+  final VoidCallback? onDispute;
 
   /// Set while the deposit still has to be paid.
   final VoidCallback? onPay;
@@ -778,6 +818,17 @@ class _BookingCard extends StatelessWidget {
                   ],
                 ),
               ),
+            if (onDispute != null) ...<Widget>[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: onDispute,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                icon: const Icon(Icons.gavel_outlined, size: 18),
+                label: const Text('I was there: dispute'),
+              ),
+            ],
             if (onPay != null) ...<Widget>[
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -1759,6 +1810,22 @@ String? depositSummary(CustomerBookingModel booking, DateTime now) {
         "Your $amount refund didn't go through. We're looking into it.",
     };
   }
+  final NoShowInfo? noShow = d.noShow;
+  if (noShow != null) {
+    final String amount = formatEtb(d.amountETB);
+    return switch (noShow.dispute) {
+      DisputeState.open =>
+        'Marked as a no-show. We are looking at your dispute.',
+      DisputeState.rejected =>
+        'Marked as a no-show. The no-show stands; the business keeps the '
+            '$amount deposit.',
+      DisputeState.refunded => 'Your dispute was accepted.',
+      null when noShow.canDispute && now.isBefore(noShow.disputeBy) =>
+        'Marked as a no-show, so the business keeps the $amount deposit. '
+            'Were you there? Dispute it by ${formatDayTime(noShow.disputeBy)}.',
+      null => 'Marked as a no-show. The business kept the $amount deposit.',
+    };
+  }
   if (!d.paid) {
     final DateTime? payBy = d.payBy;
     if (booking.needsPayment && payBy != null && now.isBefore(payBy)) {
@@ -1787,4 +1854,68 @@ String cancelConsequence(CustomerBookingModel booking, DateTime now) {
   }
   return 'Cancel your appointment at $place? It is too late for a free '
       'cancellation, so the business keeps your $amount deposit.';
+}
+
+/// Asks why the customer disputes a no-show. Pops with the reason, or null.
+class DisputeDialog extends StatefulWidget {
+  const DisputeDialog({super.key, required this.booking});
+
+  final CustomerBookingModel booking;
+
+  @override
+  State<DisputeDialog> createState() => _DisputeDialogState();
+}
+
+class _DisputeDialogState extends State<DisputeDialog> {
+  final TextEditingController _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String reason = _reason.text.trim();
+    return AlertDialog(
+      title: const Text('Dispute the no-show'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${widget.booking.provider.name} says you didn\'t come. Tell us '
+            'what happened. BOTA decides, and refunds the deposit if you '
+            'were there. You can dispute once.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reason,
+            maxLength: 500,
+            maxLines: 4,
+            minLines: 2,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText:
+                  'For example: I arrived at 10:05 and the shop was closed.',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Not now'),
+        ),
+        FilledButton(
+          onPressed: reason.isEmpty
+              ? null
+              : () => Navigator.pop(context, reason),
+          child: const Text('Send dispute'),
+        ),
+      ],
+    );
+  }
 }

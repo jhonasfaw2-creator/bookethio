@@ -21,7 +21,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     _report = AdminApi.instance.reports();
   }
 
-  void _reload() => setState(() => _report = AdminApi.instance.reports());
+  void _reload() => setState(() {
+    _report = AdminApi.instance.reports();
+  });
 
   String _fmt(num value) {
     if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';

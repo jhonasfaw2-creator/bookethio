@@ -26,7 +26,9 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
 
   Future<List<AdminBusiness>> _load() =>
       AdminApi.instance.businesses(status: VerificationStatus.pending);
-  void _reload() => setState(() => _pending = _load());
+  void _reload() => setState(() {
+    _pending = _load();
+  });
 
   Future<void> _review(
     AdminBusiness business,

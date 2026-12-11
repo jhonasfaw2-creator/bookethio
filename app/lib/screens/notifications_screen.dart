@@ -197,6 +197,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'BOOKING_REMINDER' => Icons.alarm_outlined,
     'BOOKING_RESCHEDULED' => Icons.update_outlined,
     'PAYMENT_REFUNDED' => Icons.account_balance_wallet_outlined,
+    'BOOKING_NO_SHOW' => Icons.event_busy_outlined,
+    'NO_SHOW_DISPUTED' || 'DISPUTE_DECIDED' => Icons.gavel_outlined,
+    'PAYOUT_SENT' => Icons.payments_outlined,
     _ => Icons.notifications_none_outlined,
   };
 

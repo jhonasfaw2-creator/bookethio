@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/admin_models.dart';
+import '../models/admin_payments.dart';
 import 'api_client.dart';
 
 class AdminOverviewData {
@@ -15,7 +16,7 @@ class AdminOverviewData {
   final List<Map<String, dynamic>> recentActivity;
 }
 
-class AdminApi {
+class AdminApi implements AdminPaymentsSource {
   AdminApi._();
   static final AdminApi instance = AdminApi._();
   final ApiClient _api = ApiClient();
@@ -144,6 +145,75 @@ class AdminApi {
         'name': category.name,
         'iconName': category.iconName,
         'isActive': category.isActive,
+      },
+    );
+  }
+
+  // ── Payments (decision 28) ──
+
+  List<Map<String, dynamic>> _rows(Map<String, dynamic> json, String key) =>
+      (json[key] as List).cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<AdminRefund>> failedRefunds() async => _rows(
+    await _api.get('/admin/refunds?status=FAILED'),
+    'refunds',
+  ).map(AdminRefund.fromApi).toList();
+
+  @override
+  Future<List<AdminDispute>> openDisputes() async => _rows(
+    await _api.get('/admin/disputes?status=OPEN'),
+    'disputes',
+  ).map(AdminDispute.fromApi).toList();
+
+  @override
+  Future<List<OwedBusiness>> owed() async => _rows(
+    await _api.get('/admin/payouts/owed'),
+    'businesses',
+  ).map(OwedBusiness.fromApi).toList();
+
+  @override
+  Future<List<AdminPayment>> payments({String? query}) async => _rows(
+    await _api.get(_path('/admin/payments', {'q': query})),
+    'payments',
+  ).map(AdminPayment.fromApi).toList();
+
+  @override
+  Future<void> retryRefund(String id) async {
+    await _api.post('/admin/refunds/$id/retry');
+  }
+
+  @override
+  Future<void> resolveRefund(String id, String note) async {
+    await _api.post('/admin/refunds/$id/resolve', body: {'note': note});
+  }
+
+  @override
+  Future<void> decideDispute(
+    String id, {
+    required bool refund,
+    required String note,
+  }) async {
+    await _api.post(
+      '/admin/disputes/$id/decide',
+      body: {'refund': refund, 'note': note},
+    );
+  }
+
+  @override
+  Future<void> recordPayout({
+    required String businessId,
+    required double amountETB,
+    required String reference,
+    String? note,
+  }) async {
+    await _api.post(
+      '/admin/payouts',
+      body: {
+        'businessId': businessId,
+        'amountETB': amountETB,
+        'reference': reference,
+        if (note != null && note.isNotEmpty) 'note': note,
       },
     );
   }

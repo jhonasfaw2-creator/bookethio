@@ -27,7 +27,9 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     query: _searchCtrl.text,
     status: _statusFilter,
   );
-  void _reload() => setState(() => _bookings = _load());
+  void _reload() => setState(() {
+    _bookings = _load();
+  });
 
   @override
   void dispose() {

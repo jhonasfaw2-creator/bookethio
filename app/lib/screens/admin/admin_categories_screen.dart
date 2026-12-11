@@ -23,8 +23,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     _categories = AdminApi.instance.categories();
   }
 
-  void _reload() =>
-      setState(() => _categories = AdminApi.instance.categories());
+  void _reload() => setState(() {
+    _categories = AdminApi.instance.categories();
+  });
 
   Future<void> _edit([AdminCategory? category]) async {
     final name = TextEditingController(text: category?.name ?? '');

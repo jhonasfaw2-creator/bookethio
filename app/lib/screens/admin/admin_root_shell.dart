@@ -7,6 +7,7 @@ import 'admin_overview_screen.dart';
 import 'admin_users_screen.dart';
 import 'admin_businesses_screen.dart';
 import 'admin_bookings_screen.dart';
+import 'admin_payments_screen.dart';
 import 'admin_categories_screen.dart';
 import 'admin_verification_screen.dart';
 import 'admin_reports_screen.dart';
@@ -46,34 +47,28 @@ class _AdminRootShellState extends State<AdminRootShell> {
       Icons.storefront,
     ),
     _AdminDestination('Bookings', Icons.event_note_outlined, Icons.event_note),
+    _AdminDestination('Payments', Icons.payments_outlined, Icons.payments),
     _AdminDestination('Categories', Icons.category_outlined, Icons.category),
     _AdminDestination('Verification', Icons.verified_outlined, Icons.verified),
     _AdminDestination('Reports', Icons.bar_chart_outlined, Icons.bar_chart),
     _AdminDestination('Settings', Icons.settings_outlined, Icons.settings),
   ];
 
-  Widget _buildScreen() {
-    switch (_index) {
-      case 0:
-        return const AdminOverviewScreen();
-      case 1:
-        return const AdminUsersScreen();
-      case 2:
-        return const AdminBusinessesScreen();
-      case 3:
-        return const AdminBookingsScreen();
-      case 4:
-        return const AdminCategoriesScreen();
-      case 5:
-        return const AdminVerificationScreen();
-      case 6:
-        return const AdminReportsScreen();
-      case 7:
-        return const AdminSettingsScreen();
-      default:
-        return const AdminOverviewScreen();
-    }
-  }
+  /// In the order of [_destinations].
+  static const _screens = <Widget>[
+    AdminOverviewScreen(),
+    AdminUsersScreen(),
+    AdminBusinessesScreen(),
+    AdminBookingsScreen(),
+    AdminPaymentsScreen(),
+    AdminCategoriesScreen(),
+    AdminVerificationScreen(),
+    AdminReportsScreen(),
+    AdminSettingsScreen(),
+  ];
+
+  Widget _buildScreen() =>
+      _index < _screens.length ? _screens[_index] : _screens.first;
 
   @override
   Widget build(BuildContext context) {

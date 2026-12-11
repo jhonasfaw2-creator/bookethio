@@ -28,7 +28,9 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
     status: _statusFilter,
   );
 
-  void _reload() => setState(() => _businesses = _load());
+  void _reload() => setState(() {
+    _businesses = _load();
+  });
 
   @override
   void dispose() {

@@ -25,7 +25,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   Future<List<AdminUser>> _load() =>
       AdminApi.instance.users(query: _searchCtrl.text, role: _roleFilter);
-  void _reload() => setState(() => _users = _load());
+  void _reload() => setState(() {
+    _users = _load();
+  });
 
   @override
   void dispose() {

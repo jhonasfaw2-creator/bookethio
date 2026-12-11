@@ -24,7 +24,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     _data = AdminApi.instance.overview();
   }
 
-  void _reload() => setState(() => _data = AdminApi.instance.overview());
+  void _reload() => setState(() {
+    _data = AdminApi.instance.overview();
+  });
 
   @override
   Widget build(BuildContext context) {

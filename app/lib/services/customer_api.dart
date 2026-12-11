@@ -161,6 +161,18 @@ class CustomerApi {
     return CustomerBookingModel.fromApi(json);
   }
 
+  /// Says the customer was not a no-show; an admin decides (decision 28).
+  Future<CustomerBookingModel> disputeNoShow(
+    String bookingId,
+    String reason,
+  ) async {
+    final json = await _api.post(
+      '/me/bookings/$bookingId/dispute',
+      body: {'reason': reason},
+    );
+    return CustomerBookingModel.fromApi(json);
+  }
+
   // ── Reviews ───────────────────────────────────────────────────────────────
 
   /// A business's reviews, newest first. Public.

@@ -80,6 +80,17 @@ describe('AfroMessage', () => {
     expect(message).not.toContain(TOKEN);
     expect(message).not.toContain('911223344');
     expect(message).not.toContain('482913');
+    expect(message).toContain('bad sender');
+  });
+
+  test("keeps AfroMessage's reason, with numbers hidden", async () => {
+    const f = fakeFetch(200, {
+      acknowledge: 'error',
+      response: { errors: ['+251911223344 is unverified contact number.'] },
+    });
+    await expect(sender(f.fetch).sendText('+251911223344', 'x')).rejects.toThrow(
+      /: <phone> is unverified contact number\.$/,
+    );
   });
 
   test('a refused request or a network failure fails', async () => {

@@ -18,6 +18,13 @@ const TIMEOUT_MS = 10_000;
 export const otpText = (code: string, minutes: number) =>
   `${code} is your BOTA code. It expires in ${String(minutes)} minutes. Never share it.`;
 
+/** The company's own reason, for the log: phone numbers hidden, kept short. */
+export function reasonOf(body: unknown): string {
+  const errors = (body as { response?: { errors?: unknown } } | null)?.response?.errors;
+  const first: unknown = Array.isArray(errors) ? (errors as unknown[])[0] : undefined;
+  return typeof first === 'string' ? first.replace(/\+?\d{9,13}/g, '<phone>').slice(0, 200) : '';
+}
+
 /** Ethiopian SMS companies take numbers as 2519…/2517…, without the plus. */
 export const toLocalE164 = (phone: string) => phone.replace(/^\+/, '');
 
@@ -91,7 +98,7 @@ export class AfroMessageSender extends HttpSmsSender {
     const ack = (body as { acknowledge?: unknown } | null)?.acknowledge;
     if (status !== 200 || ack !== 'success') {
       throw new SmsError(
-        `AfroMessage refused the message to ${maskPhone(phone)} (HTTP ${String(status)}, ${String(ack)})`,
+        `AfroMessage refused the message to ${maskPhone(phone)} (HTTP ${String(status)}, ${String(ack)}): ${reasonOf(body)}`,
       );
     }
   }

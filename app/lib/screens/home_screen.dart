@@ -377,11 +377,8 @@ class _SearchTrigger extends StatelessWidget {
   }
 }
 
-/// Horizontally scrollable categories + trailing "See all" item (§19.1.3).
-///
-/// Launch set (§19.1): the seven spec'd verticals — Beauty, Barber, Fitness,
-/// Medical, Auto, Photography, Cleaning. [MockData.categories] additionally
-/// carries `moving`, which ships with the categories destination later.
+/// Horizontally scrollable categories from the server, plus a trailing
+/// "See all" item.
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     required this.categories,

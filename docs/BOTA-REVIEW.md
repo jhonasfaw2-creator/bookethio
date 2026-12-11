@@ -3,7 +3,7 @@
 > **Update 2026-12-11:** the payment model changed. Instead of a BOTA-only booking fee, each business sets a deposit and BOTA keeps 10% of it, split at Chapa so BOTA never holds the business's share (decisions 24–27 in [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md)). The risks named below (settlement, refunds of provider money) are handled there: Chapa subaccount splits, a refund outbox, and a live test in Chapa test mode.
 
 Date: 2026-12-09 · Reviewed against `main` at 7242d4a (backend 342 tests, app 82 tests, CI green).
-Status: **review only. Nothing in this document has been built.** It waits for approval.
+Status: approved 2026-12-10. Phases 0–3 are built; current status is in the [README](../README.md) and [ROADMAP.md](ROADMAP.md). This file is kept as the record of the review and is not updated.
 
 Every "existing state" below was checked in the code, not taken from the README.
 

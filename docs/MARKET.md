@@ -26,7 +26,7 @@ Researched 2026-12-08. Public web sources only; app sizes and current features a
 
 ## How we are different (proposal, to decide)
 
-1. **Customers who show up.** The booking fee is a no-show shield. If the customer doesn't come, the provider gets the fee (or a share), so they lose nothing. Nobody else offers this.
+1. **Customers who show up.** The deposit is a no-show shield. If the customer doesn't come, the business keeps it (BOTA takes 10%), so they lose little. Nobody else offers this.
 2. **Book or join the line.** Ethiopia runs on walk-ins and *werefa* (queues). Customers book a time, **or** join the line remotely and get a ping when it's almost their turn.
 3. **Providers run it from Telegram.** New bookings arrive in Telegram with Accept / Decline buttons. No new habit, no dashboard to learn. (After launch.)
 4. **Every everyday service, not only salons:** barbers, beauty, clinics and dentists, garages and car wash, tailors (holiday dresses), photographers, tutors, gyms. Cinemas and hotels later.

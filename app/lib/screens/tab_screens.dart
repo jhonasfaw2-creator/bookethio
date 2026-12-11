@@ -7,7 +7,6 @@ import '../design_system/app_typography.dart';
 import '../models/category_model.dart';
 import '../models/booking_models.dart';
 import '../models/customer_model.dart';
-import '../models/mock_data.dart'; // Used only by the debug booking fixture.
 import '../widgets/rate_visit_sheet.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
@@ -1061,9 +1060,7 @@ class _DetailLine extends StatelessWidget {
 
 /// Profile tab (§19.5): account, favorites, booking history shortcut,
 /// settings, support, legal, and logout — grouped cards over the slate
-/// canvas. All data arrives via constructor parameters with [MockData]
-/// defaults, so real user data and auth can be connected later without
-/// touching this widget (§24).
+/// canvas. All data arrives via constructor parameters.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
@@ -1083,10 +1080,10 @@ class ProfileScreen extends StatefulWidget {
     this.onSignIn,
   });
 
-  /// Signed-in customer identity; defaults to the demo [CustomerModel].
+  /// Signed-in customer; null when browsing without an account.
   final CustomerModel? customer;
 
-  /// Saved/favorite businesses; defaults to [MockData.savedProviders].
+  /// Saved/favorite businesses.
   final List<ServiceProviderModel>? savedProviders;
 
   /// Upcoming bookings count for the history shortcut badge.

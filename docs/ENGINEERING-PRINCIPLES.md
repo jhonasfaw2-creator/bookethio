@@ -1,7 +1,7 @@
 # Engineering principles: what we copy from the big booking platforms
 
 **The rule:**
-- Every engineering decision in BookEthio is backed by a real reference: open-source code, official docs, or published engineering writing from companies running booking or payment systems at scale.
+- Every engineering decision in BOTA is backed by a real reference: open-source code, official docs, or published engineering writing from companies running booking or payment systems at scale.
 - Each source below was checked to exist.
 - When no public source exists, we say so instead of guessing.
 
@@ -28,7 +28,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
 - **Sources:**
   - [Shopify Engineering: Deconstructing the Monolith](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity)
   - [InfoQ summary](https://www.infoq.com/news/2019/07/shopify-modular-monolith)
-- **BookEthio:**
+- **BOTA:**
   - One Fastify server with modules (`auth`, `providers`, `bookings`, `notifications`).
   - Each module has its own routes, rules and schemas.
 
@@ -44,7 +44,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Cal.com's [blog](https://cal.com/blog/double-booking) describes checking availability before confirming.
   - A public pull request fixed a case where reschedules skipped that check.
   - That is the weakness of app-level checks. Ours can't be skipped, because the database enforces it.
-- **BookEthio:** `bookings_no_overlap` in `backend/drizzle/0005_bookings_no_overlap.sql`. Proven by a test where two people book the same slot at the same moment.
+- **BOTA:** `bookings_no_overlap` in `backend/drizzle/0005_bookings_no_overlap.sql`. Proven by a test where two people book the same slot at the same moment.
 
 ### 3. Idempotency keys on actions that create things: ✅ done
 - **The problem:**
@@ -59,23 +59,23 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - [Stripe API docs](https://docs.stripe.com/api/idempotent_requests)
   - [Implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys), by the Stripe engineer who wrote the Stripe post
   - [Airbnb: Avoiding Double Payments in a Distributed Payments System](https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb)
-- **BookEthio:**
+- **BOTA:**
   - `withIdempotency()` in `backend/src/lib/idempotency.ts`; `Idempotency-Key` on `POST /bookings`.
   - The app sends one key per attempt (`app/lib/services/idempotency_key.dart`) and keeps it only after a lost connection.
   - **Where we differ on purpose:**
     - Our booking is one database transaction, so a parallel duplicate waits and replays instead of getting brandur.org's 409 "in progress".
     - Failed attempts are not saved, because they created nothing.
 
-### 4. Reminders before the appointment: 🗓 with real SMS (roadmap step 7)
+### 4. Reminders before the appointment: ✅ done (built as decision 21)
 - **What the big ones did:**
   - Fresha sends up to three automated reminders ahead of an appointment.
   - Booksy claims reminders cut no-shows by up to 70%. That is vendor marketing with no study given. Independent-looking figures across vendors cluster around 30–40%.
 - **Sources:**
   - [Fresha help centre: automated messages](https://www.fresha.com/help-center/knowledge-base/marketing/125-automated-messages-overview)
   - [Booksy: appointment reminders](https://biz.booksy.com/blog/appointment-reminders-help-you-cut-no-shows)
-- **Plan:** reminders 24 hours and 2 hours before. Together with the booking fee, this is our answer to no-shows.
+- **Built:** reminders 24 hours and 2 hours before, in the app and by SMS. Together with the deposit, this is our answer to no-shows.
 
-### 5. Only people who really booked can review: 🗓 with reviews (roadmap step 4)
+### 5. Only people who really booked can review: ✅ done (built as decision 14)
 - **What the big ones did:**
   - Booking.com lets only customers who booked through it write a review, after the stay.
   - It removes reviews from guests who cancelled and never came.
@@ -84,7 +84,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - A review is allowed only on a booking marked `COMPLETED`, by the account that made it.
   - `NO_SHOW` and `CANCELLED` bookings can't be reviewed.
 
-### 6. Built for weak networks and older phones: 🗓 app-wiring days
+### 6. Built for weak networks and older phones: 🟡 retries done; caching and image loading are checked in the UI/UX redesign
 - **What the big ones did:**
   - Uber built Uber Lite for older Android phones and unreliable connections.
   - It was about 5 MB, maps were only shown on request, and it learned frequent destinations to save typing.
@@ -150,7 +150,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - The app opens those same pages, so the store listings and the app always show one text.
   - The texts are first drafts: BookEthio, Addis Ababa, 13+. They still need the support email and a legal review before launch.
 
-### 12. Where personal data is stored: ⚠️ decide before hosting (roadmap step 9)
+### 12. Where personal data is stored: ⚠️ decide before hosting (Phase 4)
 - **What the law says:** Ethiopia's Personal Data Protection Proclamation No. 1321/2024 (in force since July 2024) is reported to require personal data collected in Ethiopia to be stored on servers in Ethiopia. Transfers abroad are restricted.
 - **Sources:**
   - [Michalsons: the Ethiopian data protection law](https://www.michalsons.com/blog/the-ethiopian-data-protection-law/75488)
@@ -284,7 +284,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - The app opens straight to Home. Sign-in is asked for only at Continue after choosing a time, the Bookings tab, notifications and List your business, and returns to the same place.
   - Phone, one code, and for a new account only the name. Everyone starts as a customer; a business is added from List your business.
 
-### 24. Deposits set by the business, kept on a late cancel or no-show 🟡
+### 24. Deposits set by the business, kept on a late cancel or no-show ✅
 - **The rule (Booksy No-Show Protection, Fresha payment policies):** the business chooses how much is paid upfront (a percentage or the full price, per service if it wants). A client who cancels inside the business's window, or doesn't come, loses it; earlier, it is returned. Booksy's own figure: 20% fewer cancellations a month after turning it on (company data).
 - **Sources:**
   - [Booksy: No-Show Protection](https://biz.booksy.com/en-us/features/no-show-protection)
@@ -298,7 +298,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - The business marks a no-show 15 minutes after the start and can use the time. The business cancels: the customer gets everything back.
   - BOTA keeps 10% of each deposit; the rest is the business's.
 
-### 25. Paying: hold the time, confirm from webhook and from the return, only once 🟡
+### 25. Paying: hold the time, confirm from webhook and from the return, only once ✅
 - **The rule (Stripe):** a checkout holds limited stock and releases it when the session expires. Fulfil from the webhook (required, the customer may never come back) and also from the return page (faster), with a fulfilment that is safe to run twice or at once. Every payment-creating request carries an idempotency key so a retry never charges twice; Chapa v2 requires one.
 - **Sources:**
   - [Stripe: manage limited inventory with Checkout](https://docs.stripe.com/payments/checkout/managing-limited-inventory)
@@ -312,7 +312,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Confirming locks the payment row: twice or at the same moment, it confirms once. A payment that lands after the hold ended confirms if the time is still free, otherwise it is refunded automatically. A second payment for the same booking is refunded.
   - Refunds are written in the same transaction as the cancel and sent afterwards by a job with the refund's own id as its idempotency key (the outbox of decision 22).
 
-### 26. Two payment companies behind one interface 🟡
+### 26. Two payment companies behind one interface 🟡 Chapa done; telebirr direct postponed
 - **The rule:** one small interface (start checkout, verify, refund) with one implementation per company, so the booking rules never depend on which company took the money.
 - **Sources:**
   - [Chapa v2: split payments to a subaccount](https://docs.chapa.global/docs/v2/integrations/split-payment)
@@ -323,7 +323,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - telebirr direct: everything lands in BOTA's merchant account, so BOTA records what it owes each business and pays out. To be checked against Ethio Telecom's official H5 guide when the merchant account exists.
   - A mock company with its own pay/fail page, for development and tests only; refused in production.
 
-### 27. Chapa API v2: split checkout, signed webhooks checked against the API 🟡
+### 27. Chapa API v2: split checkout, signed webhooks checked against the API ✅
 - **The rule:** money moves on Chapa's word only. Every webhook, callback and return is a nudge to ask Chapa's verify API. Nothing in a request body is trusted beyond the reference.
 - **Sources:**
   - [Chapa v2: accept payments (hosted checkout, cents, Idempotency-Key, reference in the checkout URL)](https://docs.chapa.global/docs/v2/integrations/accept-payment)
@@ -348,7 +348,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - What Chapa sends to `callback_url`. We accept it as a GET nudge.
   - The customer phone format. We don't send the phone yet.
 
-### 28. Admin for money: failed refunds, no-show disputes, what BOTA owes 🟡
+### 28. Admin for money: failed refunds, no-show disputes, what BOTA owes ✅
 - **The rule:** any money the app can't settle by itself goes to a person, and every action a person takes is audited in the same transaction (decision 17's audit log).
 - **Sources:**
   - [Stripe: how disputes work (customer disputes, merchant answers with evidence in 7–21 days, the issuer decides; the whole thing takes 2–3 months)](https://docs.stripe.com/disputes/how-disputes-work)
@@ -361,7 +361,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - For businesses without a Chapa subaccount, BOTA holds the deposit. It is owed once the visit is done, the customer cancelled late, or a no-show's dispute day passed (or the dispute went the business's way). Until then it shows as on hold. Owed = kept deposits less BOTA's 10% and the company's fee, less payouts recorded by an admin. A payout over what is owed is refused, and the business is told when money is sent.
 - **Not done:** paying businesses automatically (Chapa transfers API) waits for live keys.
 
-### 29. Share links and QR codes: one web page per business that opens the app 🟡
+### 29. Share links and QR codes: one web page per business that opens the app ✅
 - **The rule:** a business's link works for everyone. Without the app it is a normal web page; with the app, Android opens the app straight away.
 - **Sources:**
   - [Android: verify App Links (the system reads `https://<host>/.well-known/assetlinks.json`; changes can take up to seven days to reach phones on Android 15+)](https://developer.android.com/training/app-links/verify-android-applinks)
@@ -376,7 +376,7 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - `/.well-known/assetlinks.json` is served once `ANDROID_CERT_SHA256` is set (the release signing key's fingerprint), so the https link itself opens the app.
 - **Not done yet:** iOS universal links (Apple's page didn't load for checking; done with the iOS build), and the store link goes live with the Play Store listing.
 
-### 30. Real SMS: AfroMessage or GeezSMS behind one sender 🟡
+### 30. Real SMS: AfroMessage or GeezSMS behind one sender ✅
 - **The rule:** BOTA makes and checks its own login codes (hashed, 5 minutes, decision 6); the SMS company only delivers text. Switching companies is one setting, and a failed send never locks a person out.
 - **Sources:**
   - AfroMessage developer docs (afromessage.com/developers; the page is built by JavaScript, read from its own bundle): `GET https://api.afromessage.com/api/send` with `Authorization: Bearer <token>`; `from` = identifier id, `sender` = a verified sender name, `to`, `message`, `callback`; the answer's `acknowledge` is `success` or `error`.
@@ -401,4 +401,4 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
 
 1. Before planning, find the reference for each major decision and check that it exists.
 2. The plan gets a **References** section that maps each decision to its sources.
-3. Add the decision here with its status (✅ done, ⏭ next, 🗓 planned).
+3. Add the decision here with its status (✅ done, 🟡 partly done, ⏭ next, 🗓 planned, ⚠️ open question).

@@ -1,6 +1,6 @@
-# BookEthio backend
+# BOTA backend
 
-The API server for the BookEthio app: TypeScript, Fastify, Zod, Drizzle and PostgreSQL. Design: [docs/superpowers/specs/2026-12-08-backend-design.md](../docs/superpowers/specs/2026-12-08-backend-design.md).
+The API server for the BOTA app: TypeScript, Fastify, Zod, Drizzle and PostgreSQL. How the parts fit together: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). Why: [docs/ENGINEERING-PRINCIPLES.md](../docs/ENGINEERING-PRINCIPLES.md) and [docs/adr/](../docs/adr/).
 
 ## What you need
 
@@ -113,23 +113,23 @@ Customers only see businesses that are new or verified, whose owner's account is
 
 ## Bookings and notifications
 
-| Route                                                                                           | Who                  | What                                                                                                  |
-| ----------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET /providers/:id/availability?serviceId&days`                                                | anyone               | Free slots, every 30 minutes, Addis Ababa time, for `days` (1–60, default 14) from today              |
-| `POST /bookings`                                                                                | customer or provider | Book a slot. Optional `notes`, and `guestName` / `guestPhone` to book for someone else                |
-| `GET /me/bookings`                                                                              | customer or provider | Your bookings, latest first. Status is lowercase: `pending`, `confirmed`, `completed`, `cancelled`    |
-| `PATCH /me/bookings/:id`                                                                        | customer or provider | `{ status: "CANCELLED" }` or `{ scheduledAt }` to move it, before it starts                           |
-| `GET /providers/me/bookings?status&from&to`                                                     | provider             | Your appointments. Dates are Addis `YYYY-MM-DD`; default 30 days back to 60 ahead                     |
-| `PATCH /providers/me/bookings/:id`                                                              | provider             | Accept, decline, start (from 15 min before), complete or no-show (after start), cancel (before start) |
-| `GET /me/notifications`, `PATCH /me/notifications/:id/read`, `PATCH /me/notifications/read-all` | signed in            | In-app notifications, newest first, with `unreadCount`                                                |
-| `GET` / `PUT /me/notifications/preferences`                                                     | signed in            | `{ inAppNotificationsEnabled }`                                                                       |
+| Route                                                                                           | Who                  | What                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /providers/:id/availability?serviceId&days`                                                | anyone               | Free slots, every 30 minutes, Addis Ababa time, for `days` (1–60, default 14) from today                                                      |
+| `POST /bookings`                                                                                | customer or provider | Book a slot. Optional `notes`, and `guestName` / `guestPhone` to book for someone else                                                        |
+| `GET /me/bookings`                                                                              | customer or provider | Your bookings, latest first. Status is lowercase: `awaiting_payment`, `pending`, `confirmed`, `completed`, `cancelled`, `declined`, `expired` |
+| `PATCH /me/bookings/:id`                                                                        | customer or provider | `{ status: "CANCELLED" }` or `{ scheduledAt }` to move it, before it starts                                                                   |
+| `GET /providers/me/bookings?status&from&to`                                                     | provider             | Your appointments. Dates are Addis `YYYY-MM-DD`; default 30 days back to 60 ahead                                                             |
+| `PATCH /providers/me/bookings/:id`                                                              | provider             | Accept, decline, start (from 15 min before), complete or no-show (after start), cancel (before start)                                         |
+| `GET /me/notifications`, `PATCH /me/notifications/:id/read`, `PATCH /me/notifications/read-all` | signed in            | In-app notifications, newest first, with `unreadCount`                                                                                        |
+| `GET` / `PUT /me/notifications/preferences`                                                     | signed in            | `{ inAppNotificationsEnabled }`                                                                                                               |
 
 Rules:
 
 - A slot needs at least 60 minutes' notice and can be at most 60 days ahead.
 - A paused, suspended or rejected business takes no bookings.
 - The price and length are copied when the booking is made, so later edits don't change it.
-- The database refuses overlapping bookings at one business (an exclusion constraint), so two people can never get the same time.
+- The database refuses overlapping bookings on the same chair at one business (an exclusion constraint), so two people can never get the same time.
 - One customer may hold at most 3 upcoming bookings at one business.
 - For a booking made for someone else, the provider sees the guest's name and phone (or the booker's phone if no guest phone was given), plus `bookedBy`.
 
@@ -162,6 +162,44 @@ Six sample businesses (barbers, beauty, gym, clinic, car care) so testers and ap
 pnpm db:seed-demo
 ```
 
+## Payments, reviews, photos, share links
+
+| Route                                                              | Who       | What                                                                                  |
+| ------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------- |
+| `GET /payments/methods`                                            | anyone    | Which payment methods are switched on                                                 |
+| `POST /me/bookings/:id/pay`                                        | customer  | Start paying the deposit; returns the checkout URL                                    |
+| `POST /me/bookings/:id/payment/check`                              | customer  | Ask the gateway now instead of waiting for the webhook                                |
+| `POST /me/bookings/:id/dispute`                                    | customer  | `{ reason }`. Dispute a no-show once, within 24 hours                                 |
+| `GET /payments/return`                                             | browser   | Where Chapa sends the customer back after paying                                      |
+| `POST /payments/webhooks/chapa`                                    | Chapa     | Signature-checked; every payment is then verified with Chapa's API                    |
+| `GET` / `PUT /providers/me/payout`                                 | provider  | The bank or telebirr account deposits are split to (only the last 4 digits come back) |
+| `POST /bookings/:id/review`                                        | customer  | Rate a completed visit within 30 days, once                                           |
+| `GET /providers/:id/reviews`                                       | anyone    | A business's reviews                                                                  |
+| `POST /providers/me/reviews/:id/reply`                             | provider  | One public reply per review                                                           |
+| `PUT` / `DELETE /me/photo`                                         | signed in | Profile photo                                                                         |
+| `PUT /providers/me/cover`, `POST` / `DELETE /providers/me/gallery` | provider  | Cover photo and a gallery of up to 8                                                  |
+| `GET /uploads/:key`                                                | anyone    | A stored photo (WebP, metadata removed)                                               |
+| `POST` / `DELETE /me/devices`                                      | signed in | Register or remove a phone for push                                                   |
+| `GET /providers/by-slug/:slug`                                     | anyone    | A business by its share-link name                                                     |
+| `GET /b/:slug`                                                     | browser   | The business's public web page                                                        |
+
+The deposit itself is set with `PATCH /providers/me` (`deposit`, with `type` set to `PERCENT`, `FIXED` or `FULL`). The rules for holds, cancels, moves, no-shows and refunds are decisions 24–28 in `docs/ENGINEERING-PRINCIPLES.md`.
+
+`/payments/mock/*` exists only with `PAYMENTS_MOCK=true`: a stand-in checkout page for local runs.
+
+### Settings for outside services
+
+All in `.env` (see `.env.example`). Never commit keys.
+
+| Service           | Settings                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SMS               | `SMS_PROVIDER=mock`, `afromessage` (`AFROMESSAGE_TOKEN`, `AFROMESSAGE_IDENTIFIER_ID`, `AFROMESSAGE_SENDER`) or `geezsms` (`GEEZSMS_TOKEN`, `GEEZSMS_SHORTCODE_ID`) |
+| Payments          | `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `PUBLIC_BASE_URL` (https), or `PAYMENTS_MOCK=true`                                                                     |
+| Push              | `FCM_SERVICE_ACCOUNT`                                                                                                                                              |
+| Android App Links | `ANDROID_PACKAGE_NAME`, `ANDROID_CERT_SHA256`                                                                                                                      |
+
+To test Chapa locally, expose the server with `cloudflared tunnel --url http://localhost:3000`. Set `PUBLIC_BASE_URL` to the address it prints, and set the webhook URL in the Chapa dashboard to `<address>/payments/webhooks/chapa`. The address changes on every start.
+
 ## Admin
 
 Every `/admin/*` route needs a signed-in **admin**. Anyone else gets 401 (not signed in) or 403. The role is read from the database on every request, so a removed admin loses access at once.
@@ -187,7 +225,18 @@ Every `/admin/*` route needs a signed-in **admin**. Anyone else gets 401 (not si
 | `CATEGORY_EXISTS`    | 409    | A category with that name already exists |
 | `NOT_FOUND`          | 404    | Unknown user, business or category       |
 
-Why it works this way: `docs/ENGINEERING-PRINCIPLES.md`, decisions 7–9.
+Payment routes:
+
+| Route                                                    | What                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /admin/payments`                                    | Every payment with fees, split and refund                                                  |
+| `GET /admin/refunds?status`                              | Refunds, e.g. the failed ones                                                              |
+| `POST /admin/refunds/:id/retry`                          | Send a failed refund again                                                                 |
+| `POST /admin/refunds/:id/resolve`                        | `{ note }`. Mark a refund settled by hand                                                  |
+| `GET /admin/disputes`, `POST /admin/disputes/:id/decide` | No-show disputes: refund the customer or keep the no-show                                  |
+| `GET /admin/payouts/owed`, `POST /admin/payouts`         | What BOTA owes businesses without a payout account; record a payout (never more than owed) |
+
+Why it works this way: `docs/ENGINEERING-PRINCIPLES.md`, decisions 7–9 and 28.
 
 ## Scripts
 
@@ -212,8 +261,11 @@ src/
   server.ts         starts it, shuts down cleanly on Ctrl+C / SIGTERM
   config.ts         every setting, checked at startup
   db/               connection, tables (schema.ts), migrations runner
-  lib/              errors, error handler, logging
+  jobs/             the timer that runs background jobs
+  lib/              errors, auth, money, phone, SMS, payments, photos, push, logging
   modules/<area>/   routes + rules + schemas for one area (auth, bookings, …)
+  cli/              create-admin, seed-demo, prune-idempotency
+legal/              privacy policy, terms and delete-account page, served at /legal/*
 test/               shared test setup (real PostgreSQL via Testcontainers)
 drizzle/            migration files: committed, never edited after merge
 ```

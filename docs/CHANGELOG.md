@@ -1,0 +1,197 @@
+# Changelog
+
+What was built and tested, by date. Newest first. Decision numbers refer to [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md).
+
+## 2026-12-11
+
+**Real SMS (Phase 3, decision 30).**
+- Login codes and reminders can go through AfroMessage or GeezSMS. `SMS_PROVIDER` picks the company and its token goes in `backend/.env`.
+- If the SMS company refuses a code, the code is deleted and the app asks the person to try again. The company's reason is logged with the phone number masked.
+- Tried live with AfroMessage and the code arrived on a real phone. A beta AfroMessage account sends only to numbers verified in its dashboard.
+- Backend: 540 tests.
+
+**Share links and QR codes (Phase 3, decision 29).**
+- Every business has a booking link, `<address>/b/<slug>`. The business tab shows it with a QR code, a copy button and a share button.
+- In a browser the link opens a web page with the services, prices and deposits, plus preview tags for Telegram and WhatsApp. Its button opens the app on that business (`bota://b/<slug>`).
+- Android App Links are ready. They switch on once BOTA has a domain and a release signing key (`ANDROID_CERT_SHA256`).
+- Tried live through a Cloudflare tunnel and on a phone.
+- Backend: 526 tests. App: 167 tests.
+
+**Amharic postponed.** The app stays English for launch; the language switch remains for later.
+
+**Payments admin and no-show disputes (Phase 2, decision 28).**
+- A paid no-show is recorded with its time and the customer is told. The customer can dispute it once, within 24 hours.
+- New admin Payments screen with three tabs:
+  - *Needs attention:* open disputes (refund the customer or keep the no-show) and failed refunds (retry, or mark settled by hand).
+  - *Owed:* deposits BOTA holds for businesses without a payout account. A recorded payout can't be more than what is owed.
+  - *All payments:* every payment, with fees, the split and any refund.
+- Every admin action goes into the audit log.
+- Fixed: admin screens crashed in debug builds on reload or search.
+- Tried live in Chapa test mode:
+  - The refund path returned ETB 102.50 (deposit plus fee).
+  - The reject path kept the deposit.
+  - A second dispute on the same booking was refused.
+- Backend: 519 tests. App: 164 tests.
+
+**Payments in the app (Phase 2).**
+- Customers see each service's deposit. "Book and pay" holds the time for 15 minutes and opens the pay screen.
+- The booking confirms by itself when the customer returns from Chapa.
+- Booking cards show:
+  - whether the deposit is still to be paid,
+  - the deposit once paid,
+  - how a refund is going.
+- The cancel dialog says whether the deposit comes back.
+- Businesses set their deposit (percent, fixed amount or full price), the free-cancel window and the bank or telebirr account they are paid into.
+- Every rule was tried live in Chapa test mode:
+  - pay;
+  - unpaid hold released after 15 minutes;
+  - one free move, with a second move refused;
+  - early cancel refunded;
+  - business cancel refunded with the fee;
+  - late cancel and late move refused or kept;
+  - no-show allowed only 15 minutes after the start.
+- App: 157 tests.
+
+**First real Chapa payment (test mode).**
+- Chapa adds its fee on top for the customer: a deposit of ETB 50 means ETB 51.25 paid. The server accepts this.
+- When the customer is not at fault, the refund includes that fee, and BOTA bears it.
+- Backend: 506 tests.
+
+**Chapa API v2 (Phase 2, decision 27).**
+- Each deposit is split at Chapa: 90% to the business's subaccount, 10% to BOTA.
+- Webhooks are signature-checked, and every payment is verified with Chapa's API before it counts.
+- Refunds still in progress at Chapa are followed until done.
+- Backend: 502 tests.
+
+**Deposits (Phase 2, decisions 24–26).**
+- A deposit is at least 10% and at least ETB 50.
+- The time is held for 15 minutes while the customer pays.
+- Cancel before the free-cancel window: refund minus the gateway fee, or one free move.
+- Late cancel or no-show: the business keeps the deposit.
+- Business cancels: full refund.
+- Late or double payments are refunded.
+- Refunds go out through a queue that retries.
+- Backend: 460 tests.
+
+**Push notifications.**
+- Android registers its Firebase Installation ID after sign-in.
+- A push that arrives while the app is open refreshes the bookings.
+- Tested on a real phone: a booking accepted on the web reached the phone in about 5 seconds.
+
+**Phase 1 finished.** Push live once the server key is set.
+
+## 2026-12-10
+
+**Phase 1 (decisions 21–23).**
+- **Reminders** go out 24 hours and 2 hours before a booking, in the app and by SMS. Each is sent at most once, even across restarts.
+- **Cancellation policy** on every business page.
+- **Browsing without an account.** Sign-in is asked for only when booking, and the person returns to where they were.
+- **Push notifications, server side.** Uses an outbox through Firebase Cloud Messaging.
+- **Chair count.** A business can serve several customers at once. Double booking is still refused, per chair.
+- Backend: 415 tests. App: 124 tests.
+
+**Decisions.**
+- Name: BOTA for now. The store app ID waits until the name is final.
+- Chair count moves into Phase 1.
+- Spec review: [BOTA-REVIEW.md](BOTA-REVIEW.md).
+
+**End-to-end check in a browser** (customer and provider side by side). Fixed what it found:
+- The provider dashboard was a stub showing 0. It now shows real numbers.
+- Provider booking tabs grouped bookings wrongly. Only allowed actions are offered now.
+- Placeholder names on Home were replaced with real data.
+- Browsers were blocked from sending PATCH and DELETE (CORS).
+
+## 2026-12-09
+
+**Phase 0** (PR #15):
+- Unanswered requests expire after 24 hours.
+- "Declined" is its own status.
+- A timer runs background jobs.
+- Ratings are sorted fairly.
+- Opening hours are set in one place.
+
+**Full check of every screen.**
+- Demo text and made-up data removed:
+  - the fake calendar,
+  - the fixed badge count,
+  - "Demo code: 123456",
+  - the `mock://photo.jpg` profile photo.
+- Account deletion added: in the app, plus a web page at `/legal/delete-account`, as Apple and Google require (decision 13).
+- Privacy policy, terms of service and help pages written.
+- Found: Ethiopia's data protection law may require hosting in Ethiopia (decision 12).
+
+**Reviews and photos (decisions 14–15).**
+- **Reviews:**
+  - Rate a completed visit within 30 days, one review per booking.
+  - The business can reply once, in public.
+- **Photos:**
+  - Profile photo, business cover and a gallery of up to 8.
+  - Every photo is re-encoded, with GPS and device data removed.
+  - Fixed a hole that let someone claim another person's photo.
+
+**App connected to the new backend.**
+- Returning users go straight home.
+- An expired login renews itself quietly.
+- A dropped connection never signs anyone out.
+- Real booking references (`BE-7KQ2MX`) show on every side.
+
+**First two-phone test** (a provider on a Galaxy S20, a customer on a Galaxy M13). Fixes:
+- city-wide browsing;
+- real opening times;
+- Edit Profile works;
+- sign-out works;
+- one account can be both a customer and a business.
+
+**Backend piece 5: admin.**
+- Users, businesses, categories, bookings and reports.
+- Suspending a user signs them out everywhere.
+- Every admin action goes into an append-only audit log.
+- Backend: 306 tests.
+
+**Safe retries for bookings.** An `Idempotency-Key` header, Stripe-style, so a double tap or a retry never books twice.
+
+**Backend piece 4: slots, bookings, notifications.**
+- Free slots every 30 minutes in Addis Ababa time.
+- The database refuses double bookings.
+- Booking for someone else.
+- At most 3 upcoming bookings per customer at one business.
+- Backend: 258 tests.
+
+## 2026-12-08
+
+**Backend piece 3: categories and providers.**
+- 8 categories.
+- One-step business onboarding; a business is live right away.
+- Services with prices in birr; weekly hours and days off.
+- Search, filter and sort.
+- Demo data for testers and app reviewers.
+- Backend: 194 tests.
+
+**First run on a real phone** (Samsung Galaxy S20, Android 13): login, onboarding and a published business.
+
+**Backend piece 2: login.**
+- Phone number plus a 6-digit code.
+- Rate limits.
+- Refresh tokens with reuse detection.
+- Roles assigned by the server.
+- Backend: 108 tests.
+
+**Backend piece 1: foundation.**
+- Strict TypeScript.
+- Commit hooks: format, Conventional Commits, secret scan.
+- Settings checked at startup.
+- One error format for the whole API.
+- Logs that hide tokens, codes and phone numbers.
+- PostgreSQL 18 with migrations.
+- Docker.
+- CI and CodeQL.
+
+**Backend design approved.**
+- Stack: TypeScript, Fastify, Zod, Drizzle and PostgreSQL ([ADR 0001](adr/0001-backend-stack.md)).
+- Login by phone number and one-time code.
+- Times in Addis Ababa time.
+- Money in santim.
+
+**App recovered.**
+- All 75 Dart files were recovered from the debug build on a phone, after the original folder was lost in a PC format.
+- Backed up to a private GitHub repository.

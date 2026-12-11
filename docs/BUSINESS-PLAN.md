@@ -1,6 +1,6 @@
 # Business plan: costs, testers, what makes us different, marketing
 
-Written 2026-12-08. Prices are estimates from public information; confirm each when paying.
+Written 2026-12-08, money model updated 2026-12-11 (deposits replace the booking fee). Prices are estimates from public information; confirm each when paying.
 Competitor research is in [MARKET.md](MARKET.md).
 
 ## 1. Costs
@@ -30,11 +30,11 @@ Competitor research is in [MARKET.md](MARKET.md).
 |---|---|---|
 | Server (API + database + HTTPS) | ~$6–12 | One small cloud server (2 GB RAM) |
 | Database backups | ~$1–3 | Off-site copy, every night |
-| SMS (login codes, reminders) | grows with users | Estimate ~1,000–2,000 birr/month at launch; ask AfroMessage / GeezSMS for current per-SMS price |
+| SMS (login codes, reminders) | grows with users | AfroMessage, chosen 2026-12-11: about 0.17 birr per SMS plus a monthly plan |
 | Push notifications | $0 | Firebase Cloud Messaging is free |
 | Error tracking | $0 | Sentry free plan |
 | Email | $0 | Zoho Mail free plan, or Gmail |
-| Chapa fees | ~2.5–3.5% of each payment | Taken from the payment, not paid upfront |
+| Chapa fees | ~2.5–3.5% of each payment | Added on top for the customer; BOTA pays it when it refunds a customer who wasn't at fault |
 
 ### Marketing (you control this)
 
@@ -43,7 +43,6 @@ Competitor research is in [MARKET.md](MARKET.md).
 | Micro-influencers on TikTok / Instagram (10k–50k followers) | 3–5 people, paid per post or with free bookings |
 | TikTok / Instagram / Telegram ads | small daily budget during Genna and Timket weeks |
 | Street team (students) paid per active provider | e.g. 100–200 birr per provider who gets 3 real bookings |
-| Launch promo: booking fee free | costs nothing upfront, only income you don't take yet |
 
 ### Totals
 
@@ -86,7 +85,7 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 
 | Their real problem | What we give them |
 |---|---|
-| Customers book and don't show up | **No-show protection.** The customer pays a small fee to book; if they don't come, **the provider gets it.** |
+| Customers book and don't show up | **No-show protection.** The business sets a deposit the customer pays to book; on a no-show or a late cancel **the business keeps it.** |
 | Phone ringing while they work (clippers in hand) | Bookings arrive in the app, later also in **Telegram**, with Accept/Decline. No calls. |
 | No website, hard to be found | **A free web page for every business** (e.g. `app-name.app/abebe-salon`) with services, prices, hours, reviews and a Book button, plus a **QR code** for the door. |
 | Posting on TikTok and Telegram but no way to book | **Their own booking link** to put in every post |
@@ -110,11 +109,10 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 | v1 (launch) | January | Later |
 |---|---|---|
 | Book a time, instant confirmation | Join the line from home (live wait time) | Cinemas and hotels |
-| Booking fee via Chapa + no-show protection | Telegram bot for providers | Mini app inside Telebirr / M-PESA |
+| Deposits via Chapa + no-show protection | Telegram bot for providers | Mini app inside Telebirr / M-PESA |
 | Prices upfront, real reviews | Referral codes | Quiet-hour deals |
-| Reminders | Loyalty: 5th booking fee free | Provider subscriptions (optional) |
+| Reminders | Loyalty rewards | Provider subscriptions (optional) |
 | Provider share link + QR + free web page | | |
-| Promo switch (fee free at launch) | | |
 | Amharic + English | | |
 
 ## 4. Marketing plan
@@ -127,7 +125,6 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 
 **Phase 2: launch (Dec 23 → Jan 19). Ride the holidays.**
 - Campaign: **"Book your Genna look. Skip the line."** Genna (Jan 7) and Timket (Jan 19) are the busiest weeks of the year for salons and barbers.
-- **Booking fee free** during the launch.
 - **3–5 micro-influencers** filming a booking: tap, arrive, no waiting.
 - Providers post their booking link; QR posters on every door.
 
@@ -144,7 +141,7 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 |---|---|
 | Empty app (no providers → no customers) | Supply first, one area, sign them up by hand. **Better 100 providers in one area than 100 spread across the city.** |
 | Providers don't care (BeQetero's fate) | Lead with what makes or saves them money: no-show protection, free web page, new customers. Zero work for them. |
-| Customers won't pay to book | The fee buys a **guaranteed slot with no waiting.** Free at launch, then small. The value is obvious on holiday rush days. |
+| Customers won't pay a deposit | The deposit buys a **guaranteed slot with no waiting**, and comes back on an early cancel. The business chooses the amount (at least 10% and ETB 50). |
 | After the first visit, they call directly | Make repeat booking easier than calling: "Book again", reminders, loyalty. Accept some leakage. |
 | Bad providers hurt trust | Reviews from real bookings, quick removal, support via Telegram |
 | Running out of money | Costs ~$15/month. Grow on revenue. |

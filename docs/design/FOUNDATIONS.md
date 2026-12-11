@@ -50,9 +50,9 @@ Each uses three colours and a different font, shown on the same splash and Home 
 
 ## Decisions
 
-### Colour: Airbnb's structure, an engineered accent (decided 2026-12-11)
+### Colour: Airbnb's structure, Rich Berry accent (decided 2026-12-11)
 
-The owner chose Airbnb's colours exactly, with Airbnb's red replaced by a colour picked by measurement rather than taste.
+The owner chose Airbnb's colours exactly, with Airbnb's red replaced by **Rich Berry**. This will be reviewed once every screen is designed; if Berry doesn't carry the right energy, the fallback is violet `#914DE6` or a blue.
 
 | Role | Colour | Where it is used |
 |---|---|---|
@@ -61,12 +61,32 @@ The owner chose Airbnb's colours exactly, with Airbnb's red replaced by a colour
 | Grey | `#6A6A6A` | Secondary text (5.4:1 on white) |
 | Line | `#DDDDDD` | Borders and dividers |
 | Soft fill | `#F7F7F7` | Search field, quiet backgrounds |
-| **Accent: BOTA violet** | **`#914DE6`** (proposed) | The main action on a screen (Book, Pay), the selected tab, saved hearts, the logo |
-| Accent tint | `#F4EEFD` | Selected time slot or chip background |
+| **Accent: Rich Berry** | **`#B52D62`** | The main action on a screen (Book, Pay), the selected tab, saved hearts, the logo. White text on it: 5.97:1 |
+| Berry pressed | `#9D0D4F` | Button while pressed |
+| Berry tint | `#FDEFF2` | Selected time slot or chip background (Berry text on it 5.35:1) |
 
 The neutrals match Airbnb's as reconstructed by the design community; Airbnb does not publish its palette.
 
-**How the accent was chosen** (`docs/design/tools/accent_search.py`, re-runnable):
+**Status colours**, chosen to stay apart from Berry and from each other:
+
+| Status | Colour | White text |
+|---|---|---|
+| Success (confirmed, paid) | `#087E8B` teal | 4.81:1 |
+| Error (failed, refused) | `#D92D20` red | 4.83:1 |
+| Warning (waiting, expiring) | `#B25E09` amber | 4.67:1 |
+
+Success is teal, not green. That keeps it away from Berry and doubles its distance from error red for red-green colour-blind users (0.085 → 0.158).
+
+**Rule: status is never colour alone.** Every status shows an icon and a word ("Confirmed", "Payment failed"), as WCAG 1.4.1 requires. This is what makes Berry safe. On its own, Berry is close to success green for red-green colour-blind users (worst-case distance 0.032). With teal success and icon-plus-word statuses, nobody has to tell them apart by colour.
+
+**Why Berry over violet and red:**
+- **Red (Airbnb-style):** out. White text fails at 3.52:1, it looks like an error message, and it puts BOTA in the same family as Airbnb and OpenTable.
+- **Violet:** the safest by numbers, but cooler and more "tech" in feeling.
+- **Berry:** the most readable accent tested (5.97:1). It carries Airbnb's warmth, which suits a hospitality product, and no major booking app uses it. Its colour-blind weakness is solved by the status rule above; violet's lack of warmth could not be solved by any rule.
+
+Booking platforms mostly use blue for trust (Fresha `#037AFF`, ClassPass, Calendly, Booking.com) or red for energy (Airbnb, OpenTable). No study shows that one hue gets more bookings. The evidence supports readability, distinctiveness, a match with the brand's personality (Labrecque and Milne, 2012), and never confusing actions with statuses.
+
+**The colour-blind search behind this** (`docs/design/tools/accent_search.py`, re-runnable). It found violet as the safest hue overall:
 
 1. **Measure the role Airbnb's red plays.** Rausch `#FF385C` is a vivid colour (OKLCH chroma 0.23) used for the one action that matters on a screen.
 2. **Set hard requirements.**
@@ -83,9 +103,7 @@ The neutrals match Airbnb's as reconstructed by the design community; Airbnb doe
 | Airbnb Rausch `#FF385C` | 3.52:1 | 0.041 |
 | Terracotta `#C8441F` (earlier proposal) | 4.88:1 | **0.006**: looks the same as error red to red-green colour-blind users |
 
-**Result:** violet is the one accent that a colour-blind customer can never mistake for "payment failed" or "confirmed". It also passes contrast with room to spare, and it is not owned by any big booking app.
-
-Demo: board "E · Airbnb structure, BOTA violet" on the canvas: splash, Home and a business page with the Book button.
+Rich Berry `#B52D62` scores 0.032 against the original green success, and 0.070 with teal success.
 
 ### Icons: Phosphor
 
@@ -126,11 +144,10 @@ These apply to every screen.
 
 ## Questions for the owner
 
-1. **Accent colour:** approve BOTA violet `#914DE6`?
-2. **Font:** Inter, Plus Jakarta Sans or DM Sans (board "Fonts")?
-3. **Light only at launch, or light and dark?**
-4. **Mascot:** none at launch (current assumption), or a character later?
-5. **Logo:** the check-in-a-tile mark is a placeholder. Keep the idea, or wait for the final name?
+1. **Font:** Inter, Plus Jakarta Sans or DM Sans (board "Fonts")?
+2. **Light only at launch, or light and dark?**
+3. **Mascot:** none at launch (current assumption), or a character later?
+4. **Logo:** the check-in-a-tile mark is a placeholder. Keep the idea, or wait for the final name?
 
 ## Sources
 
@@ -146,6 +163,10 @@ These apply to every screen.
 - [Noto Sans Ethiopic variable weights (Fontsource)](https://fontsource.org/fonts/noto-sans-ethiopic/about)
 - [Duolingo: character visemes in Rive](https://blog.duolingo.com/world-character-visemes)
 - [Rive: Duolingo's Lily](https://rive.app/blog/duolingo-s-ai-powered-video-call-brings-lily-to-life)
+- [Labrecque and Milne (2012): Exciting red and competent blue](https://link.springer.com/article/10.1007/s11747-010-0245-y)
+- [Elliot et al. (2009): red and avoidance](https://pubmed.ncbi.nlm.nih.gov/19223458/)
+- [WCAG 1.4.1: use of colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
+- Booking app colours from Mobbin: [Fresha](https://mobbin.com/colors/brand/fresha.md), [OpenTable](https://mobbin.com/colors/brand/opentable.md), [ClassPass](https://mobbin.com/colors/brand/classpass.md), [Calendly](https://mobbin.com/colors/brand/calendly.md)
 - [Machado, Oliveira and Fernandes (2009): a physiologically-based model for simulation of colour vision deficiency](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)
 - [OKLab colour space (Björn Ottosson)](https://bottosson.github.io/posts/oklab/)
 - [Airbnb colours, community reconstruction (Mobbin)](https://mobbin.com/colors/brand/airbnb.md)

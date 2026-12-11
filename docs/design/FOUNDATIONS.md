@@ -158,13 +158,34 @@ Demo: board "Foundations" on the canvas.
 
 Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source set closest to SF Symbols. It has 6 weights, one drawing style across 1,000+ icons, and a filled version of each icon for selected states. Apple's SF Symbols can't be used, because their license only allows Apple platforms. Two or three BOTA-specific icons (deposit, booking check) will be drawn to match.
 
-### Launch, splash and the story intro
+### First launch: splash and welcome film (approved 2026-12-11)
 
-Apple's guidance: the launch screen should look like the first screen and is not a branding moment, while onboarding should be "fast, fun, and optional".
+**Evidence behind the choice:**
+- **Swipe-through tutorial cards don't help.** In Nielsen Norman Group's test (70 people, 4 apps), people who skipped them did slightly better (94% task success against 91%) and rated the apps easier.
+- **Value before sign-up works.** Duolingo's team reports about 20% more daily active users after moving sign-up later.
+- **Apple:** launch must feel instant, and onboarding should be "fast, fun, and optional".
+- **Splash animations work best under about 2 seconds.** Uber was criticised when its logo intro slowed app opening.
 
-1. **Launch screen** (the system shows it while the app starts): plain white with the logo mark, so it appears instantly.
-2. **Animated splash:** the logo pops in, about 1 second. It plays while the app loads, never as extra waiting.
-3. **Story intro, first launch only:** a short animated sequence showing BOTA's real journey: find a service → pick a time → pay the deposit → booking confirmed. Skippable. It ends on "Explore", not on a sign-up wall, because people can browse without an account.
+**The flow:**
+1. **Splash, about 1.2 s, while the app loads.**
+   - The Berry tile springs in with a slight overshoot.
+   - The check draws itself.
+   - "bota" slides out from behind the tile.
+2. **Welcome film, first launch only.** One screen, no swiping. An 8-second loop of the real booking journey, with story-style progress bars:
+
+   | Time | Animation | Headline |
+   |---|---|---|
+   | 0–2 s | Business cards glide up, one after another | "Find the best in Addis" |
+   | 2–4 s | The Friday chip snaps dark, then 10:30 snaps Berry (a soft haptic on the device) | "Pick your time" |
+   | 4–6 s | The deposit card appears; the pay circle turns teal and a check draws | "Hold it with a deposit" |
+   | 6–8 s | The Confirmed card lifts, with a few confetti flecks | "You're booked" |
+
+   - "Explore BOTA" (Berry) and "Sign in" work from the first second. Nobody has to watch.
+   - With reduce-motion on, the first scene shows still.
+3. **Sign-in only when booking** (decision 23).
+4. **The big celebration** is saved for the first real booking.
+
+Demo: board "Splash and welcome film" on the canvas (it loops).
 
 ## Experience rules
 
@@ -227,6 +248,9 @@ These apply to every screen.
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
 - [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)
 - [Material Design: touch targets](https://m3.material.io/foundations/designing/structure)
+- [NN/g: mobile tutorials](https://www.nngroup.com/articles/mobile-tutorials/)
+- [Taplytics: Duolingo's delayed sign-up](https://taplytics.com/blog/duolingo-ab-test-onboarding/)
+- [SVGator: mobile app animation examples](https://www.svgator.com/blog/mobile-apps-animation-examples/)
 - [Machado, Oliveira and Fernandes (2009): a physiologically-based model for simulation of colour vision deficiency](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)
 - [OKLab colour space (Björn Ottosson)](https://bottosson.github.io/posts/oklab/)
 - [Airbnb colours, community reconstruction (Mobbin)](https://mobbin.com/colors/brand/airbnb.md)

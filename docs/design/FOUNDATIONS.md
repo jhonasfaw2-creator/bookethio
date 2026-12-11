@@ -253,7 +253,13 @@ These apply to every screen.
    - waiting on someone else (a provider's answer, a payment).
 3. **Logo before the first-launch screens,** because the splash and welcome film are built around it.
    - **The name's meaning:** ቦታ (bota) is Amharic for "place" or "spot". Booking a time is holding your spot.
-   - **Logo concepts** are on the canvas (board "Logo concepts"): the spot, ቦ, booked, the dot.
+   - **Round 1** (board "Logo concepts, round 1"): the spot, ቦ, booked, the dot.
+   - **Round 2** (board "Logo, round 2"), after the owner asked for an idea rather than a picture, as with Apple (not a computer) and Airbnb (not a house):
+     1. **Here:** a map pin drawn in one line whose point is a check, with a dot for "you". Place plus booked. As a loader, a segment travels around the pin. Recommended.
+     2. **The b spot:** a bold lowercase b whose bowl holds a dot.
+     3. **Wordmark:** "bota" with the o as a spot, as Uber, Booking.com and Booksy do.
+   - **Dropped, with reasons:** a ring with a lifted slot (reads as refresh), clock hands forming a check (identical to the "Confirmed" status icon), a doorway with a dot (reads as a gravestone), a bookmark with a check (the standard "saved" icon).
+   - Every mark is drawn on a 100-unit grid, checked at 20 px, and doubles as the branded loader.
 
 ## Questions for the owner
 
@@ -278,6 +284,8 @@ These apply to every screen.
 - [Elliot et al. (2009): red and avoidance](https://pubmed.ncbi.nlm.nih.gov/19223458/)
 - [WCAG 1.4.1: use of colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
 - Booking app colours from Mobbin: [Fresha](https://mobbin.com/colors/brand/fresha.md), [OpenTable](https://mobbin.com/colors/brand/opentable.md), [ClassPass](https://mobbin.com/colors/brand/classpass.md), [Calendly](https://mobbin.com/colors/brand/calendly.md)
+- [Design Week: DesignStudio's Bélo for Airbnb](https://www.designweek.co.uk/issues/july-2014/designstudio-creates-symbol-of-belonging-for-airbnb-rebrand/) and [Dezeen: Airbnb rebrand](https://www.dezeen.com/2014/07/16/airbnb-rebrand-designstudio/)
+- [TidBITS: Rob Janoff explains the Apple bite](https://tidbits.com/2009/08/07/original-apple-logo-designer-explains-the-bite/)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
 - [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)

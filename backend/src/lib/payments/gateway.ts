@@ -66,6 +66,8 @@ export interface PaymentGateway {
     gatewayReference: string | null;
   }): Promise<VerifyResult>;
   refund(input: RefundInput): Promise<RefundResult>;
+  /** Companies whose refunds finish later: how a sent refund went. */
+  verifyRefund?(gatewayReference: string): Promise<RefundResult>;
 }
 
 /** The company answered with an error or didn't answer. `retryable`: worth trying again later. */

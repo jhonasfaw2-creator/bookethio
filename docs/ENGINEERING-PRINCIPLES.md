@@ -323,6 +323,27 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - telebirr direct: everything lands in BOTA's merchant account, so BOTA records what it owes each business and pays out. To be checked against Ethio Telecom's official H5 guide when the merchant account exists.
   - A mock company with its own pay/fail page, for development and tests only; refused in production.
 
+### 27. Chapa API v2: split checkout, signed webhooks checked against the API 🟡
+- **The rule:** money moves on Chapa's word only. Every webhook, callback and return is a nudge to ask Chapa's verify API. Nothing in a request body is trusted beyond the reference.
+- **Sources:**
+  - [Chapa v2: accept payments (hosted checkout, cents, Idempotency-Key, reference in the checkout URL)](https://docs.chapa.global/docs/v2/integrations/accept-payment)
+  - [Chapa v2: verify (by Chapa's reference or ours)](https://docs.chapa.global/docs/v2/integrations/verify-payment)
+  - [Chapa v2: webhooks (`x-chapa-signature` = HMAC-SHA256 of the raw body; duplicates and out-of-order events happen)](https://docs.chapa.global/docs/v2/integrations/webhooks)
+  - [Chapa v2: split payments and subaccounts (`flat` split_value = cents the subaccount receives)](https://docs.chapa.global/docs/v2/integrations/split-payment), [create subaccount](https://docs.chapa.global/docs/v2/subaccounts/create-subaccount)
+  - [Chapa v2: refunds start PENDING; refund verify](https://docs.chapa.global/docs/v2/refunds/verify-refund)
+  - [Stripe: webhook events can be duplicated; make handling idempotent](https://docs.stripe.com/webhooks#handle-duplicate-events)
+- **What we do:**
+  - A business adds a bank or wallet (Chapa's bank list). It is registered once as a Chapa subaccount. Each checkout splits the business's 90% straight to it (`flat`, in cents); BOTA keeps 10%. With no account set up, BOTA receives it all and owes the business (paid out with the telebirr ledger).
+  - The webhook keeps the raw body, checks the signature in constant time, ignores the other mode (test/live), then verifies by our reference. Replays change nothing, because confirming is once per payment (decision 25), so no event table is needed.
+  - Money that arrives after a payment was marked failed still confirms the booking, or is refunded.
+  - Refunds are sent once (idempotency key = refund id). Chapa's PENDING is checked by a job and by the refund webhook. Still unfinished after 14 days: a person looks.
+  - Startup refuses a malformed key, a key without a webhook secret, a non-https public address, and a test key in production.
+- **To confirm in Chapa test mode before launch** (the docs don't say):
+  - Who pays Chapa's fee on a split payment.
+  - Whether a split payment can be refunded in full, and from whose balance.
+  - What Chapa sends to `callback_url`. We accept it as a GET nudge.
+  - The customer phone format. We don't send the phone yet.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

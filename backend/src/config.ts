@@ -29,6 +29,8 @@ export interface Config {
     platformFeePercent: number;
     /** How long a time is held while the customer pays (decision 25). */
     holdMinutes: number;
+    /** Chapa API v2 (decision 27); undefined turns it off. */
+    chapa: { secretKey: string; webhookSecret: string } | undefined;
   };
 }
 
@@ -70,6 +72,15 @@ const envSchema = z
       .optional(),
     PLATFORM_FEE_PERCENT: z.coerce.number().int().min(0).max(50).default(10),
     PAYMENT_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+    CHAPA_SECRET_KEY: z
+      .string()
+      .regex(/^CHAPA_(TEST|LIVE)_\S+$/, 'must be a Chapa secret key (CHAPA_TEST_… or CHAPA_LIVE_…)')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    CHAPA_WEBHOOK_SECRET: z
+      .string()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
     // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
@@ -87,6 +98,29 @@ const envSchema = z
         path: ['PAYMENTS_MOCK'],
         message: 'mock payments are not allowed in production',
       });
+    }
+    if (env.CHAPA_SECRET_KEY) {
+      if (!env.CHAPA_WEBHOOK_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CHAPA_WEBHOOK_SECRET'],
+          message: 'is required with CHAPA_SECRET_KEY (it proves webhooks come from Chapa)',
+        });
+      }
+      if (!env.PUBLIC_BASE_URL?.startsWith('https://')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PUBLIC_BASE_URL'],
+          message: 'must be an https address for Chapa (return and webhook links)',
+        });
+      }
+      if (env.NODE_ENV === 'production' && !env.CHAPA_SECRET_KEY.startsWith('CHAPA_LIVE_')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CHAPA_SECRET_KEY'],
+          message: 'production needs a live key (CHAPA_LIVE_…)',
+        });
+      }
     }
     if (env.PAYMENTS_MOCK && !env.PUBLIC_BASE_URL) {
       ctx.addIssue({
@@ -140,6 +174,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       publicBaseUrl: e.PUBLIC_BASE_URL,
       platformFeePercent: e.PLATFORM_FEE_PERCENT,
       holdMinutes: e.PAYMENT_HOLD_MINUTES,
+      chapa:
+        e.CHAPA_SECRET_KEY && e.CHAPA_WEBHOOK_SECRET
+          ? { secretKey: e.CHAPA_SECRET_KEY, webhookSecret: e.CHAPA_WEBHOOK_SECRET }
+          : undefined,
     },
   };
 }

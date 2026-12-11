@@ -4,11 +4,13 @@ import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
 import type { PaymentGatewayName } from '../../db/schema.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import { ChapaGateway, chapaSignatureValid, chapaWebhook } from '../../lib/payments/chapa.js';
 import { MockGateway } from '../../lib/payments/mock-gateway.js';
 import { santimToEtb } from '../../lib/money.js';
 import { BookingService } from '../bookings/booking.service.js';
 import { bookingIdParams, customerBookingResponse } from '../bookings/schemas.js';
-import { gatewayNames, PaymentService } from './service.js';
+import { payoutRoutes } from './payout.js';
+import { checkSentRefunds, gatewayNames, PaymentService } from './service.js';
 
 const METHODS = ['chapa', 'telebirr', 'mock'] as const;
 const toGateway = (m: (typeof METHODS)[number]) => m.toUpperCase() as PaymentGatewayName;
@@ -96,8 +98,101 @@ export function paymentRoutes(app: FastifyInstance, deps: AppDeps): void {
       );
   });
 
+  payoutRoutes(app, deps);
+
+  const chapa = deps.payments?.get('CHAPA');
+  const chapaConfig = deps.config.payments.chapa;
+  if (chapa instanceof ChapaGateway && chapaConfig) {
+    chapaWebhookRoutes(app, deps, payments, chapa, chapaConfig.webhookSecret);
+  }
+
   const mock = deps.payments?.get('MOCK');
   if (mock instanceof MockGateway) mockCheckoutRoutes(app, mock);
+}
+
+const callbackQuery = z
+  .object({
+    merchant_reference: z.string().max(40),
+    trx_ref: z.string().max(40),
+    tx_ref: z.string().max(40),
+    chapa_reference: z.string().max(40),
+    ref_id: z.string().max(40),
+    reference: z.string().max(40),
+  })
+  .partial();
+
+/**
+ * Chapa's webhook (decision 27). The body is checked against `x-chapa-signature` byte for byte,
+ * so this scope keeps the raw body. Nothing in the body is trusted beyond the reference: every
+ * event is verified with Chapa's API, so duplicates and out-of-order events change nothing.
+ */
+function chapaWebhookRoutes(
+  app: FastifyInstance,
+  deps: AppDeps,
+  payments: PaymentService,
+  chapa: ChapaGateway,
+  secret: string,
+) {
+  void app.register((scope, _opts, done) => {
+    scope.removeContentTypeParser(['application/json']);
+    scope.addContentTypeParser(
+      ['application/json', 'application/x-www-form-urlencoded', 'text/plain'],
+      { parseAs: 'buffer', bodyLimit: 64 * 1024 },
+      (_request, body, next) => {
+        next(null, body);
+      },
+    );
+    const r = scope.withTypeProvider<ZodTypeProvider>();
+    const tags = ['payments'];
+
+    r.post('/payments/webhooks/chapa', { schema: { tags, hide: true } }, async (request, reply) => {
+      const raw = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
+      if (!chapaSignatureValid(raw, request.headers['x-chapa-signature'], secret)) {
+        request.log.warn('chapa webhook with a bad signature');
+        return reply.status(401).send({ error: { code: 'BAD_SIGNATURE' } });
+      }
+      let event;
+      try {
+        event = chapaWebhook.parse(JSON.parse(raw.toString('utf8')));
+      } catch {
+        return reply.status(400).send({ error: { code: 'BAD_BODY' } });
+      }
+      if (event.mode && event.mode !== chapa.mode) {
+        request.log.warn({ mode: event.mode }, 'chapa webhook for the other mode, ignored');
+        return { received: true };
+      }
+      const reference = event.merchant_reference ?? event.chapa_reference;
+      if (!reference) return { received: true };
+
+      const payment = await payments.checkByReference(reference, 'CHAPA');
+      if (payment && event.webhook_type === 'refund') {
+        await checkSentRefunds({ ...deps, log: request.log }, new Date(), {
+          paymentId: payment.id,
+        });
+      }
+      return { received: true };
+    });
+
+    // Where Chapa may call after a payment (callback_url). Only a nudge: the payment it names
+    // is asked about through the API, never trusted from the address.
+    r.get(
+      '/payments/webhooks/chapa',
+      { schema: { tags, hide: true, querystring: callbackQuery } },
+      async (request) => {
+        const q = request.query;
+        const reference =
+          q.merchant_reference ??
+          q.trx_ref ??
+          q.tx_ref ??
+          q.chapa_reference ??
+          q.ref_id ??
+          q.reference;
+        if (reference) await payments.checkByReference(reference, 'CHAPA');
+        return { received: true };
+      },
+    );
+    done();
+  });
 }
 
 /** The pretend company's checkout page: development only (decision 26). */

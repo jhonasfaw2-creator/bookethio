@@ -24,5 +24,6 @@ export const testConfig: Config = {
     publicBaseUrl: 'http://bookethio.test',
     platformFeePercent: 10,
     holdMinutes: 15,
+    chapa: undefined,
   },
 };

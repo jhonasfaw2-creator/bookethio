@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Db, Executor, Tx } from '../../db/client.js';
 import {
@@ -110,11 +110,11 @@ export class PaymentService {
     return g;
   }
 
-  private urls(merchantReference: string) {
+  private urls(merchantReference: string, gateway: PaymentGatewayName) {
     const base = this.deps.config.payments.publicBaseUrl ?? '';
     return {
       returnUrl: `${base}/payments/return?ref=${merchantReference}`,
-      callbackUrl: `${base}/payments/webhooks`,
+      callbackUrl: `${base}/payments/webhooks/${gateway.toLowerCase()}`,
     };
   }
 
@@ -149,6 +149,17 @@ export class PaymentService {
           )
           .orderBy(desc(payments.createdAt))
           .limit(1);
+        const depositSantim = row.booking.depositSantim;
+        const platformFeeSantim = platformFeeFor(
+          depositSantim,
+          this.deps.config.payments.platformFeePercent,
+        );
+        // Split companies pay the business's share straight to its account, when it has one.
+        // Otherwise BOTA receives it all and owes the business its share (decision 27).
+        const splitSantim =
+          gateway.settlement === 'SPLIT' && row.business.chapaSubaccountRef
+            ? depositSantim - platformFeeSantim
+            : 0;
         const p =
           open ??
           (await tx
@@ -157,11 +168,9 @@ export class PaymentService {
               bookingId,
               gateway: gatewayName,
               merchantReference: newPaymentReference('P', randomInt),
-              amountSantim: row.booking.depositSantim,
-              platformFeeSantim: platformFeeFor(
-                row.booking.depositSantim,
-                this.deps.config.payments.platformFeePercent,
-              ),
+              amountSantim: depositSantim,
+              platformFeeSantim,
+              splitSantim,
               createdAt: now,
               updatedAt: now,
             })
@@ -193,7 +202,15 @@ export class PaymentService {
         customer: { name: customer.name, phone: customer.phone },
         title: business.name.slice(0, 50),
         description: `Deposit for ${serviceName} on ${formatAddisDateTime(booking.startsAt)}`,
-        ...this.urls(payment.merchantReference),
+        ...this.urls(payment.merchantReference, gatewayName),
+        ...(payment.splitSantim > 0 && business.chapaSubaccountRef
+          ? {
+              split: {
+                subaccountReference: business.chapaSubaccountRef,
+                amountSantim: payment.splitSantim,
+              },
+            }
+          : {}),
       });
       await this.deps.db
         .update(payments)
@@ -235,14 +252,24 @@ export class PaymentService {
     for (const p of open) await this.check(p);
   }
 
-  /** The company's return page and webhook only give us a reference: ask about that payment. */
-  async checkByReference(merchantReference: string): Promise<Payment | null> {
+  /**
+   * The company's return page and webhook only give us a reference, ours or theirs: ask about
+   * that payment. A payment marked failed or expired is asked again, since money that arrives
+   * late must still confirm the booking or go back.
+   */
+  async checkByReference(reference: string, gateway?: PaymentGatewayName): Promise<Payment | null> {
     const [p] = await this.deps.db
       .select()
       .from(payments)
-      .where(eq(payments.merchantReference, merchantReference));
+      .where(
+        and(
+          or(eq(payments.merchantReference, reference), eq(payments.gatewayReference, reference)),
+          gateway ? eq(payments.gateway, gateway) : undefined,
+        ),
+      )
+      .limit(1);
     if (!p) return null;
-    if (p.status === 'PENDING') await this.check(p);
+    if (p.status !== 'SUCCEEDED') await this.check(p);
     const [after] = await this.deps.db.select().from(payments).where(eq(payments.id, p.id));
     return after ?? null;
   }
@@ -274,9 +301,10 @@ export class PaymentService {
         .from(payments)
         .where(eq(payments.id, paymentId))
         .for('update');
-      if (payment?.status !== 'PENDING' && payment?.status !== 'EXPIRED') return;
+      if (!payment || payment.status === 'SUCCEEDED') return;
 
       if (result.status === 'FAILED') {
+        if (payment.status === 'FAILED') return;
         await tx
           .update(payments)
           .set({ status: 'FAILED', updatedAt: now })
@@ -470,6 +498,10 @@ export async function releaseUnpaid(deps: { db: Db }, now: Date): Promise<number
   return released.length;
 }
 
+/** Waits attempts² minutes after the last try, so a company that is down is not hammered. */
+const retryDue = (now: Date) =>
+  sql`${refunds.updatedAt} <= ${now.toISOString()}::timestamptz - make_interval(mins => ${refunds.attempts} * ${refunds.attempts})`;
+
 /** Most tries for one refund before a person has to look at it. */
 export const MAX_REFUND_ATTEMPTS = 8;
 
@@ -488,12 +520,7 @@ export async function sendRefunds(
       .select({ refund: refunds, payment: payments })
       .from(refunds)
       .innerJoin(payments, eq(payments.id, refunds.paymentId))
-      .where(
-        and(
-          eq(refunds.status, 'PENDING'),
-          sql`${refunds.updatedAt} <= ${now.toISOString()}::timestamptz - make_interval(mins => ${refunds.attempts} * ${refunds.attempts})`,
-        ),
-      )
+      .where(and(eq(refunds.status, 'PENDING'), isNull(refunds.sentAt), retryDue(now)))
       .orderBy(asc(refunds.createdAt))
       .limit(batch)
       .for('update', { of: refunds, skipLocked: true });
@@ -521,9 +548,12 @@ export async function sendRefunds(
       await deps.db
         .update(refunds)
         .set({
-          status: result.status === 'FAILED' ? 'FAILED' : 'SUCCEEDED',
+          status: result.status,
           gatewayReference: result.gatewayReference,
           lastError: result.status === 'FAILED' ? 'refused by the payment company' : null,
+          sentAt: now,
+          // A refund the company is still working on is asked about again from the start.
+          ...(result.status === 'PENDING' ? { attempts: 0 } : {}),
           updatedAt: now,
         })
         .where(eq(refunds.id, refund.id));
@@ -545,4 +575,67 @@ export async function sendRefunds(
     }
   }
   return sent;
+}
+
+/** How long a sent refund may stay unfinished at the company before a person looks at it. */
+export const REFUND_SETTLE_DAYS = 14;
+
+/**
+ * Asks the companies about refunds they accepted but had not finished (Chapa refunds start as
+ * PENDING). Also run when a refund webhook arrives, with `paymentId` set.
+ */
+export async function checkSentRefunds(
+  deps: { db: Db; payments?: PaymentGateways; log?: Log },
+  now: Date,
+  options: { batch?: number; paymentId?: string } = {},
+): Promise<number> {
+  const due = await deps.db
+    .select({ refund: refunds, payment: payments })
+    .from(refunds)
+    .innerJoin(payments, eq(payments.id, refunds.paymentId))
+    .where(
+      and(
+        eq(refunds.status, 'PENDING'),
+        isNotNull(refunds.sentAt),
+        isNotNull(refunds.gatewayReference),
+        options.paymentId ? eq(refunds.paymentId, options.paymentId) : retryDue(now),
+      ),
+    )
+    .orderBy(asc(refunds.updatedAt))
+    .limit(options.batch ?? 20);
+
+  let finished = 0;
+  for (const { refund, payment } of due) {
+    const gateway = deps.payments?.get(payment.gateway);
+    if (!gateway?.verifyRefund || !refund.gatewayReference) continue;
+    let status: 'SUCCEEDED' | 'PENDING' | 'FAILED';
+    let lastError: string | null = null;
+    try {
+      ({ status } = await gateway.verifyRefund(refund.gatewayReference));
+      if (status === 'FAILED') lastError = 'the payment company could not finish the refund';
+    } catch (err) {
+      deps.log?.error({ err, refund: refund.id }, 'refund check failed');
+      status = 'PENDING';
+      lastError = err instanceof Error ? err.message.slice(0, 500) : String(err);
+    }
+    const sentAt = refund.sentAt ?? now;
+    if (
+      status === 'PENDING' &&
+      now.getTime() - sentAt.getTime() > REFUND_SETTLE_DAYS * 86_400_000
+    ) {
+      status = 'FAILED';
+      lastError = `not finished after ${String(REFUND_SETTLE_DAYS)} days`;
+    }
+    await deps.db
+      .update(refunds)
+      .set({
+        status,
+        lastError,
+        attempts: Math.min(refund.attempts + 1, 12),
+        updatedAt: now,
+      })
+      .where(and(eq(refunds.id, refund.id), eq(refunds.status, 'PENDING')));
+    if (status !== 'PENDING') finished++;
+  }
+  return finished;
 }

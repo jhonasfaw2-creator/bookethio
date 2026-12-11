@@ -8,7 +8,12 @@ import { sendReminders } from './modules/bookings/reminders.js';
 import { sendPushes } from './modules/notifications/push.js';
 import { FcmPushSender, NoPushSender } from './lib/push.js';
 import { gatewaysFromConfig } from './lib/payments/registry.js';
-import { checkPayments, releaseUnpaid, sendRefunds } from './modules/payments/service.js';
+import {
+  checkPayments,
+  checkSentRefunds,
+  releaseUnpaid,
+  sendRefunds,
+} from './modules/payments/service.js';
 
 function readConfig(): Config {
   try {
@@ -64,6 +69,10 @@ async function main(): Promise<void> {
       },
       { name: 'release-unpaid', run: (now) => releaseUnpaid({ db }, now) },
       { name: 'send-refunds', run: (now) => sendRefunds({ db, payments, log: app.log }, now) },
+      {
+        name: 'check-refunds',
+        run: (now) => checkSentRefunds({ db, payments, log: app.log }, now),
+      },
     ],
     {
       everyMs: JOBS_EVERY_MS,

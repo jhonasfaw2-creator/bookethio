@@ -114,4 +114,34 @@ describe('payments', () => {
       }),
     ).toContain('PAYMENTS_MOCK: mock payments are not allowed in production');
   });
+
+  test('chapa needs its webhook secret and an https address; production needs a live key', () => {
+    expect(issuesOf({ ...valid, CHAPA_SECRET_KEY: 'sk_wrong' })).toContain(
+      'CHAPA_SECRET_KEY: must be a Chapa secret key (CHAPA_TEST_… or CHAPA_LIVE_…)',
+    );
+    expect(
+      issuesOf({ ...valid, CHAPA_SECRET_KEY: 'CHAPA_TEST_x', PUBLIC_BASE_URL: 'http://x.test' }),
+    ).toEqual([
+      'CHAPA_WEBHOOK_SECRET: is required with CHAPA_SECRET_KEY (it proves webhooks come from Chapa)',
+      'PUBLIC_BASE_URL: must be an https address for Chapa (return and webhook links)',
+    ]);
+    expect(
+      issuesOf({
+        ...valid,
+        NODE_ENV: 'production',
+        SMS_PROVIDER: undefined,
+        CHAPA_SECRET_KEY: 'CHAPA_TEST_x',
+        CHAPA_WEBHOOK_SECRET: 'w',
+        PUBLIC_BASE_URL: 'https://api.bota.et',
+      }),
+    ).toContain('CHAPA_SECRET_KEY: production needs a live key (CHAPA_LIVE_…)');
+    const on = loadConfig({
+      ...valid,
+      CHAPA_SECRET_KEY: 'CHAPA_TEST_x',
+      CHAPA_WEBHOOK_SECRET: 'w',
+      PUBLIC_BASE_URL: 'https://api.bota.et',
+    });
+    expect(on.payments.chapa).toEqual({ secretKey: 'CHAPA_TEST_x', webhookSecret: 'w' });
+    expect(loadConfig({ ...valid, CHAPA_SECRET_KEY: '' }).payments.chapa).toBeUndefined();
+  });
 });

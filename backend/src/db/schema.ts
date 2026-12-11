@@ -147,6 +147,13 @@ export const businesses = pgTable(
     depositValue: integer('deposit_value').notNull().default(10),
     /** A cancel later than this many hours before the start keeps the deposit. */
     cancelWindowHours: smallint('cancel_window_hours').notNull().default(24),
+    /** Where Chapa pays the business's share of deposits (decision 27). All null: not set up. */
+    payoutBankSlug: text('payout_bank_slug'),
+    payoutBankName: text('payout_bank_name'),
+    payoutAccountNumber: text('payout_account_number'),
+    payoutAccountName: text('payout_account_name'),
+    /** Chapa's id for that account (its "subaccount"), used in every split payment. */
+    chapaSubaccountRef: text('chapa_subaccount_ref'),
     ratingAvg: numeric('rating_avg', { precision: 2, scale: 1, mode: 'number' })
       .notNull()
       .default(0),
@@ -513,6 +520,8 @@ export const payments = pgTable(
     amountSantim: integer('amount_santim').notNull(),
     /** BOTA's share of the amount (decision 24); the rest is the business's. */
     platformFeeSantim: integer('platform_fee_santim').notNull(),
+    /** Paid by the company straight to the business (Chapa split). 0: BOTA holds it all. */
+    splitSantim: integer('split_santim').notNull().default(0),
     /** What the payment company charged, once known; an early customer cancel doesn't get it back. */
     gatewayFeeSantim: integer('gateway_fee_santim').notNull().default(0),
     checkoutUrl: text('checkout_url'),
@@ -528,7 +537,7 @@ export const payments = pgTable(
       .where(sql`${t.status} = 'PENDING'`),
     check(
       'payments_amount_check',
-      sql`${t.amountSantim} > 0 and ${t.platformFeeSantim} between 0 and ${t.amountSantim}`,
+      sql`${t.amountSantim} > 0 and ${t.platformFeeSantim} between 0 and ${t.amountSantim} and ${t.splitSantim} between 0 and ${t.amountSantim} - ${t.platformFeeSantim}`,
     ),
   ],
 );
@@ -562,6 +571,8 @@ export const refunds = pgTable(
     reason: refundReason('reason').notNull(),
     status: refundStatus('status').notNull().default('PENDING'),
     gatewayReference: text('gateway_reference'),
+    /** When the company accepted it. Set while PENDING: sent, waiting for the company to finish. */
+    sentAt: timestamp('sent_at', { withTimezone: true }),
     attempts: smallint('attempts').notNull().default(0),
     lastError: text('last_error'),
     createdAt: createdAt(),

@@ -386,7 +386,8 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Numbers go as 2519… without the plus. Each call times out after 10 s. Errors never contain the token, the code or the full number.
   - If the send fails, the code is deleted and the app gets `502 SMS_UNAVAILABLE`, so the person can ask again at once instead of waiting out the cooldown. The cause is logged.
   - The message: "482913 is your BOTA code. It expires in 5 minutes. Never share it."
-- **To confirm with the first real send:** GeezSMS's exact answer to a send (the docs show only the webhook), and whether AfroMessage also takes 09… numbers.
+- **Seen with AfroMessage (2026-12-11):** the key works (`/api/balance` answers). A beta account sends only to contacts verified in its dashboard ("You need to verify your contacts while beta testing the system"); refusals come back as HTTP 200 with `acknowledge: "error"` and `response.errors`, which we now log with numbers hidden.
+- **To confirm:** GeezSMS's exact answer to a send (the docs show only the webhook).
 
 ## Skipped on purpose (for now)
 

@@ -41,6 +41,8 @@ export class FakeChapa {
   readonly next: (Response | 'network')[] = [];
   /** The fee Chapa takes, in percent. */
   feePercent = 3;
+  /** Chapa's default, seen in test mode: the customer pays the fee on top of the amount. */
+  feeOnTop = true;
   refundStatus = 'PENDING';
   rejectAccounts = false;
   private counter = 0;
@@ -108,11 +110,11 @@ export class FakeChapa {
       return ok('Payment details', {
         chapa_reference: payment.chapaReference,
         merchant_reference: payment.merchantReference,
-        amount: payment.amount,
+        amount: payment.amount + (this.feeOnTop ? this.feeOf(payment.amount) : 0),
         currency: 'ETB',
         status: payment.status,
         payment_method: 'telebirr',
-        service_fee: Math.round((payment.amount * this.feePercent) / 100),
+        service_fee: this.feeOf(payment.amount),
       });
     }
     if (req.method === 'POST' && p === '/v2/refunds') {
@@ -178,6 +180,10 @@ export class FakeChapa {
     const r = this.refunds.get(chapaReference);
     if (!r) throw new Error(`no chapa refund ${chapaReference}`);
     r.status = status;
+  }
+
+  private feeOf(amount: number): number {
+    return Math.round((amount * this.feePercent) / 100);
   }
 
   last(path: string): FakeRequest | undefined {

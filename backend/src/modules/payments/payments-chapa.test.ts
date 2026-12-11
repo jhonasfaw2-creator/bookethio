@@ -222,7 +222,31 @@ describe('webhook', () => {
       .where(eq(notifications.userId, p.owner.id));
     expect(toBusiness).toHaveLength(1);
     const [row] = await t.db.select().from(payments).where(eq(payments.id, payment.id));
-    expect(row).toMatchObject({ status: 'SUCCEEDED', gatewayFeeSantim: 150 });
+    // The customer paid Chapa's fee on top, so none of the deposit went to fees.
+    expect(row).toMatchObject({ status: 'SUCCEEDED', gatewayFeeSantim: 0 });
+  });
+
+  test("when Chapa's fee comes out of the deposit, it is recorded as ours", async () => {
+    fake.feeOnTop = false;
+    try {
+      const { booking, payment } = await checkout();
+      fake.set(payment.merchantReference, 'SUCCESS');
+      await webhook(successEvent(payment.merchantReference));
+      expect(await statusOf(booking.id)).toBe('CONFIRMED');
+      const [row] = await t.db.select().from(payments).where(eq(payments.id, payment.id));
+      expect(row?.gatewayFeeSantim).toBe(150);
+    } finally {
+      fake.feeOnTop = true;
+    }
+  });
+
+  test('any other amount is never confirmed', async () => {
+    const { booking, payment } = await checkout();
+    fake.set(payment.merchantReference, 'SUCCESS');
+    const charged = fake.payments.get(payment.merchantReference);
+    if (charged) charged.amount = 4000;
+    await webhook(successEvent(payment.merchantReference));
+    expect(await statusOf(booking.id)).toBe('AWAITING_PAYMENT');
   });
 
   test('the body alone proves nothing: Chapa is asked, and still pending means pending', async () => {

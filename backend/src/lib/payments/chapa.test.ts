@@ -117,9 +117,10 @@ describe('verify', () => {
     fake.set(ours.merchantReference, 'SUCCESS');
     const result = await chapa.verify(ours);
     expect(fake.last('/v2/payments/')?.path).toBe(`/v2/payments/${ours.merchantReference}/verify`);
+    // What the customer paid: the deposit plus Chapa's fee on top.
     expect(result).toEqual({
       status: 'SUCCEEDED',
-      amountSantim: 5000,
+      amountSantim: 5150,
       feeSantim: 150,
       gatewayReference: 'CH0000000001',
     });

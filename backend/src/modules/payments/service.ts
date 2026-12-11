@@ -311,7 +311,11 @@ export class PaymentService {
           .where(eq(payments.id, payment.id));
         return;
       }
-      if (result.amountSantim !== payment.amountSantim) {
+      // The company's fee is either taken from the deposit (we receive less: our cost) or added
+      // on top for the customer (Chapa's default: `amount` = deposit + `service_fee`; seen in
+      // Chapa test mode 2026-12-11). Only a fee we bear is ours to keep back on a refund.
+      const feeOnTop = result.amountSantim - result.feeSantim === payment.amountSantim;
+      if (result.amountSantim !== payment.amountSantim && !feeOnTop) {
         // Never confirm on a different amount; leave it for a person to look at.
         this.log?.error(
           { payment: payment.id, expected: payment.amountSantim, got: result.amountSantim },
@@ -324,7 +328,7 @@ export class PaymentService {
         .set({
           status: 'SUCCEEDED',
           paidAt: now,
-          gatewayFeeSantim: result.feeSantim,
+          gatewayFeeSantim: feeOnTop && result.feeSantim > 0 ? 0 : result.feeSantim,
           gatewayReference: result.gatewayReference ?? payment.gatewayReference,
           updatedAt: now,
         })

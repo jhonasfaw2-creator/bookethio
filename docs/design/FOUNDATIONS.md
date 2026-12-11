@@ -257,6 +257,7 @@ These apply to every screen.
    - **Round 2** (board "Logo, round 2"), after the owner asked for an idea rather than a picture, as with Apple (not a computer) and Airbnb (not a house):
      1. **Here:** a map pin drawn in one line whose point is a check, with a dot for "you". Place plus booked. As a loader, a segment travels around the pin. Recommended.
      2. **The b spot:** a bold lowercase b whose bowl holds a dot.
+        - **Capital B version** (board "Logo, capital B"), asked for by the owner: one continuous line with a small top bowl and a bigger bottom bowl that holds the dot. As a loader, a segment runs along the B while the dot pulses.
      3. **Wordmark:** "bota" with the o as a spot, as Uber, Booking.com and Booksy do.
    - **Dropped, with reasons:** a ring with a lifted slot (reads as refresh), clock hands forming a check (identical to the "Confirmed" status icon), a doorway with a dot (reads as a gravestone), a bookmark with a check (the standard "saved" icon).
    - Every mark is drawn on a 100-unit grid, checked at 20 px, and doubles as the branded loader.

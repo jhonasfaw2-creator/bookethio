@@ -27,6 +27,7 @@ import 'tab_screens.dart';
 import '../services/sign_in.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/push_aware.dart';
+import '../widgets/load_then_show.dart';
 
 /// Hosts the four customer tabs (§13): Home · Search · Bookings · You.
 ///
@@ -163,44 +164,21 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
   ) {
     Navigator.of(context).push(
       AppPageRoute<void>(
-        builder: (BuildContext context) =>
-            FutureBuilder<
+        builder: (BuildContext context) => LoadThenShow(
+          load: () => _loadProfile(provider.id),
+          failure: 'Could not load this business.',
+          builder:
               (
-                ServiceProviderModel,
-                List<ServiceModel>,
-                ProviderAvailabilityModel?,
-                List<ReviewModel>,
-              )
-            >(
-              future: _loadProfile(provider.id),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return Scaffold(
-                    body: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Could not load this business.'),
-                          TextButton(
-                            onPressed: () => setState(() {}),
-                            child: const Text('Retry'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('Go back'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                final (detail, services, availability, reviews) =
-                    snapshot.data!;
+                BuildContext context,
+                (
+                  ServiceProviderModel,
+                  List<ServiceModel>,
+                  ProviderAvailabilityModel?,
+                  List<ReviewModel>,
+                )
+                data,
+              ) {
+                final (detail, services, availability, reviews) = data;
                 return ProviderProfileScreen(
                   provider: detail,
                   services: services,
@@ -218,7 +196,7 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
                   },
                 );
               },
-            ),
+        ),
       ),
     );
   }

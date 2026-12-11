@@ -719,8 +719,6 @@ class _BookingCard extends StatelessWidget {
                   icon: Icons.schedule_outlined,
                   label: booking.formattedDuration,
                 ),
-                const SizedBox(width: 16),
-                _BookingMeta(icon: Icons.payments_outlined, label: 'ETB'),
                 const Spacer(),
                 TextButton(
                   onPressed: onDetails,

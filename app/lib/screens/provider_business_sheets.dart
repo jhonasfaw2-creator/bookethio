@@ -186,7 +186,6 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const _SheetHandle(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             child: Column(
@@ -572,7 +571,6 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const _SheetHandle(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             child: Column(
@@ -788,21 +786,6 @@ class _DayOff {
 
   final DateTime date;
   final String? reason;
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 36,
-    height: 4,
-    margin: const EdgeInsets.symmetric(vertical: 10),
-    decoration: BoxDecoration(
-      color: AppColors.borderStrong,
-      borderRadius: BorderRadius.circular(999),
-    ),
-  );
 }
 
 class _FieldLabel extends StatelessWidget {

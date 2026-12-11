@@ -20,6 +20,8 @@ export interface Config {
   uploadDir: string;
   /** Firebase service account for push notifications; undefined turns push off. */
   fcmServiceAccount: ServiceAccount | undefined;
+  /** Android App Links: the app's package and its signing certificates' SHA-256 fingerprints. */
+  androidApp: { packageName: string; certFingerprints: string[] };
   payments: {
     /** The pretend payment company, for development only (decision 26). */
     mock: boolean;
@@ -62,6 +64,24 @@ const envSchema = z
     SENTRY_DSN: z.string().optional(),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
     FCM_SERVICE_ACCOUNT: z.string().optional(),
+    ANDROID_PACKAGE_NAME: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, 'must be an Android package name')
+      .default('com.example.ethio_booking'),
+    /** Comma-separated SHA-256 signing-certificate fingerprints (AB:CD:…), for App Links. */
+    ANDROID_CERT_SHA256: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((f) => f.trim().toUpperCase())
+          .filter(Boolean),
+      )
+      .refine(
+        (list) => list.every((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)),
+        'each must be a SHA-256 fingerprint like AB:CD:…',
+      ),
     PAYMENTS_MOCK: z
       .enum(['true', 'false'])
       .default('false')
@@ -169,6 +189,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     fcmServiceAccount: e.FCM_SERVICE_ACCOUNT
       ? parseServiceAccount(e.FCM_SERVICE_ACCOUNT)
       : undefined,
+    androidApp: {
+      packageName: e.ANDROID_PACKAGE_NAME,
+      certFingerprints: e.ANDROID_CERT_SHA256,
+    },
     payments: {
       mock: e.PAYMENTS_MOCK,
       publicBaseUrl: e.PUBLIC_BASE_URL,

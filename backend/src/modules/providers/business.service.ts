@@ -44,7 +44,12 @@ const randomSuffix = () =>
   Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[randomInt(36)]).join('');
 
 /** The provider's own business, in the shape the app's ProviderBusinessModel reads. */
-export function toMyBusiness(b: Business, category: Category, hours: HourSpan): MyBusinessResponse {
+export function toMyBusiness(
+  b: Business,
+  category: Category,
+  hours: HourSpan,
+  shareBase?: string,
+): MyBusinessResponse {
   return {
     id: b.id,
     businessName: b.name,
@@ -68,6 +73,7 @@ export function toMyBusiness(b: Business, category: Category, hours: HourSpan): 
     description: b.description,
     cancellationPolicy: b.cancellationPolicy,
     slug: b.slug,
+    shareUrl: shareBase ? `${shareBase}/b/${b.slug}` : null,
     deposit: depositSettingOf(b),
     cancelWindowHours: b.cancelWindowHours,
   };
@@ -127,7 +133,12 @@ export class BusinessService {
       .from(categories)
       .where(eq(categories.id, business.categoryId));
     if (!category) throw new Error('business category missing');
-    return toMyBusiness(business, category, await weekHours(this.deps.db, business.id));
+    return toMyBusiness(
+      business,
+      category,
+      await weekHours(this.deps.db, business.id),
+      this.deps.config.payments.publicBaseUrl,
+    );
   }
 
   /**
@@ -156,7 +167,12 @@ export class BusinessService {
     for (let attempt = 1; ; attempt++) {
       try {
         const business = await this.insert(owner, body, phone, slug);
-        return toMyBusiness(business, category, await weekHours(this.deps.db, business.id));
+        return toMyBusiness(
+          business,
+          category,
+          await weekHours(this.deps.db, business.id),
+          this.deps.config.payments.publicBaseUrl,
+        );
       } catch (err) {
         if (isUniqueViolation(err, 'businesses_owner_id_unique')) throw businessExists();
         if (isUniqueViolation(err, 'businesses_slug_unique') && attempt < SLUG_ATTEMPTS) {

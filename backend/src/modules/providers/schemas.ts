@@ -165,6 +165,8 @@ export const myBusinessResponse = z.object({
   description: z.string().nullable(),
   cancellationPolicy: z.string().nullable(),
   slug: z.string(),
+  /** The link to share and print as a QR code; null until the server has a public address. */
+  shareUrl: z.string().nullable(),
   deposit: depositSetting,
   cancelWindowHours: z.number(),
 });
@@ -270,3 +272,5 @@ export const providerDetailResponse = providerListItem.extend({
 export type ProviderDetail = z.infer<typeof providerDetailResponse>;
 
 export const providerIdParams = z.object({ id: z.string() });
+/** A share-link name: what `slugify` makes, nothing else (a bad one is simply not found). */
+export const providerSlugParams = z.object({ slug: z.string().max(60) });

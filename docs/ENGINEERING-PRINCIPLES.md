@@ -361,6 +361,21 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - For businesses without a Chapa subaccount, BOTA holds the deposit. It is owed once the visit is done, the customer cancelled late, or a no-show's dispute day passed (or the dispute went the business's way). Until then it shows as on hold. Owed = kept deposits less BOTA's 10% and the company's fee, less payouts recorded by an admin. A payout over what is owed is refused, and the business is told when money is sent.
 - **Not done:** paying businesses automatically (Chapa transfers API) waits for live keys.
 
+### 29. Share links and QR codes: one web page per business that opens the app 🟡
+- **The rule:** a business's link works for everyone. Without the app it is a normal web page; with the app, Android opens the app straight away.
+- **Sources:**
+  - [Android: verify App Links (the system reads `https://<host>/.well-known/assetlinks.json`; changes can take up to seven days to reach phones on Android 15+)](https://developer.android.com/training/app-links/verify-android-applinks)
+  - [Flutter: deep linking (built in on Android, iOS and web; turn `flutter_deeplinking_enabled` off when a plugin handles links)](https://docs.flutter.dev/ui/navigation/deep-linking)
+  - [The Open Graph protocol (`og:title`, `og:type`, `og:image`, `og:url`; `og:description` recommended)](https://ogp.me/)
+  - [Fresha: create direct links to a business's booking pages](https://www.fresha.com/help-center/knowledge-base/online-presence/101325-create-direct-links)
+  - Packages: [app_links](https://pub.dev/packages/app_links), [qr_flutter](https://pub.dev/packages/qr_flutter), [share_plus](https://pub.dev/packages/share_plus) (all verified publishers on pub.dev)
+- **What we do:**
+  - Each business already has a permanent, readable slug (`abebe-barber`). Its link is `<public address>/b/<slug>`, shown to the owner as `shareUrl` along with a QR code to print.
+  - The page shows the services, prices and deposits, with Open Graph tags so Telegram, WhatsApp and Facebook show a preview. Every text the owner wrote is HTML-escaped.
+  - "Book in the BOTA app" uses the app's own scheme `bota://b/<slug>`; the app opens that business. `/providers/by-slug/:slug` gives the app the business.
+  - `/.well-known/assetlinks.json` is served once `ANDROID_CERT_SHA256` is set (the release signing key's fingerprint), so the https link itself opens the app.
+- **Not done yet:** iOS universal links (Apple's page didn't load for checking; done with the iOS build), and the store link goes live with the Play Store listing.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

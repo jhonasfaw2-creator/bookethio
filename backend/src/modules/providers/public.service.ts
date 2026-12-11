@@ -136,6 +136,17 @@ export class PublicProvidersService {
     };
   }
 
+  /** The business behind a share link (`/b/:slug`), as `detail` shows it. */
+  async detailBySlug(slug: string): Promise<ProviderDetail> {
+    const [row] = await this.deps.db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .innerJoin(users, eq(users.id, businesses.ownerId))
+      .where(visibleBusiness([eq(businesses.slug, slug.toLowerCase())]));
+    if (!row) throw notFound('Provider not found');
+    return this.detail(row.id);
+  }
+
   async detail(id: string): Promise<ProviderDetail> {
     if (!isUuid(id)) throw notFound('Provider not found');
     const { db } = this.deps;

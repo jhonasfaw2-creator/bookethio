@@ -19,6 +19,7 @@ export const testConfig: Config = {
   sentryDsn: undefined,
   uploadDir: mkdtempSync(join(tmpdir(), 'bookethio-uploads-')),
   fcmServiceAccount: undefined,
+  androidApp: { packageName: 'com.example.ethio_booking', certFingerprints: [] },
   payments: {
     mock: false,
     publicBaseUrl: 'http://bookethio.test',

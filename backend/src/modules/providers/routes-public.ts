@@ -8,6 +8,7 @@ import {
   listProvidersQuery,
   providerDetailResponse,
   providerIdParams,
+  providerSlugParams,
   providerListResponse,
 } from './schemas.js';
 
@@ -22,6 +23,12 @@ export function providerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
     '/providers',
     { schema: { tags, querystring: listProvidersQuery, response: { 200: providerListResponse } } },
     (request) => providers.list(request.query),
+  );
+
+  r.get(
+    '/providers/by-slug/:slug',
+    { schema: { tags, params: providerSlugParams, response: { 200: providerDetailResponse } } },
+    (request) => providers.detailBySlug(request.params.slug),
   );
 
   r.get(

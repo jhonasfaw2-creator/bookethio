@@ -241,9 +241,24 @@ These apply to every screen.
 - **Logo:** keep the placeholder idea (a check inside a rounded tile) as the starting point. The final mark is designed later.
 - **First-run screens** (splash, story intro, welcome, sign-in) are engineered motion work, not plain pages. The old sign-in and code screens are replaced completely.
 
+### How the redesign is run (owner, 2026-12-11)
+
+1. **Phase A, UI:** every screen and its motion, for customers and providers. More animation and a more premium feel than the first drafts.
+2. **Phase B, UX:** every state a person can be in, designed with psychology so nobody is ever unsure what is happening:
+   - loading;
+   - errors;
+   - offline;
+   - empty;
+   - success;
+   - waiting on someone else (a provider's answer, a payment).
+3. **Logo before the first-launch screens,** because the splash and welcome film are built around it.
+   - **The name's meaning:** ቦታ (bota) is Amharic for "place" or "spot". Booking a time is holding your spot.
+   - **Logo concepts** are on the canvas (board "Logo concepts"): the spot, ቦ, booked, the dot.
+
 ## Questions for the owner
 
-1. **Domain:** which domain will BOTA use (for the app ID, share links and email)?
+1. **Logo:** which concept?
+2. **Domain:** which domain will BOTA use (for the app ID, share links and email)?
 
 ## Sources
 

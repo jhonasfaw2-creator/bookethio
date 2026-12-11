@@ -6,7 +6,7 @@ import type { AppDeps } from '../../app.js';
 import { deviceTokens } from '../../db/schema.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 
-/** An FCM registration token is ~160 characters; leave room. */
+/** The phone's push address: a Firebase Installation ID (~22 characters); leave room. */
 const pushToken = z.string().trim().min(1).max(4096);
 
 const registerBody = z.object({
@@ -17,7 +17,8 @@ const unregisterBody = z.object({ token: pushToken });
 
 /**
  * `/me/devices`: the phones that get this person's push notifications. The app registers its
- * token after sign-in and whenever Firebase renews it, and removes it on sign-out.
+ * Firebase Installation ID after sign-in and whenever Firebase reports it, and removes it on
+ * sign-out.
  */
 export function deviceRoutes(app: FastifyInstance, deps: AppDeps): void {
   const onRequest = requireAuth(deps);

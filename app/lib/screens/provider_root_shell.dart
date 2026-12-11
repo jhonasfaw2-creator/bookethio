@@ -26,6 +26,7 @@ import 'provider_reviews_screen.dart';
 import '../services/photo_picker.dart';
 import '../services/customer_api.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/push_aware.dart';
 
 /// Provider-side root: the **Dashboard | Calendar | Bookings | Business** shell.
 ///
@@ -43,7 +44,8 @@ class ProviderRootShell extends StatefulWidget {
   State<ProviderRootShell> createState() => _ProviderRootShellState();
 }
 
-class _ProviderRootShellState extends State<ProviderRootShell> {
+class _ProviderRootShellState extends State<ProviderRootShell>
+    with PushAware<ProviderRootShell> {
   int _index = 0;
   int _selectedDay = 0;
 
@@ -72,6 +74,12 @@ class _ProviderRootShellState extends State<ProviderRootShell> {
     _ticker?.cancel();
     super.dispose();
   }
+
+  @override
+  void onPushReceived(PushNote note) => _refresh();
+
+  @override
+  void onPushOpened(PushNote note) => _openNotifications();
 
   /// Quiet reload of bookings and the notification badge: no spinner, and a
   /// failure keeps what is on screen.

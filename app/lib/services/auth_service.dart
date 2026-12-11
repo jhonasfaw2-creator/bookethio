@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/auth_models.dart';
 import 'api_client.dart';
 import 'media_url.dart';
 import 'session_storage.dart';
+import 'push_service.dart';
 
 // -----------------------------------------------------------------------------
 // AUTH SERVICE — real HTTP + persisted session.
@@ -71,6 +74,8 @@ class AuthService {
     _session = session;
     _api.setAccessToken(session.accessToken);
     await _storage.save(session);
+    // A returning account is ready now; a new one once it has a name.
+    if (!session.isNewUser) unawaited(PushService.instance.accountReady());
     return session;
   }
 
@@ -124,6 +129,8 @@ class AuthService {
     _session = session;
     _api.setAccessToken(session.accessToken);
     await _storage.save(session);
+    // A returning account is ready now; a new one once it has a name.
+    if (!session.isNewUser) unawaited(PushService.instance.accountReady());
     return session;
   }
 
@@ -239,6 +246,7 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    await PushService.instance.beforeSignOut();
     final refresh = _session?.refreshToken;
     if (refresh != null) {
       try {

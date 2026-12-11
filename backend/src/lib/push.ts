@@ -39,6 +39,10 @@ const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
  * (https://firebase.google.com/docs/cloud-messaging/send-message), signed in with a service
  * account through Google's own auth library, which also caches and renews the access token.
  *
+ * The app registers each phone by its Firebase Installation ID (FID), and messages are addressed
+ * to `fid`: the registration-token `token` field is deprecated
+ * (https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages).
+ *
  * FCM answers UNREGISTERED (404) for a token whose app was uninstalled or whose token expired,
  * and INVALID_ARGUMENT (400) for a malformed one; both mean the token should be deleted
  * (https://firebase.google.com/docs/cloud-messaging/manage-tokens).
@@ -64,7 +68,7 @@ export class FcmPushSender implements PushSender {
         method: 'POST',
         data: {
           message: {
-            token,
+            fid: token,
             notification: { title: message.title, body: message.body },
             data: message.data,
             android: { priority: 'high', notification: { channel_id: 'bookings' } },

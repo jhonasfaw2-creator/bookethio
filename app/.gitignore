@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase app config: kept out of git (the secret scan flags its API key).
+# Download it from the Firebase console, project ethiobooking-97632.
+/android/app/google-services.json

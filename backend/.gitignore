@@ -7,3 +7,8 @@ coverage/
 
 # Uploaded photos (UPLOAD_DIR)
 uploads/
+
+# Firebase service-account keys are secrets: they go in .env (FCM_SERVICE_ACCOUNT), never in git.
+firebase-key.json
+*-firebase-adminsdk-*.json
+*service-account*.json

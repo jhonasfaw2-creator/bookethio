@@ -26,6 +26,7 @@ import 'notifications_screen.dart';
 import 'tab_screens.dart';
 import '../services/sign_in.dart';
 import '../widgets/sign_in_prompt.dart';
+import '../widgets/push_aware.dart';
 
 /// Hosts the four customer tabs (§13): Home · Search · Bookings · You.
 ///
@@ -41,7 +42,7 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends State<RootShell> {
+class _RootShellState extends State<RootShell> with PushAware<RootShell> {
   int _index = 0;
 
   /// Slot id picked on a profile's Availability section, carried into the
@@ -58,6 +59,15 @@ class _RootShellState extends State<RootShell> {
     super.initState();
     _refreshAccountBadges();
   }
+
+  @override
+  void onPushReceived(PushNote note) {
+    setState(() => _bookingsRevision++);
+    _refreshAccountBadges();
+  }
+
+  @override
+  void onPushOpened(PushNote note) => _openNotifications();
 
   /// Badges that need an account; a guest has none to load.
   void _refreshAccountBadges() {

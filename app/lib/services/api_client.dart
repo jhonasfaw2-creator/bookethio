@@ -84,7 +84,10 @@ class ApiClient {
     Map<String, dynamic>? body,
   }) => _send('PATCH', path, body: body);
 
-  Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, dynamic>? body,
+  }) => _send('DELETE', path, body: body);
 
   /// Sends one photo as multipart field `file` (what the backend reads).
   /// Renews an expired login like any other request.
@@ -209,7 +212,11 @@ class ApiClient {
             break;
           case 'DELETE':
             res = await _http
-                .delete(uri, headers: headers)
+                .delete(
+                  uri,
+                  headers: headers,
+                  body: body == null ? null : jsonEncode(body),
+                )
                 .timeout(ApiConfig.timeout);
             break;
           default:

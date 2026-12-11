@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'design_system/app_theme.dart';
@@ -7,12 +9,23 @@ import 'screens/admin/admin_root_shell.dart';
 import 'screens/session_home.dart';
 import 'screens/tab_screens.dart';
 import 'screens/root_shell.dart';
+import 'services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Restore any persisted session before the first frame.
-  await AuthService.instance.restoreSession();
+  final session = await AuthService.instance.restoreSession();
+
+  // Push notifications: start Firebase, then register this phone if someone
+  // is already signed in. Neither blocks the first frame.
+  unawaited(
+    PushService.instance.start().then((_) {
+      if (session != null && !session.isNewUser) {
+        return PushService.instance.accountReady();
+      }
+    }),
+  );
 
   runApp(const EthioBookingApp());
 }

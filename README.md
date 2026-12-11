@@ -252,9 +252,17 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Backend: 415 tests. App: 124 tests.
 - **2026-12-11: Push notifications in the app (Android):** the phone registers by Firebase Installation ID (FCM's replacement for the deprecated registration token) after sign-in and is removed before sign-out. A push while the app is open shows a short message and refreshes bookings; tapping one opens Notifications. App: 132 tests.
 
-**Next session:** Phase 2: booking-fee payments (Chapa).
+- **2026-12-11: Push tested on a real phone:** a booking accepted on the web reached the phone in about 5 seconds.
+- **2026-12-11: Phase 2, piece 1 of 5: deposits (backend)** (decisions 24-26):
+  - Each business sets a deposit: a percent, a fixed amount or the full price (at least 10% and ETB 50), plus a free-cancel window (default 24 h).
+  - Booking holds the slot for 15 minutes while the customer pays. Paid = confirmed at once, from the return page, a check job or a webhook, only once.
+  - Cancel before the window: deposit back minus the gateway fee, or one free move. Later, or no-show: the business keeps it. Business cancels: full refund.
+  - Refunds go out through a queue that retries. Late or double payments are refunded.
+  - Built against a test gateway; Chapa (API v2) and telebirr plug in next. Backend: 460 tests.
 
-**Waiting on you for push:** the service-account key from Firebase project `ethiobooking-97632` (Project settings → Service accounts → Generate new private key). Save it as `backend/firebase-key.json` (git-ignored) and it goes in `backend/.env` as `FCM_SERVICE_ACCOUNT`; never commit or paste it. `app/android/app/google-services.json` is also kept out of git: download it again from the same project on a new machine.
+**Next session:** Phase 2 piece 2: the Chapa v2 gateway (checkout with BOTA's 10% split, webhook, refunds, provider bank setup), then telebirr, then the app screens.
+
+**Push key:** saved as `backend/firebase-key.json` (git-ignored) and in `backend/.env` as `FCM_SERVICE_ACCOUNT`; rotate it before launch, since it was shared in chat. `app/android/app/google-services.json` is also kept out of git: download it again from the same project on a new machine.
 
 ## What the app already has (screens built, needs the backend)
 

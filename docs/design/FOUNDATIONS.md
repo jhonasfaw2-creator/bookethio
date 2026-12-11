@@ -261,6 +261,13 @@ These apply to every screen.
      3. **Wordmark:** "bota" with the o as a spot, as Uber, Booking.com and Booksy do.
    - **Dropped, with reasons:** a ring with a lifted slot (reads as refresh), clock hands forming a check (identical to the "Confirmed" status icon), a doorway with a dot (reads as a gravestone), a bookmark with a check (the standard "saved" icon).
    - Every mark is drawn on a 100-unit grid, checked at 20 px, and doubles as the branded loader.
+   - **Round 3** (board "Logo, round 3: capital B"): the owner kept the capital B and asked for completely new ideas and other fonts.
+     1. **Two rooms:** a solid B with two round counters (negative space).
+     2. **Two slots:** a B built from two stacked time slots; the bottom one holds the dot (booked).
+     3. **The ribbon:** one ribbon folded into a B, the lower loop behind the stem in lighter violet `#D9C4F7`.
+     4. **The ticket:** the B's waist becomes a tear line with perforation dots and a matching notch.
+     5. **The serif B:** Fraunces with a full-stop dot.
+   - **Logo fonts compared** (all from Google Fonts, free for commercial and logo use): Inter, Geist, Sora, Space Grotesk, Bricolage Grotesque, Syne, Unbounded, Fraunces. The logo font is used only for the name; app text stays in Inter.
 
 ## Questions for the owner
 
@@ -287,6 +294,7 @@ These apply to every screen.
 - Booking app colours from Mobbin: [Fresha](https://mobbin.com/colors/brand/fresha.md), [OpenTable](https://mobbin.com/colors/brand/opentable.md), [ClassPass](https://mobbin.com/colors/brand/classpass.md), [Calendly](https://mobbin.com/colors/brand/calendly.md)
 - [Design Week: DesignStudio's Bélo for Airbnb](https://www.designweek.co.uk/issues/july-2014/designstudio-creates-symbol-of-belonging-for-airbnb-rebrand/) and [Dezeen: Airbnb rebrand](https://www.dezeen.com/2014/07/16/airbnb-rebrand-designstudio/)
 - [TidBITS: Rob Janoff explains the Apple bite](https://tidbits.com/2009/08/07/original-apple-logo-designer-explains-the-bite/)
+- [Google Fonts FAQ: open-source licences, commercial use](https://developers.google.com/fonts/faq)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
 - [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)

@@ -267,6 +267,9 @@ These apply to every screen.
      3. **The ribbon:** one ribbon folded into a B, the lower loop behind the stem in lighter violet `#D9C4F7`.
      4. **The ticket:** the B's waist becomes a tear line with perforation dots and a matching notch.
      5. **The serif B:** Fraunces with a full-stop dot.
+   - **Final round** (board "Logo, final round"):
+     - **ቦ + B ribbon** (recommended): the owner liked the ribbon and asked to combine it with the Amharic letter. The front layer is ቦ (bo), the first letter of ቦታ, drawn from its shape in Noto Sans Ethiopic: an arch whose short right leg ends in a ring. The ribbon folds behind in `#D9C4F7` and closes the shape into a Latin B, with the ring at the waist.
+     - **No letter, no map:** Adey (the Meskel daisy, nine petals), the slot (a grid of time slots, one taken), Jebena (the coffee-ceremony pot).
    - **Logo fonts compared** (all from Google Fonts, free for commercial and logo use): Inter, Geist, Sora, Space Grotesk, Bricolage Grotesque, Syne, Unbounded, Fraunces. The logo font is used only for the name; app text stays in Inter.
 
 ## Questions for the owner

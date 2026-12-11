@@ -273,7 +273,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - When the customer isn't at fault (business cancels, double or late payment), the refund now includes that fee too; BOTA bears it.
   - Backend: 506 tests.
 
-**Next session:** Phase 2 piece 3: app screens. Customer: pay the deposit, hold countdown, deposit and refund on bookings. Business: deposit setting, free-cancel window, payout account. Then telebirr direct, then admin.
+- **2026-12-11: Phase 2, piece 3 of 5: payments in the app:**
+  - Customers see each service's deposit on the business page. "Book and pay ETB 50" holds the time and opens the pay screen: a 15-minute countdown, the way to pay, and the cancellation rule in plain words. After paying on Chapa's page, the booking confirms on its own when they come back.
+  - Booking cards show "Pay to confirm" with a Pay button, the deposit paid, and refund progress. The cancel dialog says whether the deposit comes back.
+  - Businesses get "Deposits and payouts": percent, amount or full price with a live example, the free-cancel window, and the bank or wallet they're paid into (only the last 4 digits are shown back). Appointment cards show the deposit paid; cancel and no-show say what happens to it. No-show unlocks 15 minutes after the start, like the server.
+  - App: 157 tests.
+
+**Next session:** try the whole flow from the app on phones with Chapa test mode. Then telebirr direct, then admin (payments, failed refunds, no-show disputes).
 
 **Chapa test setup** (keys in `backend/.env` only, never commit or paste them): `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, and `PUBLIC_BASE_URL` = an https address for this server. For testing that's a Cloudflare tunnel (`cloudflared tunnel --url http://localhost:3000`), whose address changes on every start: then update `PUBLIC_BASE_URL` and the webhook URL in Chapa (`<address>/payments/webhooks/chapa`, type Chapa Signature).
 

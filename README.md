@@ -260,7 +260,15 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Refunds go out through a queue that retries. Late or double payments are refunded.
   - Built against a test gateway; Chapa (API v2) and telebirr plug in next. Backend: 460 tests.
 
-**Next session:** Phase 2 piece 2: the Chapa v2 gateway (checkout with BOTA's 10% split, webhook, refunds, provider bank setup), then telebirr, then the app screens.
+- **2026-12-11: Phase 2, piece 2 of 5: Chapa (API v2)** (decision 27):
+  - A business adds its bank or telebirr wallet once. Each deposit then splits at Chapa: 90% straight to the business, 10% to BOTA.
+  - Chapa's webhooks are signature-checked, then every payment is confirmed with Chapa's own API; repeats change nothing.
+  - Refunds that Chapa is still processing are followed until done.
+  - Tested against a stand-in for Chapa's API. Backend: 502 tests.
+
+**Next session:** Phase 2 piece 3: telebirr direct, then the app screens (pay, deposit settings, payout account), then admin.
+
+**Waiting on you for Chapa:** a test secret key and webhook secret from the Chapa dashboard, saved in `backend/.env` as `CHAPA_SECRET_KEY` and `CHAPA_WEBHOOK_SECRET` (never commit or paste them). Chapa also needs an https address for this server (`PUBLIC_BASE_URL`), a tunnel is enough for testing.
 
 **Push key:** saved as `backend/firebase-key.json` (git-ignored) and in `backend/.env` as `FCM_SERVICE_ACCOUNT`; rotate it before launch, since it was shared in chat. `app/android/app/google-services.json` is also kept out of git: download it again from the same project on a new machine.
 

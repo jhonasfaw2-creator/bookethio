@@ -341,8 +341,10 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
 - **Seen in Chapa test mode (2026-12-11):**
   - The customer pays Chapa's fee on top. Verify's `amount` = deposit + `service_fee`, so we accept either amount and record a fee only when it came out of the deposit.
   - Chapa's own reference differs from the last part of the checkout link. We switch to the verified `chapa_reference` before any refund.
+  - A split payment can be refunded: an ETB 50 refund finished at once (SUCCESS), and the payment then reads `PARTIALLY_REFUNDED`, which we still treat as paid.
+  - So when the customer isn't at fault (business cancels, double or late payment), we refund the deposit plus the fee they paid on top, and BOTA bears the fee (decision 24). On the customer's own early cancel, the deposit comes back and the fee stays with Chapa.
 - **To confirm in Chapa test mode before launch** (the docs don't say):
-  - Whether a split payment can be refunded in full, and from whose balance.
+  - Whose Chapa balance a refund of a split payment comes from (check the dashboard).
   - What Chapa sends to `callback_url`. We accept it as a GET nudge.
   - The customer phone format. We don't send the phone yet.
 

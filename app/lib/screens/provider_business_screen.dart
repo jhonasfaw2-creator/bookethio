@@ -5,6 +5,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
 import '../widgets/provider_widgets.dart';
+import 'provider_payments_screen.dart' show cancelWindowLabel;
 
 /// Provider Business tab — profile, services, hours, and settings.
 ///
@@ -29,7 +30,11 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onDeleteAccount,
     this.onOpenReviews,
     this.onOpenPhotos,
+    this.onOpenPayments,
   });
+
+  /// Opens the deposit, free-cancellation and payout settings.
+  final VoidCallback? onOpenPayments;
 
   final ProviderBusinessModel business;
   final List<ProviderServiceModel> services;
@@ -178,6 +183,21 @@ class ProviderBusinessScreen extends StatelessWidget {
                 trailing: Text(business.area, style: AppTypography.bodySmall),
                 // The location is part of the business details.
                 onTap: onEditDetails,
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Deposits and payouts'),
+                subtitle: Text(
+                  '${business.deposit.label} to book · free cancellation '
+                  '${cancelWindowLabel(business.cancelWindowHours).toLowerCase()}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: onOpenPayments,
               ),
               ListTile(
                 leading: const Icon(

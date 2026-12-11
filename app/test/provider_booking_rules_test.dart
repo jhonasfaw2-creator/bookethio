@@ -90,9 +90,19 @@ void main() {
       );
     });
 
-    test('confirmed, after the start: no-show, start or complete', () {
+    test('confirmed, at the start: start or complete; no-show not yet', () {
       expect(
         _appt(ProviderAppointmentStatus.confirmed, start).actionsAt(start),
+        [ProviderAction.start, ProviderAction.complete],
+      );
+    });
+
+    test('confirmed, 15 minutes after the start: no-show too', () {
+      expect(
+        _appt(
+          ProviderAppointmentStatus.confirmed,
+          start,
+        ).actionsAt(start.add(const Duration(minutes: 15))),
         [ProviderAction.noShow, ProviderAction.start, ProviderAction.complete],
       );
     });

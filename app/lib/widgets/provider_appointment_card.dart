@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../models/provider_booking_rules.dart';
 import '../models/provider_models.dart';
+import '../models/service_model.dart' show formatEtb;
 
 /// One booking as the provider sees it: who, what, when, its real status,
 /// and only the buttons the server will accept right now.
@@ -45,6 +46,7 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
 
   Future<bool> _confirm(ProviderAction action) async {
     final String name = widget.appointment.customerName;
+    final double deposit = widget.appointment.depositPaidETB;
     final (String title, String body) = switch (action) {
       ProviderAction.decline => (
         'Decline this request?',
@@ -52,9 +54,18 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
       ),
       ProviderAction.cancel => (
         'Cancel this booking?',
-        '$name will be told the booking is cancelled.',
+        deposit > 0
+            ? '$name will be told the booking is cancelled and gets the '
+                  '${formatEtb(deposit)} deposit back in full.'
+            : '$name will be told the booking is cancelled.',
       ),
-      _ => ('Mark as no-show?', '$name didn\'t come to this booking.'),
+      _ => (
+        'Mark as no-show?',
+        deposit > 0
+            ? '$name didn\'t come to this booking. You keep the '
+                  '${formatEtb(deposit)} deposit.'
+            : '$name didn\'t come to this booking.',
+      ),
     };
     final bool? ok = await showDialog<bool>(
       context: context,
@@ -183,13 +194,26 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
                       ],
                     ),
                   ),
-                  Text(
-                    a.formattedPrice,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: AppColors.primary,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        a.formattedPrice,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      if (a.depositPaidETB > 0)
+                        Text(
+                          '${formatEtb(a.depositPaidETB)} paid',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.onSuccessSoft,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),

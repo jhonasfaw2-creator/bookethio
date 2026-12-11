@@ -68,6 +68,8 @@ class ProviderApi {
     bool? instantBooking,
     bool? acceptingBookings,
     int? capacity,
+    DepositSetting? deposit,
+    int? cancelWindowHours,
   }) async {
     final json = await _api.patch(
       '/providers/me',
@@ -81,9 +83,39 @@ class ProviderApi {
         'instantBooking': ?instantBooking,
         'acceptingBookings': ?acceptingBookings,
         'capacity': ?capacity,
+        'deposit': ?deposit?.toApi(),
+        'cancelWindowHours': ?cancelWindowHours,
       },
     );
     return ProviderBusinessModel.fromApi(json);
+  }
+
+  // ── Payouts ───────────────────────────────────────────────────────────────
+
+  Future<PayoutInfo> getPayout() async =>
+      PayoutInfo.fromApi(await _api.get('/providers/me/payout'));
+
+  Future<PayoutInfo> setPayout({
+    required String bankSlug,
+    required String accountNumber,
+    required String accountName,
+  }) async => PayoutInfo.fromApi(
+    await _api.put(
+      '/providers/me/payout',
+      body: {
+        'bankSlug': bankSlug,
+        'accountNumber': accountNumber,
+        'accountName': accountName,
+      },
+    ),
+  );
+
+  Future<List<PayoutBank>> listPayoutBanks() async {
+    final json = await _api.get('/payments/banks');
+    return (json['banks'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(PayoutBank.fromApi)
+        .toList();
   }
 
   // ── Services ──────────────────────────────────────────────────────────────

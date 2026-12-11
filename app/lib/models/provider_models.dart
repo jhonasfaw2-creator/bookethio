@@ -115,6 +115,8 @@ final class ProviderBusinessModel {
     this.description,
     this.cancellationPolicy,
     this.gallery = const <String>[],
+    this.deposit = const DepositSetting.percent(10),
+    this.cancelWindowHours = 24,
   });
 
   final String id;
@@ -168,6 +170,13 @@ final class ProviderBusinessModel {
 
   /// Gallery photos, as full addresses (up to 8).
   final List<String> gallery;
+
+  /// What customers pay upfront to book (BOTA decision 24).
+  final DepositSetting deposit;
+
+  /// A customer who cancels later than this many hours before the start
+  /// doesn't get the deposit back.
+  final int cancelWindowHours;
 
   /// Verification copy for the header chip.
   String get verificationLabel =>
@@ -230,6 +239,10 @@ final class ProviderBusinessModel {
       description: json['description'] as String?,
       cancellationPolicy: json['cancellationPolicy'] as String?,
       gallery: galleryFrom(json['gallery']),
+      deposit: json['deposit'] is Map<String, dynamic>
+          ? DepositSetting.fromApi(json['deposit'] as Map<String, dynamic>)
+          : const DepositSetting.percent(10),
+      cancelWindowHours: parseInt(json['cancelWindowHours'], fallback: 24),
     );
   }
 
@@ -251,6 +264,8 @@ final class ProviderBusinessModel {
     String? address,
     String? description,
     String? cancellationPolicy,
+    DepositSetting? deposit,
+    int? cancelWindowHours,
   }) {
     return ProviderBusinessModel(
       id: id ?? this.id,
@@ -270,6 +285,9 @@ final class ProviderBusinessModel {
       address: address ?? this.address,
       description: description ?? this.description,
       cancellationPolicy: cancellationPolicy ?? this.cancellationPolicy,
+      gallery: gallery,
+      deposit: deposit ?? this.deposit,
+      cancelWindowHours: cancelWindowHours ?? this.cancelWindowHours,
     );
   }
 
@@ -293,7 +311,9 @@ final class ProviderBusinessModel {
           other.phone == phone &&
           other.address == address &&
           other.description == description &&
-          other.cancellationPolicy == cancellationPolicy;
+          other.cancellationPolicy == cancellationPolicy &&
+          other.deposit == deposit &&
+          other.cancelWindowHours == cancelWindowHours;
 
   @override
   int get hashCode => Object.hash(
@@ -314,6 +334,8 @@ final class ProviderBusinessModel {
     cancellationPolicy,
     instantBooking,
     capacity,
+    deposit,
+    cancelWindowHours,
   );
 
   @override
@@ -337,6 +359,7 @@ final class ProviderAppointmentModel {
     required this.priceETB,
     required this.status,
     this.notes,
+    this.depositPaidETB = 0,
     this.reference,
   });
 
@@ -369,6 +392,10 @@ final class ProviderAppointmentModel {
 
   /// Optional note from the customer ("bring extra attachments").
   final String? notes;
+
+  /// The deposit the customer paid upfront; 0 when none. Kept by the
+  /// business on a late cancel or a no-show.
+  final double depositPaidETB;
 
   /// Derived end time.
   DateTime get end => start.add(Duration(minutes: durationMinutes));
@@ -419,6 +446,7 @@ final class ProviderAppointmentModel {
       priceETB: parseDouble(json['priceETB']),
       status: ProviderAppointmentStatus.fromApi(json['status'] as String),
       notes: json['notes'] as String?,
+      depositPaidETB: parseDouble(json['depositPaidETB']),
       reference: json['reference'] as String?,
     );
   }
@@ -444,6 +472,7 @@ final class ProviderAppointmentModel {
       priceETB: priceETB ?? this.priceETB,
       status: status ?? this.status,
       notes: notes ?? this.notes,
+      depositPaidETB: depositPaidETB,
       reference: reference,
     );
   }
@@ -776,4 +805,151 @@ final class ProviderServiceModel {
 
   @override
   String toString() => 'ProviderServiceModel($id, $name)';
+}
+
+/// How a business sets its deposit: a percent of the price, a fixed amount,
+/// or the full price. BOTA's floor (10%, at least ETB 50) applies on top.
+enum DepositKind { percent, fixed, full }
+
+@immutable
+final class DepositSetting {
+  const DepositSetting.percent(int this.percent)
+    : kind = DepositKind.percent,
+      amountETB = null;
+  const DepositSetting.fixed(int this.amountETB)
+    : kind = DepositKind.fixed,
+      percent = null;
+  const DepositSetting.full()
+    : kind = DepositKind.full,
+      percent = null,
+      amountETB = null;
+
+  final DepositKind kind;
+  final int? percent;
+  final int? amountETB;
+
+  /// The smallest deposit BOTA allows, in percent of the price.
+  static const int minPercent = 10;
+
+  /// ...and in birr.
+  static const int minETB = 50;
+
+  factory DepositSetting.fromApi(Map<String, dynamic> json) =>
+      switch (json['type']) {
+        'FIXED' => DepositSetting.fixed(parseInt(json['amountETB'])),
+        'FULL' => const DepositSetting.full(),
+        _ => DepositSetting.percent(
+          parseInt(json['percent'], fallback: minPercent),
+        ),
+      };
+
+  Map<String, dynamic> toApi() => switch (kind) {
+    DepositKind.percent => <String, dynamic>{
+      'type': 'PERCENT',
+      'percent': percent,
+    },
+    DepositKind.fixed => <String, dynamic>{
+      'type': 'FIXED',
+      'amountETB': amountETB,
+    },
+    DepositKind.full => <String, dynamic>{'type': 'FULL'},
+  };
+
+  /// What a customer pays upfront for a service at [priceETB], following
+  /// the server's rule: at least 10% and ETB 50, whole birr, never more than
+  /// the price; nothing for a free service.
+  double depositFor(double priceETB) {
+    // In whole santim, like the server, so 10% of ETB 150 is exactly 15.
+    final int price = (priceETB * 100).round();
+    if (price <= 0) return 0;
+    int ceilDiv(int a, int b) => (a + b - 1) ~/ b;
+    final int asked = switch (kind) {
+      DepositKind.percent => ceilDiv(price * (percent ?? minPercent), 100),
+      DepositKind.fixed => (amountETB ?? 0) * 100,
+      DepositKind.full => price,
+    };
+    final int tenth = ceilDiv(price * minPercent, 100);
+    final int floor = tenth > minETB * 100 ? tenth : minETB * 100;
+    final int wanted = asked > floor ? asked : floor;
+    final int wholeBirr = ceilDiv(wanted, 100) * 100;
+    return (wholeBirr > price ? price : wholeBirr) / 100;
+  }
+
+  /// "10% of the price", "ETB 100", "Full price".
+  String get label => switch (kind) {
+    DepositKind.percent => '${percent ?? minPercent}% of the price',
+    DepositKind.fixed => 'ETB ${amountETB ?? 0}',
+    DepositKind.full => 'Full price',
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is DepositSetting &&
+      other.kind == kind &&
+      other.percent == percent &&
+      other.amountETB == amountETB;
+
+  @override
+  int get hashCode => Object.hash(kind, percent, amountETB);
+}
+
+/// A bank or wallet the payment company pays businesses into.
+@immutable
+final class PayoutBank {
+  const PayoutBank({
+    required this.slug,
+    required this.name,
+    required this.type,
+  });
+
+  final String slug;
+  final String name;
+
+  /// "bank" or "mobile_money".
+  final String type;
+
+  factory PayoutBank.fromApi(Map<String, dynamic> json) => PayoutBank(
+    slug: json['slug'] as String,
+    name: json['name'] as String,
+    type: json['type'] as String? ?? 'bank',
+  );
+}
+
+/// Where a business is paid its share of deposits.
+@immutable
+final class PayoutInfo {
+  const PayoutInfo({
+    required this.available,
+    required this.ready,
+    this.bankSlug,
+    this.bankName,
+    this.accountName,
+    this.accountNumberEnd,
+  });
+
+  /// False until the server has a payment company that pays businesses.
+  final bool available;
+
+  /// Deposits go straight to the account below.
+  final bool ready;
+  final String? bankSlug;
+  final String? bankName;
+  final String? accountName;
+
+  /// Only the last digits are ever shown back.
+  final String? accountNumberEnd;
+
+  bool get hasAccount => accountNumberEnd != null;
+
+  factory PayoutInfo.fromApi(Map<String, dynamic> json) {
+    final account = json['account'] as Map<String, dynamic>?;
+    return PayoutInfo(
+      available: json['available'] == true,
+      ready: json['ready'] == true,
+      bankSlug: account?['bankSlug'] as String?,
+      bankName: account?['bankName'] as String?,
+      accountName: account?['accountName'] as String?,
+      accountNumberEnd: account?['accountNumberEnd'] as String?,
+    );
+  }
 }

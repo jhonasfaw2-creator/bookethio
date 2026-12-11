@@ -21,6 +21,7 @@ import 'provider_calendar_screen.dart';
 import 'provider_dashboard_screen.dart';
 import 'provider_bookings_screen.dart';
 import 'notifications_screen.dart';
+import 'provider_payments_screen.dart';
 import 'provider_photos_screen.dart';
 import 'provider_reviews_screen.dart';
 import '../services/photo_picker.dart';
@@ -110,6 +111,20 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       context,
     ).push(AppPageRoute<void>(builder: (_) => const NotificationsScreen()));
     await _refreshNotificationCount();
+  }
+
+  /// Deposit, free-cancellation window and payout account; reload on return.
+  Future<void> _openPayments(ProviderBusinessModel business) async {
+    final prices = _services.map((s) => s.priceETB).where((p) => p > 0);
+    await Navigator.of(context).push<ProviderBusinessModel>(
+      AppPageRoute<ProviderBusinessModel>(
+        builder: (_) => ProviderPaymentsScreen(
+          business: business,
+          examplePriceETB: prices.isEmpty ? null : prices.first,
+        ),
+      ),
+    );
+    if (mounted) await _loadAll();
   }
 
   /// Cover and gallery. Each change uploads right away; on return, reload.
@@ -584,6 +599,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
             services: _services,
             onOpenReviews: () => _openReviews(business.id),
             onOpenPhotos: () => _openPhotos(business),
+            onOpenPayments: () => _openPayments(business),
             onAddService: _openAddService,
             onToggleService: _toggleService,
             onToggleAccepting: _toggleAccepting,

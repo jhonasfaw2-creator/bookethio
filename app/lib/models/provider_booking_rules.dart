@@ -59,12 +59,15 @@ extension ProviderAppointmentActions on ProviderAppointmentModel {
   /// - PENDING → CONFIRMED / DECLINED at any time
   /// - CONFIRMED → CANCELLED before the start
   /// - CONFIRMED → IN_PROGRESS from 15 minutes before the start
-  /// - CONFIRMED / IN_PROGRESS → COMPLETED, CONFIRMED → NO_SHOW after the start
+  /// - CONFIRMED / IN_PROGRESS → COMPLETED after the start
+  /// - CONFIRMED → NO_SHOW from 15 minutes after the start (a late customer
+  ///   gets a grace period; BOTA decision 24)
   List<ProviderAction> actionsAt(DateTime now) {
     final bool started = !now.isBefore(start);
     final bool startable = !now.isBefore(
       start.subtract(const Duration(minutes: 15)),
     );
+    final bool missed = !now.isBefore(start.add(const Duration(minutes: 15)));
     return switch (status) {
       ProviderAppointmentStatus.pending => const [
         ProviderAction.decline,
@@ -72,7 +75,7 @@ extension ProviderAppointmentActions on ProviderAppointmentModel {
       ],
       ProviderAppointmentStatus.confirmed => [
         if (!started) ProviderAction.cancel,
-        if (started) ProviderAction.noShow,
+        if (missed) ProviderAction.noShow,
         if (startable) ProviderAction.start,
         if (started) ProviderAction.complete,
       ],

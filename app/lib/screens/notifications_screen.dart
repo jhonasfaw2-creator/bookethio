@@ -196,7 +196,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'BOOKING_EXPIRED' => Icons.event_busy_outlined,
     'BOOKING_REMINDER' => Icons.alarm_outlined,
     'BOOKING_RESCHEDULED' => Icons.update_outlined,
-    _ => Icons.alarm_outlined,
+    'PAYMENT_REFUNDED' => Icons.account_balance_wallet_outlined,
+    _ => Icons.notifications_none_outlined,
   };
 
   String _formatDate(DateTime date) =>

@@ -50,23 +50,42 @@ Each uses three colours and a different font, shown on the same splash and Home 
 
 ## Decisions
 
-### Colour: white, ink and one accent (decided 2026-12-11)
+### Colour: Airbnb's structure, an engineered accent (decided 2026-12-11)
 
-The owner chose the Airbnb and Uber model over the three directions above. Uber's design system keeps exactly three main colours: white, black and one accent.
+The owner chose Airbnb's colours exactly, with Airbnb's red replaced by a colour picked by measurement rather than taste.
 
 | Role | Colour | Where it is used |
 |---|---|---|
 | Background | `#FFFFFF` white | Every screen |
-| Ink | `#171717` near-black | Text, icons, borders and the main buttons |
-| Accent | `#C8441F` terracotta (proposed) | The logo, the selected tab, one highlight per screen. Never on large areas |
+| Ink | `#222222` | Text, icons, main structure, secondary buttons |
+| Grey | `#6A6A6A` | Secondary text (5.4:1 on white) |
+| Line | `#DDDDDD` | Borders and dividers |
+| Soft fill | `#F7F7F7` | Search field, quiet backgrounds |
+| **Accent: BOTA violet** | **`#914DE6`** (proposed) | The main action on a screen (Book, Pay), the selected tab, saved hearts, the logo |
+| Accent tint | `#F4EEFD` | Selected time slot or chip background |
 
-- Main buttons are ink, not terracotta, so the accent stays rare and meaningful.
-- Greys are tints of ink: `#6A6A6A` secondary text, `#EBEBEB` lines, `#F5F5F5` soft fills.
-- Status colours (confirmed, waiting, failed) are separate and appear only as status.
-- Contrast: ink on white 17.9:1, white on terracotta 4.9:1, terracotta on white 4.9:1.
-- Why terracotta: warm like coffee and hospitality, distinct from Airbnb's coral, and different from the green that Ethiopian payment apps tend to use. Not yet confirmed by the owner.
+The neutrals match Airbnb's as reconstructed by the design community; Airbnb does not publish its palette.
 
-Demo: board "D · White + terracotta" on the canvas.
+**How the accent was chosen** (`docs/design/tools/accent_search.py`, re-runnable):
+
+1. **Measure the role Airbnb's red plays.** Rausch `#FF385C` is a vivid colour (OKLCH chroma 0.23) used for the one action that matters on a screen.
+2. **Set hard requirements.**
+   - White text on it must pass 4.5:1. Rausch itself fails, at 3.52:1.
+   - It must be vivid enough to be a brand, with OKLCH chroma 0.16 or more.
+3. **Never confuse it with a status colour.** It must not be mistaken for error red, success green, warning amber or ink, including by colour-blind users. Red-green colour-blindness affects up to about 1 in 12 men; the rate varies by population. Each candidate is simulated in normal vision, protanopia, deuteranopia and tritanopia, and scored by its smallest perceptual (OKLab) distance to any status colour.
+4. **Search every hue** in 5° steps and keep the highest score.
+
+| Candidate | White text | Worst-case distance to a status colour |
+|---|---|---|
+| **Violet `#914DE6` (hue 300)** | 4.76:1 | **0.136**, the best of all hues |
+| Purple `#9A49E0` (hue 305) | 4.77:1 | 0.130 |
+| Blue `#126DF5` (hue 260) | 4.63:1 | 0.080 |
+| Airbnb Rausch `#FF385C` | 3.52:1 | 0.041 |
+| Terracotta `#C8441F` (earlier proposal) | 4.88:1 | **0.006**: looks the same as error red to red-green colour-blind users |
+
+**Result:** violet is the one accent that a colour-blind customer can never mistake for "payment failed" or "confirmed". It also passes contrast with room to spare, and it is not owned by any big booking app.
+
+Demo: board "E · Airbnb structure, BOTA violet" on the canvas: splash, Home and a business page with the Book button.
 
 ### Icons: Phosphor
 
@@ -107,7 +126,7 @@ These apply to every screen.
 
 ## Questions for the owner
 
-1. **Accent colour:** keep terracotta `#C8441F`, or another colour?
+1. **Accent colour:** approve BOTA violet `#914DE6`?
 2. **Font:** Inter, Plus Jakarta Sans or DM Sans (board "Fonts")?
 3. **Light only at launch, or light and dark?**
 4. **Mascot:** none at launch (current assumption), or a character later?
@@ -127,4 +146,7 @@ These apply to every screen.
 - [Noto Sans Ethiopic variable weights (Fontsource)](https://fontsource.org/fonts/noto-sans-ethiopic/about)
 - [Duolingo: character visemes in Rive](https://blog.duolingo.com/world-character-visemes)
 - [Rive: Duolingo's Lily](https://rive.app/blog/duolingo-s-ai-powered-video-call-brings-lily-to-life)
+- [Machado, Oliveira and Fernandes (2009): a physiologically-based model for simulation of colour vision deficiency](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)
+- [OKLab colour space (Björn Ottosson)](https://bottosson.github.io/posts/oklab/)
+- [Airbnb colours, community reconstruction (Mobbin)](https://mobbin.com/colors/brand/airbnb.md)
 - [WCAG 2.2 contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)

@@ -191,11 +191,19 @@ These apply to every screen.
 - Celebrate the moments that matter: booking confirmed, first booking, first review.
 - Every animation has a still version when the phone's reduce-motion setting is on.
 
+### Owner decisions, 2026-12-11
+
+- **Name:** BOTA is final.
+  - The store app ID (now `com.example.ethio_booking`) can be set once the domain is known, because app IDs are written as a reversed domain.
+  - The leftover "BookEthio" text in the app and in the legal pages gets replaced.
+- **Light mode only at launch.** Dark mode comes after launch, once real users have given feedback.
+- **No mascot for now.**
+- **Logo:** keep the placeholder idea (a check inside a rounded tile) as the starting point. The final mark is designed later.
+- **First-run screens** (splash, story intro, welcome, sign-in) are engineered motion work, not plain pages. The old sign-in and code screens are replaced completely.
+
 ## Questions for the owner
 
-1. **Light only at launch** (current assumption), or light and dark?
-2. **Mascot:** none at launch (current assumption), or a character later?
-3. **Logo:** the check-in-a-tile mark is a placeholder. Keep the idea, or wait for the final name?
+1. **Domain:** which domain will BOTA use (for the app ID, share links and email)?
 
 ## Sources
 

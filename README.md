@@ -58,7 +58,7 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 | 4 | Reviews, edit profile, photo uploads | 8% | ✅ Reviews with replies, profile photo, business cover and gallery |
 | 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
-| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | 🟡 Reminders done · push ready on the server (app side needs the Firebase project) |
+| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | 🟡 Reminders and push done (push goes live once the Firebase key is in `backend/.env`) |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
 | 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
 
@@ -69,7 +69,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
-| 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications 🟡 | 🟡 Done except push in the app, which needs the Firebase project |
+| 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications ✅ | ✅ Done 2026-12-11 · push live once the server key is set |
 | 2 | Booking-fee payments (Chapa) with refunds | ⏳ |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
@@ -250,10 +250,11 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - **Browse without an account:** the app opens on Home; sign-in (phone, one code, name) only when booking, and it comes back to the same place. Welcome and account-type screens removed (decision 23).
   - **Push notifications, server side:** phones register, every notification is pushed once through Firebase (outbox, decision 22). Off until the Firebase key is set.
   - Backend: 415 tests. App: 124 tests.
+- **2026-12-11: Push notifications in the app (Android):** the phone registers by Firebase Installation ID (FCM's replacement for the deprecated registration token) after sign-in and is removed before sign-out. A push while the app is open shows a short message and refreshes bookings; tapping one opens Notifications. App: 132 tests.
 
-**Next session:** push in the app (needs the Firebase project: see below), then Phase 2: booking-fee payments (Chapa).
+**Next session:** Phase 2: booking-fee payments (Chapa).
 
-**Waiting on you for push:** create a Firebase project, add an Android app with package `com.example.ethio_booking`, download `google-services.json`, and a service-account key (Project settings → Service accounts → Generate new private key). The key goes in `backend/.env` as `FCM_SERVICE_ACCOUNT`; never commit it.
+**Waiting on you for push:** the service-account key from Firebase project `ethiobooking-97632` (Project settings → Service accounts → Generate new private key). Save it as `backend/firebase-key.json` (git-ignored) and it goes in `backend/.env` as `FCM_SERVICE_ACCOUNT`; never commit or paste it. `app/android/app/google-services.json` is also kept out of git: download it again from the same project on a new machine.
 
 ## What the app already has (screens built, needs the backend)
 
@@ -267,7 +268,6 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list. Biggest items:
 - Booking-fee payments (Chapa)
 - Share links, QR codes, promos and referrals
 - Real SMS
-- Push notifications
 - Amharic on every screen
 - The name, logo, app icon and UI/UX redesign
 - Store release

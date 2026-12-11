@@ -270,6 +270,7 @@ These apply to every screen.
    - **Final round** (board "Logo, final round"):
      - **ቦ + B ribbon** (recommended): the owner liked the ribbon and asked to combine it with the Amharic letter. The front layer is ቦ (bo), the first letter of ቦታ, drawn from its shape in Noto Sans Ethiopic: an arch whose short right leg ends in a ring. The ribbon folds behind in `#D9C4F7` and closes the shape into a Latin B, with the ring at the waist.
      - **No letter, no map:** Adey (the Meskel daisy, nine petals), the slot (a grid of time slots, one taken), Jebena (the coffee-ceremony pot).
+   - **Twisted ribbon B** (board "Logo, twisted ribbon B"), from a reference image the owner supplied: one ribbon with two faces that twists at the waist into a small loop. Redrawn on the grid from four circles (radii 15.3, 19.5, 9.5, 10.5) and four guide lines. Stroke 8 at large sizes and 10 below 40 px. Colour pairs: violet and ink (recommended), violet and deep violet `#4A2384`, white and lavender on the app tile.
    - **Logo fonts compared** (all from Google Fonts, free for commercial and logo use): Inter, Geist, Sora, Space Grotesk, Bricolage Grotesque, Syne, Unbounded, Fraunces. The logo font is used only for the name; app text stays in Inter.
 
 ## Questions for the owner

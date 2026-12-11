@@ -88,6 +88,14 @@ export const customerBookingResponse = z.object({
       refund: z
         .object({ amountETB: z.number(), status: z.enum(['pending', 'done', 'failed']) })
         .nullable(),
+      /** A paid booking the business marked a no-show; the customer may dispute it once. */
+      noShow: z
+        .object({
+          disputeBy: z.string(),
+          canDispute: z.boolean(),
+          dispute: z.enum(['open', 'refunded', 'rejected']).nullable(),
+        })
+        .nullable(),
     })
     .nullable(),
 });
@@ -170,3 +178,5 @@ export const providerChangeBody = z.object({
   status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED', 'DECLINED']),
 });
 export type ProviderChangeBody = z.infer<typeof providerChangeBody>;
+
+export const disputeBody = z.object({ reason: z.string().trim().min(1).max(500) });

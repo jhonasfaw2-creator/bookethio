@@ -18,7 +18,7 @@ import { isOverdue } from './expire.js';
 import { dropPast } from './reminders.js';
 import { AppError } from '../../lib/errors.js';
 import { fullRefundOf, paidPaymentOf, queueRefund } from '../payments/service.js';
-import { paymentFacts, type PaymentFacts } from '../payments/views.js';
+import { DISPUTE_HOURS, paymentFacts, type PaymentFacts } from '../payments/views.js';
 
 const etbText = (santim: number) => `ETB ${santimToEtb(santim).toLocaleString('en-US')}`;
 
@@ -168,6 +168,7 @@ export class ProviderBookingService {
         .set({
           status: to,
           cancelledBy: to === 'CANCELLED' ? 'PROVIDER' : null,
+          ...(to === 'NO_SHOW' && { noShowAt: now }),
           respondBy: null,
           // A request accepted late skips the reminders that came due while it waited.
           ...(to === 'CONFIRMED' && {
@@ -198,6 +199,20 @@ export class ProviderBookingService {
             type: rule.tell.type,
             title: rule.tell.title,
             body: `${business.name} ${rule.tell.verb} your ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${refundNote}`,
+            bookingId: booking.id,
+          },
+          now,
+        );
+      }
+      // A paid no-show: the customer is told, and may dispute it for a day (decision 28).
+      if (to === 'NO_SHOW' && paid) {
+        await notify(
+          tx,
+          {
+            userId: customer.id,
+            type: 'BOOKING_NO_SHOW',
+            title: 'Marked as a no-show',
+            body: `${business.name} marked your ${service.name} on ${formatAddisDateTime(booking.startsAt)} as a no-show, so they keep the ${etbText(paid.amountSantim)} deposit. If you were there, you can dispute it in your bookings within ${String(DISPUTE_HOURS)} hours.`,
             bookingId: booking.id,
           },
           now,

@@ -170,3 +170,126 @@ export const adminReportsResponse = z.object({
   }),
   recentActivity: z.array(activityItem),
 });
+
+// ── Payments (decision 28) ──
+const refundView = z.object({
+  id: z.string(),
+  amountETB: z.number(),
+  reason: z.enum([
+    'BUSINESS_CANCELLED',
+    'CUSTOMER_CANCELLED_EARLY',
+    'LATE_PAYMENT',
+    'DUPLICATE',
+    'NO_SHOW_DISPUTE',
+  ]),
+  status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED']),
+  attempts: z.number(),
+  lastError: z.string().nullable(),
+  /** Settled by hand outside the app. */
+  resolvedNote: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const paymentsQuery = z.object({
+  ...pageQuery,
+  status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED', 'EXPIRED']).optional(),
+});
+export type PaymentsQuery = z.infer<typeof paymentsQuery>;
+
+export const adminPaymentResponse = z.object({
+  id: z.string(),
+  bookingId: z.string(),
+  bookingReference: z.string(),
+  businessName: z.string(),
+  customerName: z.string(),
+  gateway: z.enum(['MOCK', 'CHAPA', 'TELEBIRR']),
+  merchantReference: z.string(),
+  status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED', 'EXPIRED']),
+  amountETB: z.number(),
+  /** The payment company's fee the customer paid on top. */
+  customerFeeETB: z.number(),
+  platformFeeETB: z.number(),
+  /** Paid straight to the business by the company; the rest BOTA holds. */
+  splitETB: z.number(),
+  paidAt: z.string().nullable(),
+  createdAt: z.string(),
+  refund: refundView.nullable(),
+});
+export type AdminPaymentResponse = z.infer<typeof adminPaymentResponse>;
+export const adminPaymentsResponse = z.object({ payments: z.array(adminPaymentResponse) });
+
+export const refundsQuery = z.object({
+  status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED']).default('FAILED'),
+});
+export const adminRefundResponse = refundView.extend({
+  bookingId: z.string(),
+  bookingReference: z.string(),
+  businessName: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string(),
+  gateway: z.enum(['MOCK', 'CHAPA', 'TELEBIRR']),
+});
+export type AdminRefundResponse = z.infer<typeof adminRefundResponse>;
+export const adminRefundsResponse = z.object({ refunds: z.array(adminRefundResponse) });
+export const resolveRefundBody = z.object({ note: z.string().trim().min(3).max(500) });
+
+export const disputesQuery = z.object({
+  status: z.enum(['OPEN', 'REFUNDED', 'REJECTED']).default('OPEN'),
+});
+export const adminDisputeResponse = z.object({
+  id: z.string(),
+  bookingId: z.string(),
+  bookingReference: z.string(),
+  businessName: z.string(),
+  businessPhone: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string(),
+  serviceName: z.string(),
+  scheduledAt: z.string(),
+  noShowAt: z.string().nullable(),
+  depositETB: z.number(),
+  reason: z.string(),
+  status: z.enum(['OPEN', 'REFUNDED', 'REJECTED']),
+  decisionNote: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+export type AdminDisputeResponse = z.infer<typeof adminDisputeResponse>;
+export const adminDisputesResponse = z.object({ disputes: z.array(adminDisputeResponse) });
+export const decideDisputeBody = z.object({
+  /** True: the customer gets the deposit back. False: the business keeps it. */
+  refund: z.boolean(),
+  note: z.string().trim().min(3).max(500),
+});
+
+export const adminOwedResponse = z.object({
+  businesses: z.array(
+    z.object({
+      businessId: z.string(),
+      businessName: z.string(),
+      /** Deposits the business has earned that BOTA holds (not split by Chapa). */
+      earnedETB: z.number(),
+      paidOutETB: z.number(),
+      /** What BOTA still has to send; negative when a refund came after a payout. */
+      owedETB: z.number(),
+      /** Held until the visit, or a no-show's dispute day, is over. */
+      onHoldETB: z.number(),
+      payoutAccount: z
+        .object({ bankName: z.string(), accountName: z.string(), accountNumber: z.string() })
+        .nullable(),
+    }),
+  ),
+});
+export const recordPayoutBody = z.object({
+  businessId: z.string(),
+  amountETB: z.number().positive().max(1_000_000).multipleOf(0.01),
+  reference: z.string().trim().min(3).max(100),
+  note: z.string().trim().max(500).optional(),
+});
+export const payoutRecordResponse = z.object({
+  id: z.string(),
+  businessId: z.string(),
+  amountETB: z.number(),
+  reference: z.string(),
+  createdAt: z.string(),
+});

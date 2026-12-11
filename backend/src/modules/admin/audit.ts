@@ -7,12 +7,16 @@ export type AuditAction =
   | 'USER_REACTIVATED'
   | 'BUSINESS_STATUS_CHANGED'
   | 'CATEGORY_CREATED'
-  | 'CATEGORY_UPDATED';
+  | 'CATEGORY_UPDATED'
+  | 'REFUND_RETRIED'
+  | 'REFUND_RESOLVED'
+  | 'DISPUTE_DECIDED'
+  | 'PAYOUT_RECORDED';
 
 export interface AuditEntry {
   adminId: string;
   action: AuditAction;
-  entityType: 'USER' | 'BUSINESS' | 'CATEGORY';
+  entityType: 'USER' | 'BUSINESS' | 'CATEGORY' | 'REFUND' | 'DISPUTE';
   entityId: string;
   /** Ids and statuses only, never personal data. */
   details?: Record<string, unknown>;

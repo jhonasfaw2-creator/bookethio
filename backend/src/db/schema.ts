@@ -314,6 +314,8 @@ export const bookings = pgTable(
     cancelWindowHours: smallint('cancel_window_hours').notNull().default(24),
     /** How many times the customer moved it; a paid booking may be moved once. */
     moveCount: smallint('move_count').notNull().default(0),
+    /** When the business marked it a no-show; a customer who paid may dispute for 24 hours. */
+    noShowAt: timestamp('no_show_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -552,6 +554,8 @@ export const refundReason = pgEnum('refund_reason', [
   'LATE_PAYMENT',
   /** A second payment for a booking already paid. */
   'DUPLICATE',
+  /** An admin agreed the customer was not a no-show. */
+  'NO_SHOW_DISPUTE',
 ]);
 export const refundStatus = pgEnum('refund_status', ['PENDING', 'SUCCEEDED', 'FAILED']);
 export type RefundStatus = (typeof refundStatus.enumValues)[number];
@@ -577,6 +581,9 @@ export const refunds = pgTable(
     sentAt: timestamp('sent_at', { withTimezone: true }),
     attempts: smallint('attempts').notNull().default(0),
     lastError: text('last_error'),
+    /** Settled by hand: the admin who marked it done outside the app, and how it was done. */
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedNote: text('resolved_note'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -590,3 +597,67 @@ export const refunds = pgTable(
   ],
 );
 export type Refund = typeof refunds.$inferSelect;
+
+// ── Disputes and payouts (admin) ─────────────────────────────────────────────
+
+/** OPEN until an admin decides: REFUNDED (the customer gets the deposit back) or REJECTED. */
+export const disputeStatus = pgEnum('dispute_status', ['OPEN', 'REFUNDED', 'REJECTED']);
+export type DisputeStatus = (typeof disputeStatus.enumValues)[number];
+
+/** A customer says they were not a no-show. One per booking. */
+export const noShowDisputes = pgTable(
+  'no_show_disputes',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .unique()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    status: disputeStatus('status').notNull().default('OPEN'),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    /** The admin's reason, shown to both sides. */
+    decisionNote: text('decision_note'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('no_show_disputes_open_idx')
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'OPEN'`),
+    check('no_show_disputes_reason_check', sql`char_length(${t.reason}) between 1 and 500`),
+  ],
+);
+export type NoShowDispute = typeof noShowDisputes.$inferSelect;
+
+/**
+ * Money BOTA sent a business by hand for deposits it held (no Chapa subaccount yet). What BOTA
+ * still owes is the kept deposits less these.
+ */
+export const businessPayouts = pgTable(
+  'business_payouts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    amountSantim: integer('amount_santim').notNull(),
+    /** The bank or telebirr transfer reference. */
+    reference: text('reference').notNull(),
+    note: text('note'),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('business_payouts_business_idx').on(t.businessId),
+    check('business_payouts_amount_check', sql`${t.amountSantim} > 0`),
+  ],
+);
+export type BusinessPayout = typeof businessPayouts.$inferSelect;

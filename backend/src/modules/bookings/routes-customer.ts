@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { readIdempotencyKey } from '../../lib/idempotency.js';
+import { openDispute } from '../payments/disputes.js';
 import { BookingService } from './booking.service.js';
 import {
   bookingIdParams,
@@ -10,6 +11,7 @@ import {
   createBookingBody,
   customerBookingResponse,
   customerBookingsResponse,
+  disputeBody,
 } from './schemas.js';
 
 /** `/bookings` and `/me/bookings*`: a signed-in customer's own bookings. */
@@ -51,5 +53,23 @@ export function customerBookingRoutes(app: FastifyInstance, deps: AppDeps): void
       },
     },
     (request) => bookings.changeMine(authOf(request).user, request.params.id, request.body),
+  );
+
+  r.post(
+    '/me/bookings/:id/dispute',
+    {
+      onRequest,
+      schema: {
+        tags,
+        params: bookingIdParams,
+        body: disputeBody,
+        response: { 200: customerBookingResponse },
+      },
+    },
+    async (request) => {
+      const { user } = authOf(request);
+      await openDispute(deps, user, request.params.id, request.body.reason);
+      return bookings.getMine(user, request.params.id);
+    },
   );
 }

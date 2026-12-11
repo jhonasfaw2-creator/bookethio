@@ -13,6 +13,7 @@ import {
   type Business,
   type Payment,
   type PaymentGatewayName,
+  type Refund,
   type User,
 } from '../../db/schema.js';
 import { formatAddisDateTime } from '../../lib/clock-time.js';
@@ -79,7 +80,7 @@ export async function queueRefund(
   exec: Executor,
   payment: Payment,
   amountSantim: number,
-  reason: 'BUSINESS_CANCELLED' | 'CUSTOMER_CANCELLED_EARLY' | 'LATE_PAYMENT' | 'DUPLICATE',
+  reason: Refund['reason'],
   now: Date,
 ): Promise<number> {
   if (amountSantim < MIN_REFUND_SANTIM) return 0;

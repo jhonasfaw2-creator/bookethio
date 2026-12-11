@@ -10,6 +10,14 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_REMINDER',
   /** A deposit is on its way back to the customer. */
   'PAYMENT_REFUNDED',
+  /** The business marked a paid booking a no-show; the customer may dispute it. */
+  'BOOKING_NO_SHOW',
+  /** To the business: a customer disputes a no-show. */
+  'NO_SHOW_DISPUTED',
+  /** To both sides: an admin decided a no-show dispute. */
+  'DISPUTE_DECIDED',
+  /** To the business: BOTA sent the deposits it held. */
+  'PAYOUT_SENT',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

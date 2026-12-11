@@ -117,6 +117,7 @@ describe('booking a paid time', () => {
       freeCancelUntil: addisTime(9, '10:00').toISOString(),
       canMove: false,
       refund: null,
+      noShow: null,
     });
     // The business hears nothing and sees nothing until it is paid.
     expect(await noteTypes(p.owner.id)).toEqual([]);

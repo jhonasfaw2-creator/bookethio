@@ -348,6 +348,19 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - What Chapa sends to `callback_url`. We accept it as a GET nudge.
   - The customer phone format. We don't send the phone yet.
 
+### 28. Admin for money: failed refunds, no-show disputes, what BOTA owes 🟡
+- **The rule:** any money the app can't settle by itself goes to a person, and every action a person takes is audited in the same transaction (decision 17's audit log).
+- **Sources:**
+  - [Stripe: how disputes work (customer disputes, merchant answers with evidence in 7–21 days, the issuer decides; the whole thing takes 2–3 months)](https://docs.stripe.com/disputes/how-disputes-work)
+  - [Stripe: responding to disputes (one response, miss the deadline and you lose)](https://docs.stripe.com/disputes/responding)
+  - [Fresha: no-show and cancellation fees ("a notification is always sent"; "a no-show fee cannot be reversed once it has been charged")](https://www.fresha.com/help-center/knowledge-base/payments/617-charge-no-show-and-cancellation-fees)
+- **What we do:**
+  - A paid no-show tells the customer at once (Fresha sends a notification too). Unlike Fresha, BOTA lets the customer dispute it once, within 24 hours, with a reason. The business is told. A card chargeback takes months; a quick in-app path keeps customers from going to their bank.
+  - An admin decides. Refunding returns everything paid, fee included, as for a business cancel. Both sides get the admin's note either way.
+  - A refund the company refused or never finished can be tried again (asked about again if the company took it, otherwise sent again) or settled by hand with a note (a bank or telebirr transfer).
+  - For businesses without a Chapa subaccount, BOTA holds the deposit. It is owed once the visit is done, the customer cancelled late, or a no-show's dispute day passed (or the dispute went the business's way). Until then it shows as on hold. Owed = kept deposits less BOTA's 10% and the company's fee, less payouts recorded by an admin. A payout over what is owed is refused, and the business is told when money is sent.
+- **Not done:** paying businesses automatically (Chapa transfers API) waits for live keys.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

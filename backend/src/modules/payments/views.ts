@@ -1,6 +1,12 @@
 import { and, inArray, eq } from 'drizzle-orm';
 import type { Executor } from '../../db/client.js';
-import { payments, refunds, type Booking } from '../../db/schema.js';
+import {
+  noShowDisputes,
+  payments,
+  refunds,
+  type Booking,
+  type DisputeStatus,
+} from '../../db/schema.js';
 import { santimToEtb } from '../../lib/money.js';
 import type { CustomerBooking } from '../bookings/schemas.js';
 import { isBeforeCancelWindow } from './deposit.js';
@@ -9,9 +15,17 @@ import { isBeforeCancelWindow } from './deposit.js';
 export interface PaymentFacts {
   paidSantim: number;
   refund: { amountSantim: number; status: 'PENDING' | 'SUCCEEDED' | 'FAILED' } | null;
+  /** The customer's no-show dispute, if they opened one. */
+  dispute: DisputeStatus | null;
 }
 
-const NONE: PaymentFacts = { paidSantim: 0, refund: null };
+const NONE: PaymentFacts = { paidSantim: 0, refund: null, dispute: null };
+
+/** How long after a no-show the customer may dispute it (decision 28). */
+export const DISPUTE_HOURS = 24;
+
+export const disputeDeadline = (noShowAt: Date) =>
+  new Date(noShowAt.getTime() + DISPUTE_HOURS * 3_600_000);
 
 /**
  * The payment facts of many bookings in one query. A duplicate payment that was refunded doesn't
@@ -48,10 +62,31 @@ export async function paymentFacts(
     }
     facts.set(r.bookingId, f);
   }
+  const disputes = await exec
+    .select({ bookingId: noShowDisputes.bookingId, status: noShowDisputes.status })
+    .from(noShowDisputes)
+    .where(inArray(noShowDisputes.bookingId, bookingIds));
+  for (const d of disputes) {
+    const f = facts.get(d.bookingId) ?? { ...NONE };
+    f.dispute = d.status;
+    facts.set(d.bookingId, f);
+  }
   return facts;
 }
 
 const REFUND_STATUS = { PENDING: 'pending', SUCCEEDED: 'done', FAILED: 'failed' } as const;
+const DISPUTE_STATUS = { OPEN: 'open', REFUNDED: 'refunded', REJECTED: 'rejected' } as const;
+
+/** A paid no-show: until when the customer may dispute it, and how their dispute went. */
+function noShowView(b: Booking, f: PaymentFacts, paid: boolean, now: Date) {
+  if (b.status !== 'NO_SHOW' || !b.noShowAt || f.paidSantim === 0) return null;
+  const disputeBy = disputeDeadline(b.noShowAt);
+  return {
+    disputeBy: disputeBy.toISOString(),
+    canDispute: paid && f.dispute === null && now < disputeBy,
+    dispute: f.dispute ? DISPUTE_STATUS[f.dispute] : null,
+  };
+}
 
 /** The deposit part of a customer's booking (decision 24). */
 export function depositView(
@@ -77,5 +112,6 @@ export function depositView(
     refund: f.refund
       ? { amountETB: santimToEtb(f.refund.amountSantim), status: REFUND_STATUS[f.refund.status] }
       : null,
+    noShow: noShowView(b, f, paid, now),
   };
 }

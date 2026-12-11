@@ -26,6 +26,9 @@ import { notify } from '../notifications/service.js';
 import { isReviewable, reviewsByBooking } from '../reviews/eligibility.js';
 import { findBookable, freeSeatsAt, isBookableSlot } from './availability.service.js';
 import type { ChangeMyBookingBody, CreateBookingBody, CustomerBooking } from './schemas.js';
+import { depositFor, isBeforeCancelWindow } from '../payments/deposit.js';
+import { paidPaymentOf, paymentsOn, queueRefund } from '../payments/service.js';
+import { depositView, paymentFacts, type PaymentFacts } from '../payments/views.js';
 
 /** Upcoming active bookings one customer may hold at one business, so nobody fills a day. */
 export const MAX_ACTIVE_PER_BUSINESS = 3;
@@ -41,6 +44,7 @@ export function newReference(): string {
 }
 
 const CUSTOMER_STATUS: Record<BookingStatus, CustomerBooking['status']> = {
+  AWAITING_PAYMENT: 'awaiting_payment',
   PENDING: 'pending',
   CONFIRMED: 'confirmed',
   IN_PROGRESS: 'confirmed',
@@ -57,6 +61,7 @@ export function toCustomerBooking(
   service: Pick<Service, 'id' | 'name'>,
   now: Date,
   review: { rating: number; comment: string | null } | null = null,
+  facts?: PaymentFacts,
 ): CustomerBooking {
   return {
     id: b.id,
@@ -71,6 +76,7 @@ export function toCustomerBooking(
     guestPhone: b.guestPhone,
     canReview: isReviewable(b, review !== null, now),
     review,
+    deposit: depositView(b, facts, now),
   };
 }
 
@@ -84,12 +90,14 @@ const whoIsComing = (customer: User, guestName: string | null) =>
     ? `${guestName} (booked by ${customer.name ?? 'a customer'})`
     : (customer.name ?? 'A customer');
 
+const etbText = (santim: number) => `ETB ${santimToEtb(santim).toLocaleString('en-US')}`;
+
 export const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
 export const invalidTransition = () =>
   conflict('INVALID_STATUS_TRANSITION', "This booking can't be changed that way any more.");
 
 /** Statuses a customer may still cancel or move, before the start time. */
-const CUSTOMER_CHANGEABLE: readonly BookingStatus[] = ['PENDING', 'CONFIRMED'];
+const CUSTOMER_CHANGEABLE: readonly BookingStatus[] = ['AWAITING_PAYMENT', 'PENDING', 'CONFIRMED'];
 
 /** A booking with its business and service, the booking row locked for the transaction. */
 export async function lockBooking(
@@ -192,15 +200,30 @@ export class BookingService {
     }
 
     const guestName = body.guestName ?? null;
+    // With payments on, a priced service is paid upfront: the time is held while the customer
+    // pays, then confirmed without an accept step (decisions 24, 25).
+    const deposit = paymentsOn(this.deps.payments) ? depositFor(service.priceSantim, business) : 0;
+    const timing =
+      deposit > 0
+        ? {
+            status: 'AWAITING_PAYMENT' as const,
+            respondBy: null,
+            paymentDueBy: new Date(now.getTime() + this.deps.config.payments.holdMinutes * 60_000),
+          }
+        : {
+            status: business.instantBooking ? ('CONFIRMED' as const) : ('PENDING' as const),
+            respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
+            ...remindersDue(startsAt, now),
+          };
     const row = await insertInFreeSeat(tx, business, {
       customerId: customer.id,
       businessId: business.id,
       serviceId: service.id,
       startsAt,
       endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
-      status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
-      respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
-      ...remindersDue(startsAt, now),
+      ...timing,
+      depositSantim: deposit,
+      cancelWindowHours: business.cancelWindowHours,
       priceSantim: service.priceSantim,
       durationMins: service.durationMins,
       notes: body.notes === undefined || body.notes === '' ? null : body.notes,
@@ -208,6 +231,8 @@ export class BookingService {
       guestPhone: body.guestPhone ? normalizeEthiopianPhone(body.guestPhone) : null,
     });
 
+    // A held time isn't a booking yet: the business hears about it once it is paid.
+    if (row.status === 'AWAITING_PAYMENT') return toCustomerBooking(row, business, service, now);
     const when = formatAddisDateTime(startsAt);
     await notify(
       tx,
@@ -235,9 +260,37 @@ export class BookingService {
       .orderBy(desc(bookings.startsAt), desc(bookings.createdAt))
       .limit(100);
     const reviewed = await reviewsByBooking(this.deps.db, customer.id);
+    const facts = await paymentFacts(
+      this.deps.db,
+      rows.filter((r) => r.booking.depositSantim > 0).map((r) => r.booking.id),
+    );
     const now = this.now();
     return rows.map((r) =>
-      toCustomerBooking(r.booking, r.business, r.service, now, reviewed.get(r.booking.id) ?? null),
+      toCustomerBooking(
+        r.booking,
+        r.business,
+        r.service,
+        now,
+        reviewed.get(r.booking.id) ?? null,
+        facts.get(r.booking.id),
+      ),
+    );
+  }
+
+  /** One of the customer's own bookings, as the list shows it. */
+  async getMine(customer: User, id: string): Promise<CustomerBooking> {
+    const { booking, business, service } = await lockBooking(this.deps.db, id, {
+      customerId: customer.id,
+    });
+    const facts = await paymentFacts(this.deps.db, [booking.id]);
+    const reviewed = await reviewsByBooking(this.deps.db, customer.id);
+    return toCustomerBooking(
+      booking,
+      business,
+      service,
+      this.now(),
+      reviewed.get(booking.id) ?? null,
+      facts.get(booking.id),
     );
   }
 
@@ -256,36 +309,72 @@ export class BookingService {
         if (!CUSTOMER_CHANGEABLE.includes(booking.status) || booking.startsAt <= now) {
           throw invalidTransition();
         }
+        // Decision 24: a paid deposit comes back on an early cancel, and allows one early move.
+        const paid = booking.depositSantim > 0 ? await paidPaymentOf(tx, booking.id) : null;
+        const early = isBeforeCancelWindow(booking.startsAt, booking.cancelWindowHours, now);
 
         let updated: Booking | undefined;
         if (body.scheduledAt === undefined) {
           [updated] = await tx
             .update(bookings)
-            .set({ status: 'CANCELLED', cancelledBy: 'CUSTOMER', updatedAt: now })
+            .set({
+              status: 'CANCELLED',
+              cancelledBy: 'CUSTOMER',
+              paymentDueBy: null,
+              updatedAt: now,
+            })
             .where(eq(bookings.id, booking.id))
             .returning();
-          await notify(
-            tx,
-            {
-              userId: business.ownerId,
-              type: 'BOOKING_CANCELLED',
-              title: 'Booking cancelled',
-              body: `${whoIsComing(customer, booking.guestName)} cancelled ${service.name} on ${formatAddisDateTime(booking.startsAt)}.`,
-              bookingId: booking.id,
-            },
-            now,
-          );
+          // Never paid: the business was never told about it. A payment that still lands is
+          // refunded (decision 25).
+          if (booking.status !== 'AWAITING_PAYMENT') {
+            let deposit = '';
+            if (paid && early) {
+              await queueRefund(
+                tx,
+                paid,
+                paid.amountSantim - paid.gatewayFeeSantim,
+                'CUSTOMER_CANCELLED_EARLY',
+                now,
+              );
+              deposit = ' Their deposit goes back to them.';
+            } else if (paid) {
+              deposit = ` You keep the ${etbText(paid.amountSantim)} deposit.`;
+            }
+            await notify(
+              tx,
+              {
+                userId: business.ownerId,
+                type: 'BOOKING_CANCELLED',
+                title: 'Booking cancelled',
+                body: `${whoIsComing(customer, booking.guestName)} cancelled ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${deposit}`,
+                bookingId: booking.id,
+              },
+              now,
+            );
+          }
         } else {
+          if (booking.status === 'AWAITING_PAYMENT') {
+            throw conflict('PAY_FIRST', 'Pay for this booking first, or cancel it and book again.');
+          }
+          if (paid && (!early || booking.moveCount >= 1 || booking.status !== 'CONFIRMED')) {
+            throw conflict(
+              'MOVE_NOT_ALLOWED',
+              `A paid booking can be moved once, up to ${String(booking.cancelWindowHours)} hours before it starts.`,
+            );
+          }
           const startsAt = new Date(body.scheduledAt);
           if (!(await isBookableSlot(tx, business, booking.durationMins, startsAt, now))) {
             throw slotUnavailable();
           }
+          const confirmed = paid !== null || business.instantBooking;
           updated = await moveToFreeSeat(tx, business, booking, {
             startsAt,
             endsAt: new Date(startsAt.getTime() + booking.durationMins * 60_000),
-            status: business.instantBooking ? 'CONFIRMED' : 'PENDING',
-            respondBy: business.instantBooking ? null : respondByFor(now, startsAt),
+            status: confirmed ? 'CONFIRMED' : 'PENDING',
+            respondBy: confirmed ? null : respondByFor(now, startsAt),
             ...remindersDue(startsAt, now),
+            moveCount: booking.moveCount + 1,
             updatedAt: now,
           });
           await notify(
@@ -301,7 +390,8 @@ export class BookingService {
           );
         }
         if (!updated) throw bookingNotFound();
-        return toCustomerBooking(updated, business, service, now);
+        const facts = await paymentFacts(tx, [updated.id]);
+        return toCustomerBooking(updated, business, service, now, null, facts.get(updated.id));
       }),
     );
   }

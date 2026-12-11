@@ -218,7 +218,7 @@ describe('PATCH /providers/me/bookings/:id', () => {
     });
   });
 
-  test('completing and no-show only once it has started; cancelling only before', async () => {
+  test('completing once it has started, no-show after 15 minutes of grace; cancelling only before', async () => {
     const a = await scene();
     await setStatus(a.p.token, a.booking.id, 'CONFIRMED');
     expect((await setStatus(a.p.token, a.booking.id, 'COMPLETED')).statusCode).toBe(409);
@@ -226,6 +226,10 @@ describe('PATCH /providers/me/bookings/:id', () => {
 
     atStartPlus(5);
     expect((await setStatus(a.p.token, a.booking.id, 'CANCELLED')).statusCode).toBe(409);
+    // A late customer still has time to arrive (decision 24).
+    expect((await setStatus(a.p.token, a.booking.id, 'NO_SHOW')).statusCode).toBe(409);
+
+    atStartPlus(15);
     expect((await setStatus(a.p.token, a.booking.id, 'NO_SHOW')).json()).toMatchObject({
       status: 'NO_SHOW',
     });

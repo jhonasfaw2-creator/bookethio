@@ -20,6 +20,16 @@ export interface Config {
   uploadDir: string;
   /** Firebase service account for push notifications; undefined turns push off. */
   fcmServiceAccount: ServiceAccount | undefined;
+  payments: {
+    /** The pretend payment company, for development only (decision 26). */
+    mock: boolean;
+    /** This server's address as browsers and payment companies reach it, without a trailing /. */
+    publicBaseUrl: string | undefined;
+    /** BOTA's share of every deposit, in whole percent (decision 24). */
+    platformFeePercent: number;
+    /** How long a time is held while the customer pays (decision 25). */
+    holdMinutes: number;
+  };
 }
 
 /** Thrown when environment variables are missing or invalid. Lists every problem. */
@@ -50,6 +60,16 @@ const envSchema = z
     SENTRY_DSN: z.string().optional(),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
     FCM_SERVICE_ACCOUNT: z.string().optional(),
+    PAYMENTS_MOCK: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    PUBLIC_BASE_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((u) => u.replace(/\/+$/, ''))
+      .optional(),
+    PLATFORM_FEE_PERCENT: z.coerce.number().int().min(0).max(50).default(10),
+    PAYMENT_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
   })
   .superRefine((env, ctx) => {
     // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
@@ -59,6 +79,20 @@ const envSchema = z
         code: 'custom',
         path: ['SMS_PROVIDER'],
         message: 'mock SMS is not allowed in production',
+      });
+    }
+    if (env.PAYMENTS_MOCK && env.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENTS_MOCK'],
+        message: 'mock payments are not allowed in production',
+      });
+    }
+    if (env.PAYMENTS_MOCK && !env.PUBLIC_BASE_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PUBLIC_BASE_URL'],
+        message: 'is required when payments are on (checkout pages and webhooks link back to it)',
       });
     }
     if (env.FCM_SERVICE_ACCOUNT) {
@@ -101,5 +135,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     fcmServiceAccount: e.FCM_SERVICE_ACCOUNT
       ? parseServiceAccount(e.FCM_SERVICE_ACCOUNT)
       : undefined,
+    payments: {
+      mock: e.PAYMENTS_MOCK,
+      publicBaseUrl: e.PUBLIC_BASE_URL,
+      platformFeePercent: e.PLATFORM_FEE_PERCENT,
+      holdMinutes: e.PAYMENT_HOLD_MINUTES,
+    },
   };
 }

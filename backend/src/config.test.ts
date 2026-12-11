@@ -82,3 +82,36 @@ describe('push notification key', () => {
     ]);
   });
 });
+
+describe('payments', () => {
+  test('are off by default, with BOTA taking 10% and a 15-minute hold', () => {
+    expect(loadConfig(valid).payments).toEqual({
+      mock: false,
+      publicBaseUrl: undefined,
+      platformFeePercent: 10,
+      holdMinutes: 15,
+    });
+  });
+
+  test('mock payments need the public address the checkout page links back to', () => {
+    expect(issuesOf({ ...valid, PAYMENTS_MOCK: 'true' })).toEqual([
+      'PUBLIC_BASE_URL: is required when payments are on (checkout pages and webhooks link back to it)',
+    ]);
+    expect(
+      loadConfig({ ...valid, PAYMENTS_MOCK: 'true', PUBLIC_BASE_URL: 'http://localhost:3000/' })
+        .payments,
+    ).toMatchObject({ mock: true, publicBaseUrl: 'http://localhost:3000' });
+  });
+
+  test('mock payments are refused in production', () => {
+    expect(
+      issuesOf({
+        ...valid,
+        NODE_ENV: 'production',
+        SMS_PROVIDER: undefined,
+        PAYMENTS_MOCK: 'true',
+        PUBLIC_BASE_URL: 'https://api.bota.et',
+      }),
+    ).toContain('PAYMENTS_MOCK: mock payments are not allowed in production');
+  });
+});

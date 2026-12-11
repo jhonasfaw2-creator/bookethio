@@ -8,6 +8,8 @@ export const NOTIFICATION_TYPES = [
   'BOOKING_RESCHEDULED',
   'BOOKING_EXPIRED',
   'BOOKING_REMINDER',
+  /** A deposit is on its way back to the customer. */
+  'PAYMENT_REFUNDED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

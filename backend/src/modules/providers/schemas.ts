@@ -110,6 +110,17 @@ export const createBusinessBody = z
   });
 export type CreateBusinessBody = z.infer<typeof createBusinessBody>;
 
+/**
+ * What a customer pays upfront (decision 24): a percentage of the price (at least 10), a fixed
+ * amount, or the full price. BOTA's floor (10%, at least ETB 50) applies on top.
+ */
+export const depositSetting = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('PERCENT'), percent: z.number().int().min(10).max(100) }),
+  z.object({ type: z.literal('FIXED'), amountETB: z.number().int().min(1).max(100_000) }),
+  z.object({ type: z.literal('FULL') }),
+]);
+export type DepositSetting = z.infer<typeof depositSetting>;
+
 /** `PATCH /providers/me`: any subset. Opening hours are set only through the weekly hours. */
 export const updateBusinessBody = z.object({
   businessName: businessFields.businessName.optional(),
@@ -123,6 +134,9 @@ export const updateBusinessBody = z.object({
   acceptingBookings: z.boolean().optional(),
   /** How many customers the business serves at the same time (chairs, bays, staff). */
   capacity: z.number().int().min(1).max(50).optional(),
+  deposit: depositSetting.optional(),
+  /** A customer who cancels later than this many hours before the start keeps no deposit. */
+  cancelWindowHours: z.number().int().min(0).max(168).optional(),
 });
 export type UpdateBusinessBody = z.infer<typeof updateBusinessBody>;
 
@@ -151,6 +165,8 @@ export const myBusinessResponse = z.object({
   description: z.string().nullable(),
   cancellationPolicy: z.string().nullable(),
   slug: z.string(),
+  deposit: depositSetting,
+  cancelWindowHours: z.number(),
 });
 export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;
 
@@ -237,6 +253,8 @@ export const providerDetailResponse = providerListItem.extend({
   fullAddress: z.string().nullable(),
   cancellationPolicy: z.string().nullable(),
   gallery: z.array(z.string()),
+  /** Hours before the start after which a cancel keeps the deposit. */
+  cancelWindowHours: z.number(),
   services: z.array(
     z.object({
       id: z.string(),
@@ -244,6 +262,8 @@ export const providerDetailResponse = providerListItem.extend({
       description: z.string().nullable(),
       durationMinutes: z.number(),
       priceETB: z.number(),
+      /** Paid when booking; null while payments are off. */
+      depositETB: z.number().nullable(),
     }),
   ),
 });

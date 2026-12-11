@@ -284,6 +284,45 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - The app opens straight to Home. Sign-in is asked for only at Continue after choosing a time, the Bookings tab, notifications and List your business, and returns to the same place.
   - Phone, one code, and for a new account only the name. Everyone starts as a customer; a business is added from List your business.
 
+### 24. Deposits set by the business, kept on a late cancel or no-show 🟡
+- **The rule (Booksy No-Show Protection, Fresha payment policies):** the business chooses how much is paid upfront (a percentage or the full price, per service if it wants). A client who cancels inside the business's window, or doesn't come, loses it; earlier, it is returned. Booksy's own figure: 20% fewer cancellations a month after turning it on (company data).
+- **Sources:**
+  - [Booksy: No-Show Protection](https://biz.booksy.com/en-us/features/no-show-protection)
+  - [Booksy: deposits vs cancellation fees](https://support.booksy.com/hc/en-gb/articles/16487431553810-What-is-the-difference-between-Deposits-and-Cancellation-Fees)
+  - [Fresha: payment policies overview](https://www.fresha.com/help-center/knowledge-base/payments/613-payments-policies-overview)
+  - [Fresha: charge no-show and cancellation fees](https://www.fresha.com/help-center/knowledge-base/payments/617-charge-no-show-and-cancellation-fees)
+- **What we do (approved 2026-12-11):**
+  - The business sets a deposit: a percentage, a fixed amount, or the full price. BOTA's minimum is 10% and at least ETB 50 (never more than the price).
+  - Paid means confirmed: the customer only sees free times, so there is no accept step for paid bookings.
+  - Customer cancels before the window (24 h unless the business changes it): deposit back, less the payment company's fee; or one free move instead. Inside the window, or no-show: kept.
+  - The business marks a no-show 15 minutes after the start and can use the time. The business cancels: the customer gets everything back.
+  - BOTA keeps 10% of each deposit; the rest is the business's.
+
+### 25. Paying: hold the time, confirm from webhook and from the return, only once 🟡
+- **The rule (Stripe):** a checkout holds limited stock and releases it when the session expires. Fulfil from the webhook (required, the customer may never come back) and also from the return page (faster), with a fulfilment that is safe to run twice or at once. Every payment-creating request carries an idempotency key so a retry never charges twice; Chapa v2 requires one.
+- **Sources:**
+  - [Stripe: manage limited inventory with Checkout](https://docs.stripe.com/payments/checkout/managing-limited-inventory)
+  - [Stripe: fulfill orders](https://docs.stripe.com/checkout/fulfillment)
+  - [Chapa v2: accept payments (Idempotency-Key, integer cents)](https://docs.chapa.global/docs/v2/integrations/accept-payment)
+  - [Chapa v2: verify a payment](https://docs.chapa.global/docs/v2/integrations/verify-payment)
+  - [Chapa v2: webhooks (HMAC-SHA256 of the raw body)](https://docs.chapa.global/docs/v2/integrations/webhooks)
+- **What we do:**
+  - Booking a paid time holds it for 15 minutes as AWAITING_PAYMENT; the database's no-overlap rule counts it, so nobody else can take it.
+  - A webhook is never trusted on its own: it only makes us ask the payment company (verify), and only SUCCESS with the right amount confirms. The app's return and a job every minute ask too, so a lost webhook (or no public address in development) doesn't lose a booking.
+  - Confirming locks the payment row: twice or at the same moment, it confirms once. A payment that lands after the hold ended confirms if the time is still free, otherwise it is refunded automatically. A second payment for the same booking is refunded.
+  - Refunds are written in the same transaction as the cancel and sent afterwards by a job with the refund's own id as its idempotency key (the outbox of decision 22).
+
+### 26. Two payment companies behind one interface 🟡
+- **The rule:** one small interface (start checkout, verify, refund) with one implementation per company, so the booking rules never depend on which company took the money.
+- **Sources:**
+  - [Chapa v2: split payments to a subaccount](https://docs.chapa.global/docs/v2/integrations/split-payment)
+  - [Chapa v2: refunds](https://docs.chapa.global/docs/v2/refunds/refunds)
+  - [telebirr H5 checkout, community library (official guide is behind Ethio Telecom's portal login)](https://github.com/MelakuDemeke/telebirr-js)
+- **What we do:**
+  - Chapa v2: the business's share goes straight to its own bank account as a split at checkout, so BOTA never holds it.
+  - telebirr direct: everything lands in BOTA's merchant account, so BOTA records what it owes each business and pays out. To be checked against Ethio Telecom's official H5 guide when the merchant account exists.
+  - A mock company with its own pay/fail page, for development and tests only; refused in production.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

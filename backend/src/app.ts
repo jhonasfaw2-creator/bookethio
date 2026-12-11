@@ -32,6 +32,9 @@ import { providerPublicRoutes } from './modules/providers/routes-public.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { notificationRoutes } from './modules/notifications/routes.js';
 import { deviceRoutes } from './modules/devices/routes.js';
+import type { PaymentGateways } from './lib/payments/gateway.js';
+import { gatewaysFromConfig } from './lib/payments/registry.js';
+import { paymentRoutes } from './modules/payments/routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -45,6 +48,8 @@ export interface AppDeps {
   otpRateLimitMax?: number;
   /** Where photos are kept. Default: a folder on disk (config.uploadDir). */
   photos?: PhotoStore;
+  /** Payment companies (decision 26). Default: the ones the config turns on. */
+  payments?: PaymentGateways;
 }
 
 /** Upload size limit for one photo. Phone photos are 2–6 MB. */
@@ -54,7 +59,8 @@ const ONE_MIB = 1_048_576;
 
 export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   const photos = input.photos ?? new DiskPhotoStore(input.config.uploadDir);
-  const deps: AppDeps = { ...input, photos };
+  const payments = input.payments ?? gatewaysFromConfig(input.config);
+  const deps: AppDeps = { ...input, photos, payments };
   const { config } = deps;
 
   const app = Fastify({
@@ -108,6 +114,7 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   providerPublicRoutes(app, deps);
   notificationRoutes(app, deps);
   deviceRoutes(app, deps);
+  paymentRoutes(app, deps);
   customerBookingRoutes(app, deps);
   reviewRoutes(app, deps);
   photoRoutes(app, deps, photos);

@@ -7,6 +7,8 @@ import { expireRequests } from './modules/bookings/expire.js';
 import { sendReminders } from './modules/bookings/reminders.js';
 import { sendPushes } from './modules/notifications/push.js';
 import { FcmPushSender, NoPushSender } from './lib/push.js';
+import { gatewaysFromConfig } from './lib/payments/registry.js';
+import { checkPayments, releaseUnpaid, sendRefunds } from './modules/payments/service.js';
 
 function readConfig(): Config {
   try {
@@ -34,7 +36,9 @@ async function main(): Promise<void> {
   const sms = new MockSmsSender((msg) => {
     app.log.info(msg);
   });
-  const app = await buildApp({ config, db, sms });
+  // One set of payment companies for the API and the jobs (the mock one remembers in memory).
+  const payments = gatewaysFromConfig(config);
+  const app = await buildApp({ config, db, sms, payments });
   const push = config.fcmServiceAccount
     ? new FcmPushSender(config.fcmServiceAccount)
     : new NoPushSender();
@@ -53,6 +57,13 @@ async function main(): Promise<void> {
     [
       { name: 'expire-requests', run: (now) => expireRequests({ db }, now) },
       { name: 'send-reminders', run: (now) => sendReminders({ db, sms, log: app.log }, now) },
+      // Payments (decision 25): ask about open checkouts, release unpaid times, send refunds.
+      {
+        name: 'check-payments',
+        run: (now) => checkPayments({ config, db, sms, payments, log: app.log }, now),
+      },
+      { name: 'release-unpaid', run: (now) => releaseUnpaid({ db }, now) },
+      { name: 'send-refunds', run: (now) => sendRefunds({ db, payments, log: app.log }, now) },
     ],
     {
       everyMs: JOBS_EVERY_MS,

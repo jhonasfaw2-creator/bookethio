@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, lt, ne, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import {
   bookings,
@@ -17,6 +17,13 @@ import { bookingNotFound, invalidTransition, lockBooking } from './booking.servi
 import { isOverdue } from './expire.js';
 import { dropPast } from './reminders.js';
 import { AppError } from '../../lib/errors.js';
+import { paidPaymentOf, queueRefund } from '../payments/service.js';
+import { paymentFacts, type PaymentFacts } from '../payments/views.js';
+
+const etbText = (santim: number) => `ETB ${santimToEtb(santim).toLocaleString('en-US')}`;
+
+/** The deposit the business has from this booking: paid and not refunded. */
+const depositKept = (f: PaymentFacts | undefined) => (f?.refund === null ? f.paidSantim : 0);
 
 import type { ProviderAppointment, ProviderBookingsQuery, ProviderChangeBody } from './schemas.js';
 
@@ -29,7 +36,7 @@ const DAYS_AHEAD = 60;
 const MAX_ROWS = 500;
 const MINUTE_MS = 60_000;
 
-type When = 'any' | 'beforeStart' | 'fromStartMinus15' | 'afterStart';
+type When = 'any' | 'beforeStart' | 'fromStartMinus15' | 'afterStart' | 'fromStartPlus15';
 
 /** What a provider may do to a booking, and when (spec §8.3). Anything else is refused. */
 const TRANSITIONS: {
@@ -52,7 +59,8 @@ const TRANSITIONS: {
   },
   { from: ['CONFIRMED'], to: 'IN_PROGRESS', when: 'fromStartMinus15' },
   { from: ['CONFIRMED', 'IN_PROGRESS'], to: 'COMPLETED', when: 'afterStart' },
-  { from: ['CONFIRMED'], to: 'NO_SHOW', when: 'afterStart' },
+  // 15 minutes' grace for a late customer before the time is the business's again (decision 24).
+  { from: ['CONFIRMED'], to: 'NO_SHOW', when: 'fromStartPlus15' },
   {
     from: ['CONFIRMED'],
     to: 'CANCELLED',
@@ -71,6 +79,8 @@ function allowedAt(when: When, startsAt: Date, now: Date): boolean {
       return now.getTime() >= startsAt.getTime() - 15 * MINUTE_MS;
     case 'afterStart':
       return now >= startsAt;
+    case 'fromStartPlus15':
+      return now.getTime() >= startsAt.getTime() + 15 * MINUTE_MS;
   }
 }
 
@@ -82,6 +92,7 @@ export function toAppointment(
   b: Booking,
   customer: User,
   serviceName: string,
+  depositPaidSantim = 0,
 ): ProviderAppointment {
   const holder = { name: customer.name ?? 'Customer', phone: customer.phone };
   return {
@@ -93,9 +104,11 @@ export function toAppointment(
     start: b.startsAt.toISOString(),
     durationMinutes: b.durationMins,
     priceETB: santimToEtb(b.priceSantim),
-    status: b.status,
+    // The list never includes a time still held for payment.
+    status: b.status as ProviderAppointment['status'],
     notes: b.notes,
     bookedBy: b.guestName ? holder : null,
+    depositPaidETB: santimToEtb(depositPaidSantim),
   };
 }
 
@@ -113,6 +126,8 @@ export class ProviderBookingService {
     const to = query.to ?? addDays(today, DAYS_AHEAD);
     const filters: SQL[] = [
       eq(bookings.businessId, business.id),
+      // A time held while the customer pays isn't a booking yet (decision 25).
+      ne(bookings.status, 'AWAITING_PAYMENT'),
       gte(bookings.startsAt, addisDayStart(from)),
       lt(bookings.startsAt, addisDayStart(addDays(to, 1))),
     ];
@@ -125,7 +140,13 @@ export class ProviderBookingService {
       .where(and(...filters))
       .orderBy(asc(bookings.startsAt), asc(bookings.createdAt))
       .limit(MAX_ROWS);
-    return rows.map((r) => toAppointment(r.booking, r.customer, r.serviceName));
+    const facts = await paymentFacts(
+      this.deps.db,
+      rows.filter((r) => r.booking.depositSantim > 0).map((r) => r.booking.id),
+    );
+    return rows.map((r) =>
+      toAppointment(r.booking, r.customer, r.serviceName, depositKept(facts.get(r.booking.id))),
+    );
   }
 
   async change(owner: User, id: string, body: ProviderChangeBody): Promise<ProviderAppointment> {
@@ -134,6 +155,7 @@ export class ProviderBookingService {
       const { booking, business, service } = await lockBooking(tx, id, {
         businessOwnerId: owner.id,
       });
+      if (booking.status === 'AWAITING_PAYMENT') throw bookingNotFound();
       // Older app builds decline a request by sending CANCELLED.
       const to =
         body.status === 'CANCELLED' && booking.status === 'PENDING' ? 'DECLINED' : body.status;
@@ -159,6 +181,15 @@ export class ProviderBookingService {
       const [customer] = await tx.select().from(users).where(eq(users.id, booking.customerId));
       if (!updated || !customer) throw bookingNotFound();
 
+      // The business cancels: the customer gets the whole deposit back (decision 24).
+      let refundNote = '';
+      const paid = booking.depositSantim > 0 ? await paidPaymentOf(tx, booking.id) : null;
+      if (to === 'CANCELLED' && paid) {
+        const amount = await queueRefund(tx, paid, paid.amountSantim, 'BUSINESS_CANCELLED', now);
+        if (amount > 0) {
+          refundNote = ` Your ${etbText(amount)} deposit is on its way back.`;
+        }
+      }
       if (rule.tell) {
         await notify(
           tx,
@@ -166,13 +197,14 @@ export class ProviderBookingService {
             userId: customer.id,
             type: rule.tell.type,
             title: rule.tell.title,
-            body: `${business.name} ${rule.tell.verb} your ${service.name} on ${formatAddisDateTime(booking.startsAt)}.`,
+            body: `${business.name} ${rule.tell.verb} your ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${refundNote}`,
             bookingId: booking.id,
           },
           now,
         );
       }
-      return toAppointment(updated, customer, service.name);
+      const kept = to === 'CANCELLED' ? null : paid;
+      return toAppointment(updated, customer, service.name, kept?.amountSantim ?? 0);
     });
   }
 }

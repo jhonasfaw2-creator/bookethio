@@ -13,7 +13,7 @@ import {
 } from '../../db/schema.js';
 import { isUniqueViolation } from '../../lib/db-errors.js';
 import { AppError, badRequest, conflict } from '../../lib/errors.js';
-import { etbToSantim } from '../../lib/money.js';
+import { etbToSantim, santimToEtb } from '../../lib/money.js';
 import { RESERVED_SLUGS, slugify } from '../../lib/slug.js';
 import { requirePhone } from '../auth/service.js';
 import { findActiveCategory } from '../categories/service.js';
@@ -24,7 +24,12 @@ import {
   workingHourRows,
   type HourSpan,
 } from './hours.service.js';
-import type { CreateBusinessBody, MyBusinessResponse, UpdateBusinessBody } from './schemas.js';
+import type {
+  CreateBusinessBody,
+  DepositSetting,
+  MyBusinessResponse,
+  UpdateBusinessBody,
+} from './schemas.js';
 
 const SLUG_ATTEMPTS = 5;
 
@@ -63,8 +68,29 @@ export function toMyBusiness(b: Business, category: Category, hours: HourSpan): 
     description: b.description,
     cancellationPolicy: b.cancellationPolicy,
     slug: b.slug,
+    deposit: depositSettingOf(b),
+    cancelWindowHours: b.cancelWindowHours,
   };
 }
+
+/** The stored deposit setting, as the API shows it. */
+export function depositSettingOf(b: Business): DepositSetting {
+  switch (b.depositType) {
+    case 'PERCENT':
+      return { type: 'PERCENT', percent: b.depositValue };
+    case 'FIXED':
+      return { type: 'FIXED', amountETB: santimToEtb(b.depositValue) };
+    case 'FULL':
+      return { type: 'FULL' };
+  }
+}
+
+const depositColumns = (d: DepositSetting) =>
+  d.type === 'PERCENT'
+    ? { depositType: d.type, depositValue: d.percent }
+    : d.type === 'FIXED'
+      ? { depositType: d.type, depositValue: etbToSantim(d.amountETB) }
+      : { depositType: d.type, depositValue: 0 };
 
 /** A provider's own business: create once, read, edit. */
 export class BusinessService {
@@ -208,6 +234,8 @@ export class BusinessService {
       ...(body.instantBooking !== undefined && { instantBooking: body.instantBooking }),
       ...(body.acceptingBookings !== undefined && { acceptingBookings: body.acceptingBookings }),
       ...(body.capacity !== undefined && { capacity: body.capacity }),
+      ...(body.deposit !== undefined && depositColumns(body.deposit)),
+      ...(body.cancelWindowHours !== undefined && { cancelWindowHours: body.cancelWindowHours }),
     };
     if (Object.keys(changes).length > 0) {
       await this.deps.db

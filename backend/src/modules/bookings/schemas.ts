@@ -53,7 +53,15 @@ export type CreateBookingBody = z.infer<typeof createBookingBody>;
 export const customerBookingResponse = z.object({
   id: z.string(),
   reference: z.string(),
-  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled', 'declined', 'expired']),
+  status: z.enum([
+    'awaiting_payment',
+    'pending',
+    'confirmed',
+    'completed',
+    'cancelled',
+    'declined',
+    'expired',
+  ]),
   scheduledAt: z.string(),
   priceETB: z.number(),
   notes: z.string().nullable(),
@@ -64,6 +72,24 @@ export const customerBookingResponse = z.object({
   /** True for a completed visit from the last 30 days with no review yet. */
   canReview: z.boolean(),
   review: z.object({ rating: z.number(), comment: z.string().nullable() }).nullable(),
+  /** The deposit (decision 24); null for a booking without one. */
+  deposit: z
+    .object({
+      amountETB: z.number(),
+      /** What is left to pay at the business. */
+      payAtBusinessETB: z.number(),
+      /** AWAITING_PAYMENT: pay by then or the time is released. */
+      payBy: z.string().nullable(),
+      paid: z.boolean(),
+      /** Cancel before this for the deposit back (less the payment company's fee). */
+      freeCancelUntil: z.string(),
+      /** A paid booking may be moved once, before `freeCancelUntil`. */
+      canMove: z.boolean(),
+      refund: z
+        .object({ amountETB: z.number(), status: z.enum(['pending', 'done', 'failed']) })
+        .nullable(),
+    })
+    .nullable(),
 });
 export type CustomerBooking = z.infer<typeof customerBookingResponse>;
 
@@ -131,6 +157,8 @@ export const providerAppointmentResponse = z.object({
   ]),
   notes: z.string().nullable(),
   bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
+  /** Deposit the customer paid online; 0 when none. */
+  depositPaidETB: z.number(),
 });
 export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
 

@@ -104,6 +104,9 @@ export const businessStatus = pgEnum('business_status', [
 ]);
 export type BusinessStatus = (typeof businessStatus.enumValues)[number];
 
+export const depositType = pgEnum('deposit_type', ['PERCENT', 'FIXED', 'FULL']);
+export type DepositType = (typeof depositType.enumValues)[number];
+
 export const businesses = pgTable(
   'businesses',
   {
@@ -138,6 +141,12 @@ export const businesses = pgTable(
     acceptingBookings: boolean('accepting_bookings').notNull().default(true),
     /** How many customers the business serves at the same time (chairs, bays, staff). */
     capacity: smallint('capacity').notNull().default(1),
+    /** What a customer pays upfront to book (decision 24). */
+    depositType: depositType('deposit_type').notNull().default('PERCENT'),
+    /** PERCENT: whole percent of the price. FIXED: santim. FULL: unused. */
+    depositValue: integer('deposit_value').notNull().default(10),
+    /** A cancel later than this many hours before the start keeps the deposit. */
+    cancelWindowHours: smallint('cancel_window_hours').notNull().default(24),
     ratingAvg: numeric('rating_avg', { precision: 2, scale: 1, mode: 'number' })
       .notNull()
       .default(0),
@@ -148,6 +157,11 @@ export const businesses = pgTable(
   (t) => [
     index('businesses_category_idx').on(t.categoryId),
     check('businesses_capacity_check', sql`${t.capacity} between 1 and 50`),
+    check(
+      'businesses_deposit_check',
+      sql`(${t.depositType} <> 'PERCENT' or ${t.depositValue} between 10 and 100) and ${t.depositValue} >= 0`,
+    ),
+    check('businesses_cancel_window_check', sql`${t.cancelWindowHours} between 0 and 168`),
   ],
 );
 export type Business = typeof businesses.$inferSelect;
@@ -227,6 +241,8 @@ export type DayOff = typeof daysOff.$inferSelect;
 // ── Bookings ─────────────────────────────────────────────────────────────────
 
 export const bookingStatus = pgEnum('booking_status', [
+  /** A paid time, held while the customer pays the deposit (see `paymentDueBy`). */
+  'AWAITING_PAYMENT',
   'PENDING',
   'CONFIRMED',
   'IN_PROGRESS',
@@ -241,7 +257,7 @@ export const bookingStatus = pgEnum('booking_status', [
 export type BookingStatus = (typeof bookingStatus.enumValues)[number];
 
 /** Statuses that hold a time slot. The no-overlap constraint uses the same list. */
-export const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'] as const;
+export const ACTIVE_STATUSES = ['AWAITING_PAYMENT', 'PENDING', 'CONFIRMED', 'IN_PROGRESS'] as const;
 
 export const cancelledBy = pgEnum('cancelled_by', ['CUSTOMER', 'PROVIDER']);
 
@@ -283,6 +299,14 @@ export const bookings = pgTable(
      */
     remind24hAt: timestamp('remind_24h_at', { withTimezone: true }),
     remind2hAt: timestamp('remind_2h_at', { withTimezone: true }),
+    /** The deposit for this booking, fixed when it is made. 0 for a booking without one. */
+    depositSantim: integer('deposit_santim').notNull().default(0),
+    /** AWAITING_PAYMENT only: the time is released if the deposit isn't paid by then. */
+    paymentDueBy: timestamp('payment_due_by', { withTimezone: true }),
+    /** Hours before the start after which a cancel keeps the deposit; copied from the business. */
+    cancelWindowHours: smallint('cancel_window_hours').notNull().default(24),
+    /** How many times the customer moved it; a paid booking may be moved once. */
+    moveCount: smallint('move_count').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -295,11 +319,15 @@ export const bookings = pgTable(
     index('bookings_remind_24h_idx')
       .on(t.remind24hAt)
       .where(sql`${t.remind24hAt} is not null`),
+    index('bookings_payment_due_idx')
+      .on(t.paymentDueBy)
+      .where(sql`${t.status} = 'AWAITING_PAYMENT'`),
     index('bookings_remind_2h_idx')
       .on(t.remind2hAt)
       .where(sql`${t.remind2hAt} is not null`),
     check('bookings_time_check', sql`${t.endsAt} > ${t.startsAt}`),
     check('bookings_seat_check', sql`${t.seat} >= 1`),
+    check('bookings_deposit_check', sql`${t.depositSantim} between 0 and ${t.priceSantim}`),
   ],
 );
 export type Booking = typeof bookings.$inferSelect;
@@ -450,3 +478,102 @@ export const adminAuditLog = pgTable(
   (t) => [index('admin_audit_log_created_idx').on(t.createdAt.desc())],
 );
 export type AdminAuditEntry = typeof adminAuditLog.$inferSelect;
+
+// ── Payments ─────────────────────────────────────────────────────────────────
+
+export const paymentGateway = pgEnum('payment_gateway', ['MOCK', 'CHAPA', 'TELEBIRR']);
+export type PaymentGatewayName = (typeof paymentGateway.enumValues)[number];
+
+export const paymentStatus = pgEnum('payment_status', [
+  /** Checkout started; not paid yet. */
+  'PENDING',
+  'SUCCEEDED',
+  'FAILED',
+  /** Never paid before the hold ended, or replaced by another try. */
+  'EXPIRED',
+]);
+export type PaymentStatus = (typeof paymentStatus.enumValues)[number];
+
+/** One try at paying a booking's deposit, with one payment company (decision 25). */
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    gateway: paymentGateway('gateway').notNull(),
+    /** Our reference sent to the company: letters and digits only, 20 at most (Chapa's limit). */
+    merchantReference: text('merchant_reference').notNull().unique(),
+    /** The company's own reference, once known. */
+    gatewayReference: text('gateway_reference'),
+    status: paymentStatus('status').notNull().default('PENDING'),
+    amountSantim: integer('amount_santim').notNull(),
+    /** BOTA's share of the amount (decision 24); the rest is the business's. */
+    platformFeeSantim: integer('platform_fee_santim').notNull(),
+    /** What the payment company charged, once known; an early customer cancel doesn't get it back. */
+    gatewayFeeSantim: integer('gateway_fee_santim').notNull().default(0),
+    checkoutUrl: text('checkout_url'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('payments_booking_idx').on(t.bookingId),
+    index('payments_pending_idx')
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'PENDING'`),
+    check(
+      'payments_amount_check',
+      sql`${t.amountSantim} > 0 and ${t.platformFeeSantim} between 0 and ${t.amountSantim}`,
+    ),
+  ],
+);
+export type Payment = typeof payments.$inferSelect;
+
+export const refundReason = pgEnum('refund_reason', [
+  'BUSINESS_CANCELLED',
+  'CUSTOMER_CANCELLED_EARLY',
+  /** Paid after the hold ended and the time was gone. */
+  'LATE_PAYMENT',
+  /** A second payment for a booking already paid. */
+  'DUPLICATE',
+]);
+export const refundStatus = pgEnum('refund_status', ['PENDING', 'SUCCEEDED', 'FAILED']);
+export type RefundStatus = (typeof refundStatus.enumValues)[number];
+
+/**
+ * Money going back to a customer. Written in the same transaction as the cancel and sent to the
+ * payment company afterwards by a job, with this row's id as the idempotency key (decision 25).
+ */
+export const refunds = pgTable(
+  'refunds',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    paymentId: uuid('payment_id')
+      .notNull()
+      .references(() => payments.id, { onDelete: 'cascade' }),
+    amountSantim: integer('amount_santim').notNull(),
+    reason: refundReason('reason').notNull(),
+    status: refundStatus('status').notNull().default('PENDING'),
+    gatewayReference: text('gateway_reference'),
+    attempts: smallint('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    /** One refund per payment: every refund we make returns what is due in one go. */
+    uniqueIndex('refunds_payment_unique').on(t.paymentId),
+    index('refunds_pending_idx')
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'PENDING'`),
+    check('refunds_amount_check', sql`${t.amountSantim} > 0`),
+  ],
+);
+export type Refund = typeof refunds.$inferSelect;

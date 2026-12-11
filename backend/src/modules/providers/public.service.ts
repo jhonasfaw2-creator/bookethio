@@ -8,6 +8,8 @@ import { containsPattern as contains } from '../../lib/like.js';
 import { isUuid } from '../../lib/uuid.js';
 import { todayHours, type HourSpan } from './hours.service.js';
 import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './schemas.js';
+import { depositFor } from '../payments/deposit.js';
+import { paymentsOn } from '../payments/service.js';
 
 export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
 
@@ -153,6 +155,7 @@ export class PublicProvidersService {
       .where(and(eq(services.businessId, id), bookableService))
       .orderBy(asc(services.priceSantim), asc(services.name));
     const b = row.business;
+    const paying = paymentsOn(this.deps.payments);
     return {
       ...toListItem(
         b,
@@ -165,13 +168,18 @@ export class PublicProvidersService {
       fullAddress: b.fullAddress,
       cancellationPolicy: b.cancellationPolicy,
       gallery: b.gallery,
-      services: offered.map((s) => ({
-        id: s.id,
-        name: s.name,
-        description: s.description,
-        durationMinutes: s.durationMins,
-        priceETB: santimToEtb(s.priceSantim),
-      })),
+      cancelWindowHours: b.cancelWindowHours,
+      services: offered.map((s) => {
+        const deposit = paying ? depositFor(s.priceSantim, b) : 0;
+        return {
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          durationMinutes: s.durationMins,
+          priceETB: santimToEtb(s.priceSantim),
+          depositETB: deposit > 0 ? santimToEtb(deposit) : null,
+        };
+      }),
     };
   }
 }

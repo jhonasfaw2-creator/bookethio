@@ -10,6 +10,8 @@ type AppStatus = AdminBookingResponse['status'];
 
 /** The app's admin screens know four statuses: in progress shows as confirmed, no-show, declined and expired as cancelled. */
 export const APP_STATUS: Record<BookingStatus, AppStatus> = {
+  /** Held while the customer pays: not a booking yet. */
+  AWAITING_PAYMENT: 'PENDING',
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',
   IN_PROGRESS: 'CONFIRMED',

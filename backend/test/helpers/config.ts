@@ -19,4 +19,10 @@ export const testConfig: Config = {
   sentryDsn: undefined,
   uploadDir: mkdtempSync(join(tmpdir(), 'bookethio-uploads-')),
   fcmServiceAccount: undefined,
+  payments: {
+    mock: false,
+    publicBaseUrl: 'http://bookethio.test',
+    platformFeePercent: 10,
+    holdMinutes: 15,
+  },
 };

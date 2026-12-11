@@ -16,6 +16,7 @@ import '../models/provider_insights.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
+import 'share_link_screen.dart';
 import 'provider_business_sheets.dart';
 import 'provider_calendar_screen.dart';
 import 'provider_dashboard_screen.dart';
@@ -125,6 +126,16 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       ),
     );
     if (mounted) await _loadAll();
+  }
+
+  void _openShareLink(ProviderBusinessModel business) {
+    final String? url = business.shareUrl;
+    if (url == null) return;
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => ShareLinkScreen(businessName: business.name, url: url),
+      ),
+    );
   }
 
   /// Cover and gallery. Each change uploads right away; on return, reload.
@@ -600,6 +611,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
             onOpenReviews: () => _openReviews(business.id),
             onOpenPhotos: () => _openPhotos(business),
             onOpenPayments: () => _openPayments(business),
+            onOpenShareLink: () => _openShareLink(business),
             onAddService: _openAddService,
             onToggleService: _toggleService,
             onToggleAccepting: _toggleAccepting,

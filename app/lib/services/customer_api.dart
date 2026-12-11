@@ -52,6 +52,14 @@ class CustomerApi {
     );
   }
 
+  /// The business behind a share link.
+  Future<ServiceProviderModel> getProviderBySlug(String slug) async {
+    final json = await _api.get(
+      '/providers/by-slug/${Uri.encodeComponent(slug)}',
+    );
+    return ServiceProviderModel.fromDetailApi(json);
+  }
+
   Future<ServiceProviderModel> getProviderDetail(String id) async {
     final json = await _api.get('/providers/$id');
     return ServiceProviderModel.fromDetailApi(json);

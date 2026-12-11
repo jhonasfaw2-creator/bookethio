@@ -117,6 +117,7 @@ final class ProviderBusinessModel {
     this.gallery = const <String>[],
     this.deposit = const DepositSetting.percent(10),
     this.cancelWindowHours = 24,
+    this.shareUrl,
   });
 
   final String id;
@@ -177,6 +178,10 @@ final class ProviderBusinessModel {
   /// A customer who cancels later than this many hours before the start
   /// doesn't get the deposit back.
   final int cancelWindowHours;
+
+  /// The link customers book from, also shown as a QR code. Null until the
+  /// server has a public address.
+  final String? shareUrl;
 
   /// Verification copy for the header chip.
   String get verificationLabel =>
@@ -243,6 +248,7 @@ final class ProviderBusinessModel {
           ? DepositSetting.fromApi(json['deposit'] as Map<String, dynamic>)
           : const DepositSetting.percent(10),
       cancelWindowHours: parseInt(json['cancelWindowHours'], fallback: 24),
+      shareUrl: json['shareUrl'] as String?,
     );
   }
 
@@ -288,6 +294,7 @@ final class ProviderBusinessModel {
       gallery: gallery,
       deposit: deposit ?? this.deposit,
       cancelWindowHours: cancelWindowHours ?? this.cancelWindowHours,
+      shareUrl: shareUrl,
     );
   }
 

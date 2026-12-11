@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
@@ -24,6 +27,7 @@ import '../widgets/edit_name_dialog.dart';
 import 'provider_root_shell.dart';
 import 'notifications_screen.dart';
 import 'tab_screens.dart';
+import 'share_link_screen.dart';
 import '../services/sign_in.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/push_aware.dart';
@@ -54,11 +58,50 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
   int _bookingsRevision = 0;
   int _unreadNotifications = 0;
   int _upcomingBookings = 0;
+  StreamSubscription<Uri>? _links;
 
   @override
   void initState() {
     super.initState();
     _refreshAccountBadges();
+    _listenForShareLinks();
+  }
+
+  @override
+  void dispose() {
+    _links?.cancel();
+    super.dispose();
+  }
+
+  /// A business's share link (decision 29) opens its page here, whether the
+  /// app was closed (the first link) or already open (later links).
+  void _listenForShareLinks() {
+    try {
+      _links = AppLinks().uriLinkStream.listen(
+        _openShareLink,
+        onError: (Object _) {},
+      );
+    } on Object {
+      // No link support on this platform: nothing to listen to.
+    }
+  }
+
+  Uri? _lastLink;
+
+  Future<void> _openShareLink(Uri uri) async {
+    final String? slug = slugFromLink(uri);
+    if (slug == null || uri == _lastLink) return;
+    _lastLink = uri;
+    try {
+      final provider = await CustomerApi.instance.getProviderBySlug(slug);
+      if (!mounted) return;
+      _pushProviderProfile(context, provider);
+    } on ApiException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("We couldn't find that business.")),
+      );
+    }
   }
 
   @override

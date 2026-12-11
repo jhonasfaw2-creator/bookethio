@@ -31,10 +31,14 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onOpenReviews,
     this.onOpenPhotos,
     this.onOpenPayments,
+    this.onOpenShareLink,
   });
 
   /// Opens the deposit, free-cancellation and payout settings.
   final VoidCallback? onOpenPayments;
+
+  /// Opens the booking link and QR code.
+  final VoidCallback? onOpenShareLink;
 
   final ProviderBusinessModel business;
   final List<ProviderServiceModel> services;
@@ -198,6 +202,21 @@ class ProviderBusinessScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 onTap: onOpenPayments,
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.qr_code_2_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Your booking link and QR code'),
+                subtitle: Text(
+                  business.shareUrl ??
+                      'Ready once BOTA is online with its own address',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: business.shareUrl == null ? null : onOpenShareLink,
               ),
               ListTile(
                 leading: const Icon(

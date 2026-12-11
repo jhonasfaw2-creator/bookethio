@@ -197,6 +197,11 @@ These apply to every screen.
 - Actions update the screen at once (a favourite, a cancel request) and roll back with a message if the server refuses.
 - Pull to refresh everywhere a list can change.
 
+**Three kinds of waiting, each with its own look** (board "Loading states"):
+1. **Logo loader**, only for full-screen waits of more than about 1 s (confirming a payment, signing in, opening a share link). The Berry tile breathes and the check draws, fades and redraws. It always has a line of text saying what is happening.
+2. **Skeleton**: lists and pages show grey shapes in the layout of the content, with a soft shimmer.
+3. **Button dots**: an action being sent swaps its label for three pulsing dots, and the button can't be tapped twice. On success it turns into the result ("Booked").
+
 **Network problems are explained, not dumped.**
 - No connection: a slim banner ("You're offline. Showing what you saw last."), content stays visible, and retries happen on their own when the connection returns.
 - A failed action says what happened and what to do, in plain words, with a Retry button. Never an error code.

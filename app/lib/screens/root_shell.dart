@@ -86,12 +86,10 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
     }
   }
 
-  Uri? _lastLink;
-
   Future<void> _openShareLink(Uri uri) async {
     final String? slug = slugFromLink(uri);
-    if (slug == null || uri == _lastLink) return;
-    _lastLink = uri;
+    // Each link arrives once (app_links), so the same link opens again when tapped again.
+    if (slug == null) return;
     try {
       final provider = await CustomerApi.instance.getProviderBySlug(slug);
       if (!mounted) return;

@@ -1,5 +1,7 @@
 # BOTA spec review: audit, disagreements and revised plan
 
+> **Update 2026-12-11:** the payment model changed. Instead of a BOTA-only booking fee, each business sets a deposit and BOTA keeps 10% of it, split at Chapa so BOTA never holds the business's share (decisions 24–27 in [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md)). The risks named below (settlement, refunds of provider money) are handled there: Chapa subaccount splits, a refund outbox, and a live test in Chapa test mode.
+
 Date: 2026-12-09 · Reviewed against `main` at 7242d4a (backend 342 tests, app 82 tests, CI green).
 Status: **review only. Nothing in this document has been built.** It waits for approval.
 

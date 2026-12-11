@@ -43,10 +43,10 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 
 ## Progress
 
-**Overall: 66% of the roadmap to launch**
+**Overall: 70% of the roadmap to launch**
 
 ```
-[█████████████░░░░░░░]  66%
+[██████████████░░░░░░]  70%
 ```
 
 | # | Step | Weight | Status |
@@ -58,7 +58,7 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 | 4 | Reviews, edit profile, photo uploads | 8% | ✅ Reviews with replies, profile photo, business cover and gallery |
 | 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
-| 7 | Booking-fee payments (Chapa), growth features, real SMS, push notifications | 12% | 🟡 Reminders and push done (push goes live once the Firebase key is in `backend/.env`) |
+| 7 | Deposit payments (Chapa, telebirr), growth features, real SMS, push notifications | 12% | 🟡 Reminders and push done · deposits and Chapa done on the server and tested with real Chapa; app screens next |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
 | 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
 
@@ -70,12 +70,14 @@ Each step's weight is a rough share of the total work. A step only counts once i
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
 | 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications ✅ | ✅ Done 2026-12-11 · push live once the server key is set |
-| 2 | Booking-fee payments (Chapa) with refunds | ⏳ |
+| 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | 🟡 Server side and Chapa done, tested live 2026-12-11 · app screens, telebirr and admin next |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
 | 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
 
-**Decided 2026-12-10:** name **BOTA** for now (the store app ID waits until the name is final); launch payments are a **BOTA-only booking fee** (no provider deposits or commission at launch); **chair count** is part of Phase 1. Deadline: still 2026-12-23 unless changed.
+**Decided 2026-12-10:** name **BOTA** for now (the store app ID waits until the name is final); **chair count** is part of Phase 1. Deadline: still 2026-12-23 unless changed.
+
+**Decided 2026-12-11 (replaces the booking fee):** each business sets a **deposit** (at least 10% and ETB 50) that confirms the booking at once; BOTA keeps **10% of each deposit**; a late cancel or no-show keeps the deposit, an early cancel refunds it; payments through **Chapa API v2** and **telebirr**. See decisions 24–27 in [docs/ENGINEERING-PRINCIPLES.md](docs/ENGINEERING-PRINCIPLES.md).
 
 ## Launch plan (decided 2026-12-08)
 
@@ -266,9 +268,16 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Refunds that Chapa is still processing are followed until done.
   - Tested against a stand-in for Chapa's API. Backend: 502 tests.
 
-**Next session:** Phase 2 piece 3: telebirr direct, then the app screens (pay, deposit settings, payout account), then admin.
+- **2026-12-11: First real Chapa test (test mode):** a customer on the web booked, paid the ETB 50 deposit on Chapa's page, and the booking confirmed; the business (on a phone) got the push. The business then cancelled and Chapa refunded at once. What it taught us, now fixed:
+  - Chapa adds its fee on top for the customer (ETB 50 deposit → ETB 51.25 paid). The server accepts that and the business still gets its full share.
+  - When the customer isn't at fault (business cancels, double or late payment), the refund now includes that fee too; BOTA bears it.
+  - Backend: 506 tests.
 
-**Waiting on you for Chapa:** a test secret key and webhook secret from the Chapa dashboard, saved in `backend/.env` as `CHAPA_SECRET_KEY` and `CHAPA_WEBHOOK_SECRET` (never commit or paste them). Chapa also needs an https address for this server (`PUBLIC_BASE_URL`), a tunnel is enough for testing.
+**Next session:** Phase 2 piece 3: app screens. Customer: pay the deposit, hold countdown, deposit and refund on bookings. Business: deposit setting, free-cancel window, payout account. Then telebirr direct, then admin.
+
+**Chapa test setup** (keys in `backend/.env` only, never commit or paste them): `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, and `PUBLIC_BASE_URL` = an https address for this server. For testing that's a Cloudflare tunnel (`cloudflared tunnel --url http://localhost:3000`), whose address changes on every start: then update `PUBLIC_BASE_URL` and the webhook URL in Chapa (`<address>/payments/webhooks/chapa`, type Chapa Signature).
+
+**Open question:** whose Chapa balance a refund of a split payment comes from (business subaccount or BOTA). Check in the Chapa dashboard before live money.
 
 **Push key:** saved as `backend/firebase-key.json` (git-ignored) and in `backend/.env` as `FCM_SERVICE_ACCOUNT`; rotate it before launch, since it was shared in chat. `app/android/app/google-services.json` is also kept out of git: download it again from the same project on a new machine.
 

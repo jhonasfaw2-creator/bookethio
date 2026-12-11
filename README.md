@@ -43,10 +43,10 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 
 ## Progress
 
-**Overall: 70% of the roadmap to launch**
+**Overall: 73% of the roadmap to launch**
 
 ```
-[██████████████░░░░░░]  70%
+[███████████████░░░░░]  73%
 ```
 
 | # | Step | Weight | Status |
@@ -70,7 +70,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
 | 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications ✅ | ✅ Done 2026-12-11 · push live once the server key is set |
-| 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | 🟡 Server side and Chapa done, tested live 2026-12-11 · app screens, telebirr and admin next |
+| 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | 🟡 Server, Chapa and app screens done, every rule tried live 2026-12-11 · admin next · telebirr direct parked until merchant credentials |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
 | 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
@@ -279,7 +279,10 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Businesses get "Deposits and payouts": percent, amount or full price with a live example, the free-cancel window, and the bank or wallet they're paid into (only the last 4 digits are shown back). Appointment cards show the deposit paid; cancel and no-show say what happens to it. No-show unlocks 15 minutes after the start, like the server.
   - App: 157 tests.
 
-**Next session:** try the whole flow from the app on phones with Chapa test mode. Then telebirr direct, then admin (payments, failed refunds, no-show disputes).
+- **2026-12-11: Every payment rule tried live** (Chapa test mode, from the app and against the real server): book and pay from the app, the business's new deposit setting reaching customers at once, unpaid holds released after 15 minutes, move once (a second move refused), early cancel refunded (ETB 100), business cancel refunded with the fee (ETB 51.25), cancel before paying (nothing to refund), late move refused and late cancel keeping the deposit, no-show refused before 15 minutes after the start. All matched the rules.
+- **telebirr direct is parked:** customers with telebirr will later pay straight from telebirr without Chapa's page; everyone else (CBE, banks, cards) uses Chapa. It needs Ethio Telecom merchant credentials, so it comes after launch-critical work.
+
+**Next session:** Phase 2 piece 4: admin for payments: payments and refunds list, failed refunds (retry or settle by hand), no-show disputes, and what BOTA owes businesses without a payout account.
 
 **Chapa test setup** (keys in `backend/.env` only, never commit or paste them): `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, and `PUBLIC_BASE_URL` = an https address for this server. For testing that's a Cloudflare tunnel (`cloudflared tunnel --url http://localhost:3000`), whose address changes on every start: then update `PUBLIC_BASE_URL` and the webhook URL in Chapa (`<address>/payments/webhooks/chapa`, type Chapa Signature).
 

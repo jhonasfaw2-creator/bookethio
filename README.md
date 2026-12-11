@@ -43,10 +43,10 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 
 ## Progress
 
-**Overall: 75% of the roadmap to launch**
+**Overall: 77% of the roadmap to launch**
 
 ```
-[███████████████░░░░░]  75%
+[███████████████░░░░░]  77%
 ```
 
 | # | Step | Weight | Status |
@@ -71,7 +71,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
 | 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications ✅ | ✅ Done 2026-12-11 · push live once the server key is set |
 | 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | ✅ Done 2026-12-11 (server, Chapa, app screens, admin; every rule tried live) · telebirr direct parked until merchant credentials |
-| 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
+| 3 | Share links and QR ✅, real SMS, hosting, Amharic | 🟡 Share links done 2026-12-11 |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
 | 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
 
@@ -288,7 +288,15 @@ Each step's weight is a rough share of the total work. A step only counts once i
   - Every admin action goes in the audit log. Also fixed: admin screens crashed in debug builds when reloading or searching.
   - Backend: 519 tests. App: 164 tests.
 
-**Next session:** try the admin Payments screen live (dispute a no-show from the customer side, decide it as admin), then Phase 3: share links and QR, real SMS, hosting, Amharic.
+- **2026-12-11: No-show disputes tried live** (Chapa test mode): refund path refunded ETB 102.50 (deposit + fee) at Chapa; reject path kept the deposit; notifications, the one-dispute limit and the audit log all worked.
+
+- **2026-12-11: Phase 3, piece 1: share links and QR codes** (decision 29):
+  - Every business has a booking link, `<address>/b/<name>`, under "Your booking link and QR code" in its business tab: a QR code to show or print, copy, and share to Telegram or WhatsApp.
+  - Opened in a browser, the link is a web page with the services, prices and deposits, and a preview card when pasted into chats. "Book in the BOTA app" opens the app straight on that business.
+  - The https link will open the app directly once BOTA has its own domain and release signing key (`ANDROID_CERT_SHA256`).
+  - Backend: 526 tests. App: 167 tests.
+
+**Next session:** Phase 3: real SMS (needs an SMS provider account), hosting (needs a decision on where), Amharic.
 
 **Chapa test setup** (keys in `backend/.env` only, never commit or paste them): `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, and `PUBLIC_BASE_URL` = an https address for this server. For testing that's a Cloudflare tunnel (`cloudflared tunnel --url http://localhost:3000`), whose address changes on every start: then update `PUBLIC_BASE_URL` and the webhook URL in Chapa (`<address>/payments/webhooks/chapa`, type Chapa Signature).
 

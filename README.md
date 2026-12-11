@@ -43,10 +43,10 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 
 ## Progress
 
-**Overall: 73% of the roadmap to launch**
+**Overall: 75% of the roadmap to launch**
 
 ```
-[███████████████░░░░░]  73%
+[███████████████░░░░░]  75%
 ```
 
 | # | Step | Weight | Status |
@@ -58,7 +58,7 @@ Tests: `cd backend && pnpm vitest run` · `cd app && flutter test`.
 | 4 | Reviews, edit profile, photo uploads | 8% | ✅ Reviews with replies, profile photo, business cover and gallery |
 | 5 | Finish every "coming soon" button | 8% | ✅ Done · every demo message and made-up screen removed |
 | 6 | Amharic on every screen | 5% | ⏳ |
-| 7 | Deposit payments (Chapa, telebirr), growth features, real SMS, push notifications | 12% | 🟡 Reminders and push done · deposits and Chapa done on the server and tested with real Chapa; app screens next |
+| 7 | Deposit payments (Chapa, telebirr), growth features, real SMS, push notifications | 12% | 🟡 Reminders, push, deposits, Chapa and payment admin done · telebirr direct and real SMS left |
 | 8 | Full UI/UX redesign (Duolingo, Airbnb, Apple level) | 12% | ⏳ After the app works end to end |
 | 9 | Hosting and App Store / Play Store release | 8% | ⏳ |
 
@@ -70,7 +70,7 @@ Each step's weight is a rough share of the total work. A step only counts once i
 |---|---|---|
 | 0 | Fix gaps in what exists: unanswered requests expire after 24 h, "declined" is its own status, background job timer, fair rating order, opening hours in one place | ✅ Done 2026-12-09 |
 | 1 | Chair count ✅, browse without an account ✅, reminders ✅, cancellation policy ✅, push notifications ✅ | ✅ Done 2026-12-11 · push live once the server key is set |
-| 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | 🟡 Server, Chapa and app screens done, every rule tried live 2026-12-11 · admin next · telebirr direct parked until merchant credentials |
+| 2 | Deposits set by each business, paid through Chapa (BOTA keeps 10%) or telebirr, with refunds | ✅ Done 2026-12-11 (server, Chapa, app screens, admin; every rule tried live) · telebirr direct parked until merchant credentials |
 | 3 | Share links and QR, real SMS, hosting, Amharic | ⏳ |
 | 4 | UI/UX from scratch, iOS build, store submission | ⏳ |
 | 5 | After launch: deposits, group booking, referrals, loyalty | ⏳ |
@@ -282,7 +282,13 @@ Each step's weight is a rough share of the total work. A step only counts once i
 - **2026-12-11: Every payment rule tried live** (Chapa test mode, from the app and against the real server): book and pay from the app, the business's new deposit setting reaching customers at once, unpaid holds released after 15 minutes, move once (a second move refused), early cancel refunded (ETB 100), business cancel refunded with the fee (ETB 51.25), cancel before paying (nothing to refund), late move refused and late cancel keeping the deposit, no-show refused before 15 minutes after the start. All matched the rules.
 - **telebirr direct is parked:** customers with telebirr will later pay straight from telebirr without Chapa's page; everyone else (CBE, banks, cards) uses Chapa. It needs Ethio Telecom merchant credentials, so it comes after launch-critical work.
 
-**Next session:** Phase 2 piece 4: admin for payments: payments and refunds list, failed refunds (retry or settle by hand), no-show disputes, and what BOTA owes businesses without a payout account.
+- **2026-12-11: Phase 2, piece 4: admin for payments** (decision 28):
+  - A paid no-show is now recorded with its time, and the customer is told at once. They can dispute it once, within 24 hours, with a reason ("I was there: dispute" on the booking card); the business is told.
+  - Admins get a **Payments** screen: *Needs attention* (open disputes: refund the customer or keep the no-show, with a note both sides see; refunds that failed: try again, or mark settled by hand with the transfer reference), *Owed* (deposits BOTA holds for businesses without a payout account: earned, sent, on hold, and the account to send to; recording a payout tells the business and can't exceed what is owed), and *All payments* with fees, split and refund.
+  - Every admin action goes in the audit log. Also fixed: admin screens crashed in debug builds when reloading or searching.
+  - Backend: 519 tests. App: 164 tests.
+
+**Next session:** try the admin Payments screen live (dispute a no-show from the customer side, decide it as admin), then Phase 3: share links and QR, real SMS, hosting, Amharic.
 
 **Chapa test setup** (keys in `backend/.env` only, never commit or paste them): `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, and `PUBLIC_BASE_URL` = an https address for this server. For testing that's a Cloudflare tunnel (`cloudflared tunnel --url http://localhost:3000`), whose address changes on every start: then update `PUBLIC_BASE_URL` and the webhook URL in Chapa (`<address>/payments/webhooks/chapa`, type Chapa Signature).
 

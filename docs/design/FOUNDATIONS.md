@@ -105,6 +105,55 @@ Booking platforms mostly use blue for trust (Fresha `#037AFF`, ClassPass, Calend
 
 Rich Berry `#B52D62` scores 0.032 against the original green success, and 0.070 with teal success.
 
+### Type: Inter (decided 2026-12-11)
+
+The owner asked for Uber's font. Uber Move (Uber) and Airbnb Cereal (Airbnb) are private typefaces licensed only to those companies, so neither can be used. **Inter** is the closest free match to Uber Move (SIL Open Font License, on Google Fonts). It was drawn for screens and has every weight. Amharic uses **Noto Sans Ethiopic** at the same sizes.
+
+| Style | Size / line height | Weight | Use |
+|---|---|---|---|
+| Display | 32 / 40 | 700, tracking -0.8 | One big moment per screen (onboarding, confirmation) |
+| Title 1 | 26 / 32 | 700, -0.5 | Screen titles, business name |
+| Title 2 | 20 / 26 | 600, -0.3 | Section headings |
+| Headline | 17 / 24 | 600, -0.2 | Card titles, service names |
+| Body | 16 / 24 | 400 | Reading text, inputs |
+| Callout | 14 / 20 | 400 | Secondary details |
+| Caption | 12 / 16 | 500 | Labels, fine print. Nothing smaller |
+
+### Spacing, corners, surfaces
+
+- **Spacing:** a 4 px grid, as in Uber's design system: 4, 8, 12, 16, 20, 24, 32, 40, 48. Screen edges 20–24.
+- **Corners:** 8 chips, 12 buttons and inputs, 16 cards and photos, 24 sheets, full for pills and avatars.
+- **Surfaces:**
+  - *Flat:* a 1 px line, for most cards. Airbnb lets photos and whitespace do the work.
+  - *Raised:* `0 6px 16px rgba(0,0,0,0.12)`, for search and sheets.
+  - *Floating:* a two-layer shadow, for the tab bar and toasts.
+- **Touch:** at least 44 × 44 pt (Apple) and 48 × 48 dp (Android Material).
+
+### Components (first set)
+
+- **Buttons:**
+  - Berry primary: one per screen, for the action that matters.
+  - Ink outline: secondary.
+  - Text button: dismiss.
+  - Disabled is grey, never faded Berry.
+- **Time and option chips:** unselected have a line; selected have a Berry border on the Berry tint.
+- **Status labels:** icon plus word plus colour, always all three.
+- **Inputs:** a label above, a 2 px ink border when focused, a helpful hint below.
+- **Tab bar:** floating pill. The selected tab shows its label on the Berry tint; the others show icons only.
+
+### Motion timing
+
+| Moment | Timing |
+|---|---|
+| Tap feedback | 100 ms, scale to 0.97 |
+| Small change | 200 ms, ease out |
+| Screen change | 300 ms, spring |
+| Sheet open | 350 ms, spring with a slight overshoot |
+| Celebration | 600–900 ms, once per moment |
+| Reduce motion on | Fade only, 150 ms |
+
+Demo: board "Foundations" on the canvas.
+
 ### Icons: Phosphor
 
 Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source set closest to SF Symbols. It has 6 weights, one drawing style across 1,000+ icons, and a filled version of each icon for selected states. Apple's SF Symbols can't be used, because their license only allows Apple platforms. Two or three BOTA-specific icons (deposit, booking check) will be drawn to match.
@@ -144,10 +193,9 @@ These apply to every screen.
 
 ## Questions for the owner
 
-1. **Font:** Inter, Plus Jakarta Sans or DM Sans (board "Fonts")?
-2. **Light only at launch, or light and dark?**
-3. **Mascot:** none at launch (current assumption), or a character later?
-4. **Logo:** the check-in-a-tile mark is a placeholder. Keep the idea, or wait for the final name?
+1. **Light only at launch** (current assumption), or light and dark?
+2. **Mascot:** none at launch (current assumption), or a character later?
+3. **Logo:** the check-in-a-tile mark is a placeholder. Keep the idea, or wait for the final name?
 
 ## Sources
 
@@ -167,6 +215,10 @@ These apply to every screen.
 - [Elliot et al. (2009): red and avoidance](https://pubmed.ncbi.nlm.nih.gov/19223458/)
 - [WCAG 1.4.1: use of colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
 - Booking app colours from Mobbin: [Fresha](https://mobbin.com/colors/brand/fresha.md), [OpenTable](https://mobbin.com/colors/brand/opentable.md), [ClassPass](https://mobbin.com/colors/brand/classpass.md), [Calendly](https://mobbin.com/colors/brand/calendly.md)
+- [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
+- [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
+- [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)
+- [Material Design: touch targets](https://m3.material.io/foundations/designing/structure)
 - [Machado, Oliveira and Fernandes (2009): a physiologically-based model for simulation of colour vision deficiency](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)
 - [OKLab colour space (Björn Ottosson)](https://bottosson.github.io/posts/oklab/)
 - [Airbnb colours, community reconstruction (Mobbin)](https://mobbin.com/colors/brand/airbnb.md)

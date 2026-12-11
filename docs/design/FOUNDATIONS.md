@@ -121,6 +121,24 @@ The owner asked for Uber's font. Uber Move (Uber) and Airbnb Cereal (Airbnb) are
 | Callout | 14 / 20 | 400 | Secondary details |
 | Caption | 12 / 16 | 500 | Labels, fine print. Nothing smaller |
 
+### Logo: the Ribbon B (chosen 2026-12-11)
+
+The owner chose Gemini's "Ribbon B" concept, engineered on the grid (board "Logo: the Ribbon B (chosen)"). One ribbon folds into a capital B: the front face forms the stem and top bowl, and the loop slides behind the stem to form the bottom bowl.
+
+| Part | Spec |
+|---|---|
+| Grid | 100 × 100 units, letter centred |
+| Stroke | 13 units; both bowls radius 13.25; top-left corner radius 10 |
+| Bottom bowl | 4 units wider than the top bowl, so it never reads as a P |
+| Ends | Flat ribbon cuts, flush on the baseline |
+| Depth | 4-unit tuck shadows where the loop passes under the stem (waist and base); no gradients |
+| On the violet tile | Front `#FFFFFF`, loop `#D9C4F7`, shadow `#BFA0F0` |
+| On white | Front `#914DE6`, loop `#C9AEF5`, shadow `#A981EC` |
+| Wordmark | "Bota" in Sora Bold (Google Fonts, open licence), tracking about -4% |
+| Smallest size | 16 px |
+
+**Motion.** Splash: the front draws up the stem and over the top bowl, then the loop slides out from behind the stem. Loader: the loop pulls in behind the stem and slides back out.
+
 ### Spacing, corners, surfaces
 
 - **Spacing:** a 4 px grid, as in Uber's design system: 4, 8, 12, 16, 20, 24, 32, 40, 48. Screen edges 20–24.
@@ -238,7 +256,7 @@ These apply to every screen.
   - The leftover "BookEthio" text in the app and in the legal pages gets replaced.
 - **Light mode only at launch.** Dark mode comes after launch, once real users have given feedback.
 - **No mascot for now.**
-- **Logo:** keep the placeholder idea (a check inside a rounded tile) as the starting point. The final mark is designed later.
+- **Logo:** the Ribbon B (see "Logo" above), chosen after four rounds.
 - **First-run screens** (splash, story intro, welcome, sign-in) are engineered motion work, not plain pages. The old sign-in and code screens are replaced completely.
 
 ### How the redesign is run (owner, 2026-12-11)
@@ -275,8 +293,7 @@ These apply to every screen.
 
 ## Questions for the owner
 
-1. **Logo:** which concept?
-2. **Domain:** which domain will BOTA use (for the app ID, share links and email)?
+1. **Domain:** which domain will BOTA use (for the app ID, share links and email)?
 
 ## Sources
 

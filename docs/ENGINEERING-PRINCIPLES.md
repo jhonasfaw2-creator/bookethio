@@ -338,8 +338,10 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - Money that arrives after a payment was marked failed still confirms the booking, or is refunded.
   - Refunds are sent once (idempotency key = refund id). Chapa's PENDING is checked by a job and by the refund webhook. Still unfinished after 14 days: a person looks.
   - Startup refuses a malformed key, a key without a webhook secret, a non-https public address, and a test key in production.
+- **Seen in Chapa test mode (2026-12-11):**
+  - The customer pays Chapa's fee on top. Verify's `amount` = deposit + `service_fee`, so we accept either amount and record a fee only when it came out of the deposit.
+  - Chapa's own reference differs from the last part of the checkout link. We switch to the verified `chapa_reference` before any refund.
 - **To confirm in Chapa test mode before launch** (the docs don't say):
-  - Who pays Chapa's fee on a split payment.
   - Whether a split payment can be refunded in full, and from whose balance.
   - What Chapa sends to `callback_url`. We accept it as a GET nudge.
   - The customer phone format. We don't send the phone yet.

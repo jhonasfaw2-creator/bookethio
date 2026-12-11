@@ -105,3 +105,35 @@ describe('per-IP limit on OTP routes', () => {
     }
   });
 });
+
+describe('when the SMS company fails', () => {
+  test('says so, keeps no code, and lets the person try again at once', async () => {
+    let fail = true;
+    const sent: string[] = [];
+    const flaky = await buildTestApp({
+      sms: {
+        kind: 'sms',
+        sendOtp: (_phone, code) => {
+          if (fail) return Promise.reject(new Error('provider down'));
+          sent.push(code);
+          return Promise.resolve();
+        },
+        sendText: () => Promise.resolve(),
+      },
+    });
+    const sendVia = () =>
+      flaky.app.inject({ method: 'POST', url: '/auth/otp/send', payload: { phone: PHONE } });
+
+    const res = await sendVia();
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toMatchObject({ code: 'SMS_UNAVAILABLE' });
+    expect(await flaky.db.select().from(otpCodes).where(eq(otpCodes.phone, PHONE))).toEqual([]);
+
+    fail = false;
+    const again = await sendVia();
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ delivery: 'sms' });
+    expect(sent).toHaveLength(1);
+    await flaky.close();
+  });
+});

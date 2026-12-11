@@ -12,7 +12,12 @@ export interface Config {
   /** Access-token lifetime. 30 days until the app can refresh tokens (spec §7). */
   accessTokenTtl: string;
   refreshTokenTtl: string;
-  smsProvider: 'mock';
+  smsProvider: 'mock' | 'afromessage' | 'geezsms';
+  /** The chosen SMS company's credentials; undefined for mock. */
+  sms:
+    | { provider: 'afromessage'; token: string; sender: string; identifierId: string | undefined }
+    | { provider: 'geezsms'; token: string; shortcodeId: string | undefined }
+    | undefined;
   logLevel: (typeof LOG_LEVELS)[number];
   corsOrigins: string[];
   sentryDsn: string | undefined;
@@ -58,7 +63,19 @@ const envSchema = z
     JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
     ACCESS_TOKEN_TTL: z.string().min(1).default('30d'),
     REFRESH_TOKEN_TTL: z.string().min(1).default('60d'),
-    SMS_PROVIDER: z.enum(['mock']).default('mock'),
+    SMS_PROVIDER: z.enum(['mock', 'afromessage', 'geezsms']).default('mock'),
+    AFROMESSAGE_TOKEN: z.string().optional(),
+    /** The sender name AfroMessage verified for BOTA. */
+    AFROMESSAGE_SENDER: z.string().optional(),
+    AFROMESSAGE_IDENTIFIER_ID: z
+      .string()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    GEEZSMS_TOKEN: z.string().optional(),
+    GEEZSMS_SHORTCODE_ID: z
+      .string()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     CORS_ORIGINS: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
@@ -103,8 +120,14 @@ const envSchema = z
       .or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
-    // 'mock' is the only provider until real SMS lands (step 7); keep the guard for then.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const need = (key: keyof typeof env, why: string) => {
+      if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: `is required ${why}` });
+    };
+    if (env.SMS_PROVIDER === 'afromessage') {
+      need('AFROMESSAGE_TOKEN', 'with SMS_PROVIDER=afromessage');
+      need('AFROMESSAGE_SENDER', 'with SMS_PROVIDER=afromessage (your verified sender name)');
+    }
+    if (env.SMS_PROVIDER === 'geezsms') need('GEEZSMS_TOKEN', 'with SMS_PROVIDER=geezsms');
     if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'mock') {
       ctx.addIssue({
         code: 'custom',
@@ -179,6 +202,21 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     accessTokenTtl: e.ACCESS_TOKEN_TTL,
     refreshTokenTtl: e.REFRESH_TOKEN_TTL,
     smsProvider: e.SMS_PROVIDER,
+    sms:
+      e.SMS_PROVIDER === 'afromessage'
+        ? {
+            provider: 'afromessage',
+            token: e.AFROMESSAGE_TOKEN ?? '',
+            sender: e.AFROMESSAGE_SENDER ?? '',
+            identifierId: e.AFROMESSAGE_IDENTIFIER_ID,
+          }
+        : e.SMS_PROVIDER === 'geezsms'
+          ? {
+              provider: 'geezsms',
+              token: e.GEEZSMS_TOKEN ?? '',
+              shortcodeId: e.GEEZSMS_SHORTCODE_ID,
+            }
+          : undefined,
     logLevel: e.LOG_LEVEL,
     corsOrigins: (e.CORS_ORIGINS ?? '')
       .split(',')

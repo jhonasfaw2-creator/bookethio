@@ -14,6 +14,7 @@ export const testConfig: Config = {
   accessTokenTtl: '30d',
   refreshTokenTtl: '60d',
   smsProvider: 'mock',
+  sms: undefined,
   logLevel: 'silent',
   corsOrigins: [],
   sentryDsn: undefined,

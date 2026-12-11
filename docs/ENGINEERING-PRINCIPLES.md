@@ -376,6 +376,18 @@ Big booking companies (Booking.com, Airbnb, Booksy, Fresha) **do not publish the
   - `/.well-known/assetlinks.json` is served once `ANDROID_CERT_SHA256` is set (the release signing key's fingerprint), so the https link itself opens the app.
 - **Not done yet:** iOS universal links (Apple's page didn't load for checking; done with the iOS build), and the store link goes live with the Play Store listing.
 
+### 30. Real SMS: AfroMessage or GeezSMS behind one sender 🟡
+- **The rule:** BOTA makes and checks its own login codes (hashed, 5 minutes, decision 6); the SMS company only delivers text. Switching companies is one setting, and a failed send never locks a person out.
+- **Sources:**
+  - AfroMessage developer docs (afromessage.com/developers; the page is built by JavaScript, read from its own bundle): `GET https://api.afromessage.com/api/send` with `Authorization: Bearer <token>`; `from` = identifier id, `sender` = a verified sender name, `to`, `message`, `callback`; the answer's `acknowledge` is `success` or `error`.
+  - [GeezSMS API (Postman, linked from geezsms.com)](https://documenter.getpostman.com/view/11254016/TzK2YZ2J): `POST https://api.geezsms.com/api/v1/sms/send` with `token`, `phone` ("must start with 2519"), `msg` ("less than 335 characters", Unicode), optional `shortcode_id`.
+- **What we do:**
+  - `SMS_PROVIDER=afromessage|geezsms` with its token (and AfroMessage's sender name); startup refuses a missing one, and production refuses mock.
+  - Numbers go as 2519… without the plus. Each call times out after 10 s. Errors never contain the token, the code or the full number.
+  - If the send fails, the code is deleted and the app gets `502 SMS_UNAVAILABLE`, so the person can ask again at once instead of waiting out the cooldown. The cause is logged.
+  - The message: "482913 is your BOTA code. It expires in 5 minutes. Never share it."
+- **To confirm with the first real send:** GeezSMS's exact answer to a send (the docs show only the webhook), and whether AfroMessage also takes 09… numbers.
+
 ## Skipped on purpose (for now)
 
 | Thing | Who uses it | Why not yet |

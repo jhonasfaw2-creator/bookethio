@@ -52,6 +52,10 @@ export function registerErrorHandling(app: FastifyInstance): void {
 
   app.setErrorHandler((err: FastifyError, request, reply) => {
     if (err instanceof AppError) {
+      // A failure on our side (an SMS or payment company down): keep why, for whoever looks.
+      if (err.statusCode >= 500 && err.cause !== undefined) {
+        request.log.error({ err: err.cause, code: err.code }, 'upstream failure');
+      }
       return reply.status(err.statusCode).send(body(err.message, err.code, err.details));
     }
 

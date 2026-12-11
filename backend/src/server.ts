@@ -3,6 +3,8 @@ import { ConfigError, loadConfig, type Config } from './config.js';
 import { closeDb, createDb } from './db/client.js';
 import { startJobs } from './jobs/scheduler.js';
 import { MockSmsSender } from './lib/sms.js';
+import { smsSenderFromConfig } from './lib/sms-providers.js';
+import { OTP_TTL_MS } from './modules/auth/service.js';
 import { expireRequests } from './modules/bookings/expire.js';
 import { sendReminders } from './modules/bookings/reminders.js';
 import { sendPushes } from './modules/notifications/push.js';
@@ -37,10 +39,13 @@ const PUSH_EVERY_MS = 5_000;
 async function main(): Promise<void> {
   const config = readConfig();
   const db = createDb(config.databaseUrl);
-  // Only 'mock' exists until a real SMS provider is added (step 7); config refuses it in production.
-  const sms = new MockSmsSender((msg) => {
-    app.log.info(msg);
-  });
+  // A real SMS company when configured; otherwise codes go to the log (config refuses that in
+  // production).
+  const sms =
+    smsSenderFromConfig(config, OTP_TTL_MS / 60_000) ??
+    new MockSmsSender((msg) => {
+      app.log.info(msg);
+    });
   // One set of payment companies for the API and the jobs (the mock one remembers in memory).
   const payments = gatewaysFromConfig(config);
   const app = await buildApp({ config, db, sms, payments });

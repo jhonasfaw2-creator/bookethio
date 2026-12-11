@@ -49,7 +49,7 @@ export class AuthService {
     const code = generateOtp();
     const now = this.now();
 
-    await this.deps.db.transaction(async (tx) => {
+    const codeId = await this.deps.db.transaction(async (tx) => {
       // One request per phone at a time, so two quick taps can't both pass the cooldown check.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${phone}))`);
 
@@ -92,15 +92,32 @@ export class AuthService {
         .update(otpCodes)
         .set({ consumedAt: now })
         .where(and(eq(otpCodes.phone, phone), isNull(otpCodes.consumedAt)));
-      await tx.insert(otpCodes).values({
-        phone,
-        codeHash: hashOtp(this.deps.config.jwtSecret, phone, code),
-        expiresAt: new Date(now.getTime() + OTP_TTL_MS),
-        createdAt: now,
-      });
+      const [row] = await tx
+        .insert(otpCodes)
+        .values({
+          phone,
+          codeHash: hashOtp(this.deps.config.jwtSecret, phone, code),
+          expiresAt: new Date(now.getTime() + OTP_TTL_MS),
+          createdAt: now,
+        })
+        .returning({ id: otpCodes.id });
+      return row?.id;
     });
 
-    await this.deps.sms.sendOtp(phone, code);
+    try {
+      await this.deps.sms.sendOtp(phone, code);
+    } catch (err) {
+      // No code reached the phone: forget it, so neither the cooldown nor the hourly limit
+      // holds the person back from trying again at once.
+      if (codeId) await this.deps.db.delete(otpCodes).where(eq(otpCodes.id, codeId));
+      const failure = new AppError(
+        502,
+        'SMS_UNAVAILABLE',
+        "We couldn't send your code right now. Please try again.",
+      );
+      failure.cause = err; // logged by the error handler; never shown to the person
+      throw failure;
+    }
     return { delivery: this.deps.sms.kind };
   }
 

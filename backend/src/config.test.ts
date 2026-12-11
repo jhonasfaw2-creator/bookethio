@@ -145,3 +145,37 @@ describe('payments', () => {
     expect(loadConfig({ ...valid, CHAPA_SECRET_KEY: '' }).payments.chapa).toBeUndefined();
   });
 });
+
+describe('sms', () => {
+  test('mock by default; a real company needs its token (and AfroMessage a sender name)', () => {
+    expect(loadConfig(valid).sms).toBeUndefined();
+    expect(issuesOf({ ...valid, SMS_PROVIDER: 'afromessage' }).join('\n')).toMatch(
+      /AFROMESSAGE_TOKEN[\s\S]*AFROMESSAGE_SENDER/,
+    );
+    expect(issuesOf({ ...valid, SMS_PROVIDER: 'geezsms' }).join('\n')).toContain('GEEZSMS_TOKEN');
+    expect(
+      loadConfig({
+        ...valid,
+        SMS_PROVIDER: 'afromessage',
+        AFROMESSAGE_TOKEN: 'tok_xxxxxxxx', // fake
+        AFROMESSAGE_SENDER: 'BOTA',
+      }).sms,
+    ).toEqual({
+      provider: 'afromessage',
+      token: 'tok_xxxxxxxx',
+      sender: 'BOTA',
+      identifierId: undefined,
+    });
+    expect(
+      loadConfig({ ...valid, SMS_PROVIDER: 'geezsms', GEEZSMS_TOKEN: 'tok_xxxxxxxx' }).sms,
+    ).toEqual({ provider: 'geezsms', token: 'tok_xxxxxxxx', shortcodeId: undefined });
+  });
+
+  test('a real company is accepted in production; mock is not', () => {
+    const prod = { ...valid, NODE_ENV: 'production' };
+    expect(issuesOf(prod).join('\n')).toContain('SMS_PROVIDER');
+    expect(
+      loadConfig({ ...prod, SMS_PROVIDER: 'geezsms', GEEZSMS_TOKEN: 'tok_xxxxxxxx' }).smsProvider,
+    ).toBe('geezsms');
+  });
+});

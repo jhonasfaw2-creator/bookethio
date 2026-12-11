@@ -149,9 +149,21 @@ describe('payments', () => {
 describe('sms', () => {
   test('mock by default; a real company needs its token (and AfroMessage a sender name)', () => {
     expect(loadConfig(valid).sms).toBeUndefined();
-    expect(issuesOf({ ...valid, SMS_PROVIDER: 'afromessage' }).join('\n')).toMatch(
-      /AFROMESSAGE_TOKEN[\s\S]*AFROMESSAGE_SENDER/,
+    expect(issuesOf({ ...valid, SMS_PROVIDER: 'afromessage' }).join('\n')).toContain(
+      'AFROMESSAGE_TOKEN',
     );
+    // Testing may go without a sender name; production may not.
+    expect(
+      loadConfig({ ...valid, SMS_PROVIDER: 'afromessage', AFROMESSAGE_TOKEN: 'tok_xxxxxxxx' }).sms,
+    ).toMatchObject({ sender: undefined });
+    expect(
+      issuesOf({
+        ...valid,
+        NODE_ENV: 'production',
+        SMS_PROVIDER: 'afromessage',
+        AFROMESSAGE_TOKEN: 'tok_xxxxxxxx',
+      }).join('\n'),
+    ).toContain('AFROMESSAGE_SENDER');
     expect(issuesOf({ ...valid, SMS_PROVIDER: 'geezsms' }).join('\n')).toContain('GEEZSMS_TOKEN');
     expect(
       loadConfig({

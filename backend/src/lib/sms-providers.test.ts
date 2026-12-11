@@ -65,6 +65,9 @@ describe('AfroMessage', () => {
     const f = fakeFetch(200, { acknowledge: 'success' });
     await sender(f.fetch).sendText('+251911223344', 'Reminder');
     expect(new URL(f.calls[0]?.url ?? '').searchParams.has('from')).toBe(false);
+    const testing = fakeFetch(200, { acknowledge: 'success' });
+    await new AfroMessageSender({ token: TOKEN }, 5, testing.fetch).sendText('+251911223344', 'x');
+    expect(new URL(testing.calls[0]?.url ?? '').searchParams.has('sender')).toBe(false);
   });
 
   test('an error answer fails without leaking the token or the full number', async () => {

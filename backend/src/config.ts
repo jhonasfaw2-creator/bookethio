@@ -15,7 +15,12 @@ export interface Config {
   smsProvider: 'mock' | 'afromessage' | 'geezsms';
   /** The chosen SMS company's credentials; undefined for mock. */
   sms:
-    | { provider: 'afromessage'; token: string; sender: string; identifierId: string | undefined }
+    | {
+        provider: 'afromessage';
+        token: string;
+        sender: string | undefined;
+        identifierId: string | undefined;
+      }
     | { provider: 'geezsms'; token: string; shortcodeId: string | undefined }
     | undefined;
   logLevel: (typeof LOG_LEVELS)[number];
@@ -66,7 +71,10 @@ const envSchema = z
     SMS_PROVIDER: z.enum(['mock', 'afromessage', 'geezsms']).default('mock'),
     AFROMESSAGE_TOKEN: z.string().optional(),
     /** The sender name AfroMessage verified for BOTA. */
-    AFROMESSAGE_SENDER: z.string().optional(),
+    AFROMESSAGE_SENDER: z
+      .string()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     AFROMESSAGE_IDENTIFIER_ID: z
       .string()
       .optional()
@@ -125,7 +133,10 @@ const envSchema = z
     };
     if (env.SMS_PROVIDER === 'afromessage') {
       need('AFROMESSAGE_TOKEN', 'with SMS_PROVIDER=afromessage');
-      need('AFROMESSAGE_SENDER', 'with SMS_PROVIDER=afromessage (your verified sender name)');
+      // Testing may use AfroMessage's own sender; real customers see BOTA's verified name.
+      if (env.NODE_ENV === 'production') {
+        need('AFROMESSAGE_SENDER', 'in production (your verified sender name)');
+      }
     }
     if (env.SMS_PROVIDER === 'geezsms') need('GEEZSMS_TOKEN', 'with SMS_PROVIDER=geezsms');
     if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'mock') {
@@ -207,7 +218,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         ? {
             provider: 'afromessage',
             token: e.AFROMESSAGE_TOKEN ?? '',
-            sender: e.AFROMESSAGE_SENDER ?? '',
+            sender: e.AFROMESSAGE_SENDER,
             identifierId: e.AFROMESSAGE_IDENTIFIER_ID,
           }
         : e.SMS_PROVIDER === 'geezsms'

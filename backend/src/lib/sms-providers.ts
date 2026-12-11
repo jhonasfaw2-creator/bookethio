@@ -64,7 +64,11 @@ abstract class HttpSmsSender implements SmsSender {
  */
 export class AfroMessageSender extends HttpSmsSender {
   constructor(
-    private readonly opts: { token: string; sender: string; identifierId?: string | undefined },
+    private readonly opts: {
+      token: string;
+      sender?: string | undefined;
+      identifierId?: string | undefined;
+    },
     otpMinutes: number,
     fetchImpl?: Fetch,
   ) {
@@ -74,7 +78,8 @@ export class AfroMessageSender extends HttpSmsSender {
   async sendText(phone: string, text: string): Promise<void> {
     const url = new URL('https://api.afromessage.com/api/send');
     if (this.opts.identifierId) url.searchParams.set('from', this.opts.identifierId);
-    url.searchParams.set('sender', this.opts.sender);
+    // No sender: AfroMessage's own name, allowed only while testing.
+    if (this.opts.sender) url.searchParams.set('sender', this.opts.sender);
     url.searchParams.set('to', toLocalE164(phone));
     url.searchParams.set('message', text);
     const { status, body } = await this.call('AfroMessage', phone, () =>

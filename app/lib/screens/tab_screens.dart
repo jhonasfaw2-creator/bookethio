@@ -24,6 +24,8 @@ import '../widgets/section_empty_widget.dart';
 import '../widgets/section_error_widget.dart';
 import '../widgets/app_page_route.dart';
 import 'booking_screen.dart';
+import 'pay_deposit_screen.dart';
+import '../models/service_model.dart' show formatEtb;
 import '../widgets/section_header.dart';
 import '../widgets/sign_in_prompt.dart';
 
@@ -347,7 +349,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: const Text('Cancel booking?'),
-        content: Text('Cancel your appointment at ${booking.provider.name}?'),
+        content: Text(cancelConsequence(booking, DateTime.now())),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -380,6 +382,28 @@ class _BookingsScreenState extends State<BookingsScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _pay(CustomerBookingModel booking) async {
+    final CustomerBookingModel? paid = await Navigator.of(context)
+        .push<CustomerBookingModel>(
+          AppPageRoute<CustomerBookingModel>(
+            builder: (_) => PayDepositScreen(booking: booking),
+          ),
+        );
+    if (!mounted) return;
+    if (paid != null) {
+      setState(() {
+        _bookings = _bookings.map((b) => b.id == paid.id ? paid : b).toList();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Deposit paid. Your booking is confirmed.'),
+        ),
+      );
+    } else {
+      await _load();
     }
   }
 
@@ -528,6 +552,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
               onDetails: _showDetails,
               onCancel: _cancel,
               onReschedule: _reschedule,
+              onPay: _pay,
             ),
             _BookingList(
               bookings: _forStatus(BookingStatus.completed),
@@ -563,8 +588,10 @@ class _BookingList extends StatelessWidget {
     this.onCancel,
     this.onReschedule,
     this.onRate,
+    this.onPay,
   });
 
+  final ValueChanged<CustomerBookingModel>? onPay;
   final List<CustomerBookingModel> bookings;
   final String emptyTitle;
   final String emptyMessage;
@@ -601,6 +628,9 @@ class _BookingList extends StatelessWidget {
           onRate: bookings[index].canReview && onRate != null
               ? () => onRate?.call(bookings[index])
               : null,
+          onPay: bookings[index].needsPayment && onPay != null
+              ? () => onPay?.call(bookings[index])
+              : null,
         ),
       ),
     );
@@ -614,10 +644,14 @@ class _BookingCard extends StatelessWidget {
     this.onCancel,
     this.onReschedule,
     this.onRate,
+    this.onPay,
   });
 
   final CustomerBookingModel booking;
   final VoidCallback onDetails;
+
+  /// Set while the deposit still has to be paid.
+  final VoidCallback? onPay;
   final VoidCallback? onCancel;
   final VoidCallback? onReschedule;
 
@@ -626,10 +660,8 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool upcoming =
-        booking.status == BookingStatus.upcoming ||
-        booking.status == BookingStatus.pending ||
-        booking.status == BookingStatus.confirmed;
+    final bool upcoming = upcomingStatuses.contains(booking.status);
+    final String? depositLine = depositSummary(booking, DateTime.now());
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -726,6 +758,39 @@ class _BookingCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (depositLine != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 17,
+                      color:
+                          booking.deposit?.refund?.state == RefundState.failed
+                          ? AppColors.error
+                          : AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(depositLine, style: AppTypography.bodySmall),
+                    ),
+                  ],
+                ),
+              ),
+            if (onPay != null) ...<Widget>[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: onPay,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                icon: const Icon(Icons.lock_outline, size: 18),
+                label: Text(
+                  'Pay ${formatEtb(booking.deposit?.amountETB ?? 0)} to confirm',
+                ),
+              ),
+            ],
             if (upcoming &&
                 (onCancel != null || onReschedule != null)) ...<Widget>[
               const Divider(height: 20),
@@ -836,6 +901,10 @@ class _StatusPill extends StatelessWidget {
     final Color background;
     final String label;
     switch (status) {
+      case BookingStatus.awaitingPayment:
+        color = AppColors.onWarningSoft;
+        background = AppColors.warningSoft;
+        label = 'Pay to confirm';
       case BookingStatus.upcoming:
       case BookingStatus.pending:
       case BookingStatus.confirmed:
@@ -1666,6 +1735,7 @@ class _ProfileGroup extends StatelessWidget {
 }
 
 String _bookingStatusLabel(BookingStatus status) => switch (status) {
+  BookingStatus.awaitingPayment => 'Pay to confirm',
   BookingStatus.upcoming => 'Upcoming',
   BookingStatus.pending => 'Pending',
   BookingStatus.confirmed => 'Confirmed',
@@ -1674,3 +1744,47 @@ String _bookingStatusLabel(BookingStatus status) => switch (status) {
   BookingStatus.declined => 'Declined',
   BookingStatus.expired => 'Not answered',
 };
+
+/// One line about the deposit on a booking card, or null when there is none.
+String? depositSummary(CustomerBookingModel booking, DateTime now) {
+  final DepositInfo? d = booking.deposit;
+  if (d == null) return null;
+  final DepositRefund? refund = d.refund;
+  if (refund != null) {
+    final String amount = formatEtb(refund.amountETB);
+    return switch (refund.state) {
+      RefundState.pending => '$amount refund on its way',
+      RefundState.done => '$amount refunded',
+      RefundState.failed =>
+        "Your $amount refund didn't go through. We're looking into it.",
+    };
+  }
+  if (!d.paid) {
+    final DateTime? payBy = d.payBy;
+    if (booking.needsPayment && payBy != null && now.isBefore(payBy)) {
+      return 'Held until ${formatDayTime(payBy)}. '
+          '${formatEtb(d.payAtBusinessETB)} at the business.';
+    }
+    return null;
+  }
+  final String rest = d.payAtBusinessETB > 0
+      ? ' · ${formatEtb(d.payAtBusinessETB)} at the business'
+      : '';
+  return 'Deposit ${formatEtb(d.amountETB)} paid$rest';
+}
+
+/// What cancelling does to the money, said before the customer decides.
+String cancelConsequence(CustomerBookingModel booking, DateTime now) {
+  final String place = booking.provider.name;
+  final DepositInfo? d = booking.deposit;
+  if (d == null || !d.paid) {
+    return 'Cancel your appointment at $place?';
+  }
+  final String amount = formatEtb(d.amountETB);
+  if (d.freeCancelAt(now)) {
+    return 'Cancel your appointment at $place? Your $amount deposit comes '
+        'back to you (a payment company fee is not refunded).';
+  }
+  return 'Cancel your appointment at $place? It is too late for a free '
+      'cancellation, so the business keeps your $amount deposit.';
+}

@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/booking_models.dart';
+import '../models/service_model.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/idempotency_key.dart';
 import '../widgets/verified_badge.dart';
+import 'pay_deposit_screen.dart';
 
 /// Booking confirmation screen (§20): review summary → success.
 ///
@@ -21,7 +23,8 @@ import '../widgets/verified_badge.dart';
 /// message, booking details, reference number, and the two exits —
 /// "View My Booking" and "Back to Home".
 ///
-/// No payment. Confirmation submits the selected service and time to the API.
+/// When the business asks for a deposit, booking holds the time and opens
+/// [PayDepositScreen]; paying confirms the booking (BOTA decision 25).
 class BookingConfirmationScreen extends StatefulWidget {
   const BookingConfirmationScreen({
     super.key,
@@ -31,7 +34,16 @@ class BookingConfirmationScreen extends StatefulWidget {
     this.onConfirm,
     this.onViewBooking,
     this.onBackToHome,
+    this.payDeposit,
   });
+
+  /// Opens the pay step for a held booking; returns the booking once paid,
+  /// or null if the customer left without paying. Tests replace it.
+  final Future<CustomerBookingModel?> Function(
+    BuildContext context,
+    CustomerBookingModel booking,
+  )?
+  payDeposit;
 
   /// The complete booking selection to confirm.
   final BookingDraftModel draft;
@@ -60,6 +72,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   String? _reference;
   String? _submitError;
   bool _pendingApproval = false;
+
+  /// Booked, but the customer left the pay step: the time is only held.
+  DateTime? _heldUntil;
 
   /// One key per booking attempt, reused if the connection drops so a retry
   /// gets the same booking back instead of a second one.
@@ -106,15 +121,36 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       if (mounted) setState(() => _submitting = false);
     }
 
-    if (booking == null) return;
+    if (booking == null || !mounted) return;
 
-    if (mounted) {
-      setState(() {
-        _pendingApproval = booking!.status == BookingStatus.pending;
-        _reference = booking.reference ?? booking.id;
-      });
+    if (booking.needsPayment) {
+      final open = widget.payDeposit ?? _openPayStep;
+      final CustomerBookingModel? paid = await open(context, booking);
+      if (!mounted) return;
+      if (paid == null) {
+        setState(() {
+          _heldUntil = booking!.deposit?.payBy;
+          _reference = booking.reference ?? booking.id;
+        });
+        return;
+      }
+      booking = paid;
     }
+
+    setState(() {
+      _pendingApproval = booking!.status == BookingStatus.pending;
+      _reference = booking.reference ?? booking.id;
+    });
   }
+
+  static Future<CustomerBookingModel?> _openPayStep(
+    BuildContext context,
+    CustomerBookingModel booking,
+  ) => Navigator.of(context).push<CustomerBookingModel>(
+    MaterialPageRoute<CustomerBookingModel>(
+      builder: (_) => PayDepositScreen(booking: booking),
+    ),
+  );
 
   void _handleChangeDateTime() {
     // Pop back to the booking screen — its state (selected day, selected
@@ -152,6 +188,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
               reference: _reference!,
               isAmharic: _isAmharic,
               pendingApproval: _pendingApproval,
+              heldUntil: _heldUntil,
               // Demo fallbacks for an unwired host — exit the dead end.
               onViewBooking:
                   widget.onViewBooking ??
@@ -188,7 +225,13 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                             color: AppColors.onPrimary,
                           ),
                         )
-                      : Text(_isAmharic ? 'ቦታ ማስያዙን አረጋግጥ' : 'Confirm Booking'),
+                      : Text(
+                          draft.service.depositETB != null
+                              ? 'Book and pay ${draft.service.formattedDeposit}'
+                              : (_isAmharic
+                                    ? 'ቦታ ማስያዙን አረጋግጥ'
+                                    : 'Confirm Booking'),
+                        ),
                 ),
               ),
             )
@@ -273,6 +316,16 @@ class _SummaryView extends StatelessWidget {
                 valueColor: AppColors.primary,
                 valueWeight: FontWeight.w700,
               ),
+              if (draft.service.depositETB != null) ...<Widget>[
+                const Divider(height: 1, thickness: 1, indent: 56),
+                _SummaryRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Deposit to book',
+                  value:
+                      '${draft.service.formattedDeposit} now · '
+                      '${formatEtb(draft.service.priceETB - draft.service.depositETB!)} at the business',
+                ),
+              ],
               const Divider(height: 1, thickness: 1, indent: 56),
               _SummaryRow(
                 icon: Icons.location_on_outlined,
@@ -440,12 +493,16 @@ class _SuccessView extends StatelessWidget {
     required this.pendingApproval,
     required this.onViewBooking,
     required this.onBackToHome,
+    this.heldUntil,
   });
 
   final BookingDraftModel draft;
   final String reference;
   final bool isAmharic;
   final bool pendingApproval;
+
+  /// Not paid yet: the time is held until then.
+  final DateTime? heldUntil;
   final VoidCallback? onViewBooking;
   final VoidCallback? onBackToHome;
 
@@ -466,21 +523,27 @@ class _SuccessView extends StatelessWidget {
             child: Container(
               width: 88,
               height: 88,
-              decoration: const BoxDecoration(
-                color: AppColors.successSoft,
+              decoration: BoxDecoration(
+                color: heldUntil != null
+                    ? AppColors.primarySoft
+                    : AppColors.successSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.check_rounded,
+              child: Icon(
+                heldUntil != null ? Icons.timer_outlined : Icons.check_rounded,
                 size: 48,
-                color: AppColors.success,
+                color: heldUntil != null
+                    ? AppColors.primary
+                    : AppColors.success,
               ),
             ),
           ),
         ),
         const SizedBox(height: 20),
         Text(
-          pendingApproval
+          heldUntil != null
+              ? 'Pay to confirm'
+              : pendingApproval
               ? (isAmharic ? 'ጥያቄው ተልኳል!' : 'Request sent!')
               : (isAmharic ? 'ቦታ ማስያዙ ተሳክቷል!' : 'Booking confirmed!'),
           style: AppTypography.titleLarge,
@@ -488,7 +551,10 @@ class _SuccessView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          pendingApproval
+          heldUntil != null
+              ? 'We hold this time until ${formatDayTime(heldUntil!)}. '
+                    'Pay the deposit from My Bookings before then, or the time is released.'
+              : pendingApproval
               ? (isAmharic
                     ? 'ንግዱ ጥያቄዎን ሲያረጋግጥ እናሳውቅዎታለን።'
                     : 'The business will review your request. You can track it in My Bookings.')

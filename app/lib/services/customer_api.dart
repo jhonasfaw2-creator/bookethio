@@ -132,6 +132,35 @@ class CustomerApi {
     return CustomerBookingModel.fromApi(json);
   }
 
+  // ── Deposits ──────────────────────────────────────────────────────────────
+
+  /// Ways to pay the server has turned on: "chapa", "telebirr", "mock".
+  Future<List<String>> listPaymentMethods() async {
+    final json = await _api.get('/payments/methods');
+    return (json['methods'] as List).cast<String>();
+  }
+
+  /// Starts (or resumes) paying a held booking's deposit. Calling it again
+  /// returns the same checkout.
+  Future<PaymentCheckout> startPayment(String bookingId, String method) async {
+    final json = await _api.post(
+      '/me/bookings/$bookingId/pay',
+      body: {'method': method},
+    );
+    return PaymentCheckout(
+      checkoutUrl: json['checkoutUrl'] as String,
+      amountETB: parseDouble(json['amountETB']),
+      payBy: DateTime.parse(json['payBy'] as String).toLocal(),
+    );
+  }
+
+  /// Asks the server to check with the payment company now, and returns the
+  /// booking as it stands after that.
+  Future<CustomerBookingModel> checkPayment(String bookingId) async {
+    final json = await _api.post('/me/bookings/$bookingId/payment/check');
+    return CustomerBookingModel.fromApi(json);
+  }
+
   // ── Reviews ───────────────────────────────────────────────────────────────
 
   /// A business's reviews, newest first. Public.
@@ -157,6 +186,19 @@ class CustomerApi {
     );
     return ReviewModel.fromApi(json);
   }
+}
+
+/// Where to send the customer to pay a deposit.
+class PaymentCheckout {
+  const PaymentCheckout({
+    required this.checkoutUrl,
+    required this.amountETB,
+    required this.payBy,
+  });
+
+  final String checkoutUrl;
+  final double amountETB;
+  final DateTime payBy;
 }
 
 /// Simple container so callers get both the page and the total count.

@@ -11,6 +11,7 @@ final class ServiceModel {
     required this.durationMinutes,
     required this.priceETB,
     this.description,
+    this.depositETB,
   });
 
   final String id;
@@ -27,6 +28,13 @@ final class ServiceModel {
 
   /// One-line description shown under the service name.
   final String? description;
+
+  /// What the customer pays upfront to book; null when booking is free.
+  final double? depositETB;
+
+  /// "ETB 50" for the deposit, or null when there is none.
+  String? get formattedDeposit =>
+      depositETB == null ? null : formatEtb(depositETB!);
 
   /// "45 min" / "2 hr 15 min" copy for the duration chip.
   String get formattedDuration {
@@ -58,6 +66,9 @@ final class ServiceModel {
       durationMinutes: parseInt(json['durationMinutes']),
       description: json['description'] as String?,
       priceETB: (parseDouble(json['priceETB'])),
+      depositETB: json['depositETB'] == null
+          ? null
+          : parseDouble(json['depositETB']),
     );
   }
 
@@ -67,6 +78,7 @@ final class ServiceModel {
     int? durationMinutes,
     double? priceETB,
     String? description,
+    double? depositETB,
   }) {
     return ServiceModel(
       id: id ?? this.id,
@@ -74,6 +86,7 @@ final class ServiceModel {
       durationMinutes: durationMinutes ?? this.durationMinutes,
       priceETB: priceETB ?? this.priceETB,
       description: description ?? this.description,
+      depositETB: depositETB ?? this.depositETB,
     );
   }
 
@@ -85,12 +98,31 @@ final class ServiceModel {
           other.name == name &&
           other.durationMinutes == durationMinutes &&
           other.priceETB == priceETB &&
-          other.description == description;
+          other.description == description &&
+          other.depositETB == depositETB;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, durationMinutes, priceETB, description);
+      Object.hash(id, name, durationMinutes, priceETB, description, depositETB);
 
   @override
   String toString() => 'ServiceModel($id, $name)';
+}
+
+/// "ETB 1,250" or "ETB 51.25": whole birr without decimals, santim when there are any.
+String formatEtb(double amount) {
+  final bool whole = (amount * 100).round() % 100 == 0;
+  final String number = whole
+      ? amount.round().abs().toString()
+      : amount.abs().toStringAsFixed(2);
+  final List<String> parts = number.split('.');
+  final String digits = parts[0];
+  final StringBuffer grouped = StringBuffer();
+  for (int i = 0; i < digits.length; i++) {
+    grouped.write(digits[i]);
+    final int remaining = digits.length - i - 1;
+    if (remaining > 0 && remaining % 3 == 0) grouped.write(',');
+  }
+  final String text = parts.length > 1 ? '$grouped.${parts[1]}' : '$grouped';
+  return amount < 0 ? '-ETB $text' : 'ETB $text';
 }

@@ -1390,11 +1390,21 @@ class _ServiceCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  service.formattedPrice,
-                  style: AppTypography.titleSmall.copyWith(
-                    color: AppColors.primary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      service.formattedPrice,
+                      style: AppTypography.titleSmall.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    if (service.formattedDeposit != null)
+                      Text(
+                        '${service.formattedDeposit} deposit to book',
+                        style: AppTypography.bodySmall,
+                      ),
+                  ],
                 ),
               ),
               SizedBox(

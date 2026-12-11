@@ -9,6 +9,9 @@ import 'service_provider_model.dart';
 
 /// Lifecycle state shown in the customer's bookings list.
 enum BookingStatus {
+  /// Booked, but the deposit isn't paid yet: the time is held for a few
+  /// minutes and released if nobody pays.
+  awaitingPayment,
   upcoming,
   pending,
   confirmed,
@@ -24,6 +27,7 @@ enum BookingStatus {
 
 /// Statuses the Bookings tab lists under "Upcoming".
 const Set<BookingStatus> upcomingStatuses = <BookingStatus>{
+  BookingStatus.awaitingPayment,
   BookingStatus.upcoming,
   BookingStatus.pending,
   BookingStatus.confirmed,
@@ -40,6 +44,76 @@ const Set<BookingStatus> endedStatuses = <BookingStatus>{
 /// How many bookings are still to come — the badge on "Booking history".
 int upcomingCount(Iterable<CustomerBookingModel> bookings) =>
     bookings.where((b) => upcomingStatuses.contains(b.status)).length;
+
+/// A refund of the deposit, as the server reports it.
+enum RefundState { pending, done, failed }
+
+@immutable
+final class DepositRefund {
+  const DepositRefund({required this.amountETB, required this.state});
+
+  final double amountETB;
+  final RefundState state;
+
+  factory DepositRefund.fromApi(Map<String, dynamic> json) => DepositRefund(
+    amountETB: parseDouble(json['amountETB']),
+    state: switch (json['status']) {
+      'done' => RefundState.done,
+      'failed' => RefundState.failed,
+      _ => RefundState.pending,
+    },
+  );
+}
+
+/// The deposit on a booking (BOTA decision 24): paid upfront to confirm,
+/// kept by the business on a late cancel or a no-show.
+@immutable
+final class DepositInfo {
+  const DepositInfo({
+    required this.amountETB,
+    required this.payAtBusinessETB,
+    required this.paid,
+    required this.freeCancelUntil,
+    required this.canMove,
+    this.payBy,
+    this.refund,
+  });
+
+  final double amountETB;
+
+  /// What is left to pay at the business.
+  final double payAtBusinessETB;
+
+  /// While waiting for payment: pay before this or the time is released.
+  final DateTime? payBy;
+  final bool paid;
+
+  /// Cancel before this to get the deposit back.
+  final DateTime freeCancelUntil;
+
+  /// A paid booking may be moved once, before [freeCancelUntil].
+  final bool canMove;
+  final DepositRefund? refund;
+
+  /// True while a cancel would still return the deposit.
+  bool freeCancelAt(DateTime now) => now.isBefore(freeCancelUntil);
+
+  factory DepositInfo.fromApi(Map<String, dynamic> json) => DepositInfo(
+    amountETB: parseDouble(json['amountETB']),
+    payAtBusinessETB: parseDouble(json['payAtBusinessETB']),
+    payBy: json['payBy'] == null
+        ? null
+        : DateTime.parse(json['payBy'] as String).toLocal(),
+    paid: json['paid'] == true,
+    freeCancelUntil: DateTime.parse(
+      json['freeCancelUntil'] as String,
+    ).toLocal(),
+    canMove: json['canMove'] == true,
+    refund: json['refund'] == null
+        ? null
+        : DepositRefund.fromApi(json['refund'] as Map<String, dynamic>),
+  );
+}
 
 /// UI-ready customer booking record.
 ///
@@ -61,6 +135,7 @@ final class CustomerBookingModel {
     this.canReschedule = false,
     this.canReview = false,
     this.myRating,
+    this.deposit,
   });
 
   final String id;
@@ -86,6 +161,12 @@ final class CustomerBookingModel {
   /// The stars this customer gave the visit, once rated.
   final int? myRating;
 
+  /// The deposit, when the business asks for one; null otherwise.
+  final DepositInfo? deposit;
+
+  /// Booked but not paid yet: the customer still has to pay to keep it.
+  bool get needsPayment => status == BookingStatus.awaitingPayment;
+
   /// Builds from the API's booking shape. The API returns provider and
   /// service summaries; the model's `ServiceProviderModel` and `ServiceModel`
   /// are reconstructed with the minimum fields the bookings UI renders.
@@ -103,6 +184,9 @@ final class CustomerBookingModel {
     );
 
     final String status = json['status'] as String;
+    final DepositInfo? deposit = json['deposit'] == null
+        ? null
+        : DepositInfo.fromApi(json['deposit'] as Map<String, dynamic>);
 
     return CustomerBookingModel(
       id: json['id'] as String,
@@ -138,6 +222,7 @@ final class CustomerBookingModel {
         isAvailable: false,
       ),
       status: switch (status) {
+        'awaiting_payment' => BookingStatus.awaitingPayment,
         'pending' => BookingStatus.pending,
         'confirmed' => BookingStatus.confirmed,
         'completed' => BookingStatus.completed,
@@ -147,8 +232,15 @@ final class CustomerBookingModel {
         _ => BookingStatus.upcoming,
       },
       canCancel:
-          status == 'upcoming' || status == 'pending' || status == 'confirmed',
-      canReschedule: status == 'pending' || status == 'confirmed',
+          status == 'awaiting_payment' ||
+          status == 'upcoming' ||
+          status == 'pending' ||
+          status == 'confirmed',
+      // A paid booking moves once, early enough; the server says when.
+      canReschedule:
+          status == 'pending' ||
+          (status == 'confirmed' && (deposit == null || deposit.canMove)),
+      deposit: deposit,
       canReview: json['canReview'] == true,
       myRating: (json['review'] as Map<String, dynamic>?)?['rating'] as int?,
     );

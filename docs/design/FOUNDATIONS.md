@@ -306,7 +306,30 @@ Prototype: [BOTA Booking flow: interaction prototype](https://claude.ai/artifact
 6. **Booked.** The sheet grows to the full screen. A violet circle springs in and the check draws. "You're booked", then the ticket (date, time, paid now, at the salon, a code to show), then Add to calendar, Directions, Share and Done.
 7. **Failed payment.** "Payment didn't go through. Nothing was taken from your account. Your time is still held for 9:47." Buttons: Try again, and Pay another way.
 
-New on the server: the 10-minute hold on a chosen time, released if not paid.
+**v2 changes (2026-12-12, owner feedback):**
+- **Payment options are Chapa and telebirr only.** Chapa is live: its secure page takes telebirr, CBE Birr and bank cards. telebirr direct shows "Coming soon" until Ethio Telecom approves the merchant account. Paying has three steps: opening Chapa, finishing on Chapa, confirming. The real app shows the official Chapa and telebirr marks from their merchant kits.
+- **Photos like Airbnb, but smaller.** One cover photo and up to four more (the space, recent work, the team) in a swipeable gallery with a counter, plus a round profile photo on the edge of the page. Provider sign-up asks for a profile photo, a cover photo and up to four more; until then the category's glass icon stands in.
+- **VIP services.** The business switches a service to VIP and adds:
+  - up to three perks (private room, senior stylist, home visit);
+  - its own deposit, up to the full price;
+  - optionally, a daily limit.
+
+  VIP shows as a dark card above the other services, keeps a VIP tag in the time sheet, and lists its perks on Review. The provider screens come later.
+- **Motion on every action:**
+  - the "+" turns into a check;
+  - the chosen day is a black pill that slides, and times slide in from that side;
+  - the summary rolls to the new text;
+  - ready buttons spring and a light sweeps across them;
+  - typed characters pop in;
+  - the code boxes turn green;
+  - the hold ring empties;
+  - the Pay button grows into the payment sheet;
+  - booked spreads two rings and rolls in the code.
+
+  All of it respects Reduce motion.
+- Action icons (Call, Directions, Share, Save, Add to calendar) are solid glyphs in their colour gradient on a soft tint.
+
+New on the server: the 10-minute hold on a chosen time, released if not paid; VIP flag, perks and per-service deposit; up to 5 business photos plus a profile photo.
 
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 

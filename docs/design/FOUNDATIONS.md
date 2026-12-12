@@ -351,6 +351,27 @@ Prototype: `docs/design/prototypes/bookings.html`. Everything after "You're book
 
 Motion: the Upcoming/Past pill springs across and the lists slide the same way; the large title hands over to a glass bar; stars fill one by one; Reduce motion turns every move into a 150 ms fade.
 
+### Provider sign-up (proposed 2026-12-12)
+
+Prototype: `docs/design/prototypes/provider.html`. Open listing: any business that works by appointment, no licence needed. There are three parts with a progress bar each, and Back and Next at the bottom (Airbnb host pattern):
+
+1. **About your business.**
+   - Kind of business: one tap on a glass icon. "Other" opens "What do you do?".
+   - Name, area chips, street or landmark, and the phone from sign-in.
+   - Hours: a switch per day and one time for all open days, with an optional lunch break.
+   - How many customers at the same time (`capacity`).
+2. **What you offer.**
+   - Regular services: name, length and price.
+   - A premium switch opens a second list with "What's included". Only then does the dark premium card appear on the page, and the live preview shows it.
+   - The deposit: part of the price (10 to 100%) or a fixed amount. A live example in birr, the free-cancel window (12, 24 or 48 hours), and the rules in one grey box: BOTA keeps 10% of each deposit.
+3. **Photos and go live.**
+   - Where Chapa sends the money: a bank or telebirr, plus the account.
+   - A profile photo, a cover and up to 4 more. Only the cover is required.
+   - A review page with an Edit link on each part.
+   - Go live with the pen-line B, then "You're on BOTA". The business is listed right away; the verified badge comes after BOTA's check.
+
+New on the server: an "Other" category with its own name; a premium flag and included items on services.
+
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
 It replaces the old phone, code and profile screens.

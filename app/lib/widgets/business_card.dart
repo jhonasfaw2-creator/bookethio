@@ -37,17 +37,26 @@ class BusinessCard extends StatelessWidget {
       p.category.titleFor(Localizations.localeOf(context)),
       if (area.isNotEmpty) area,
       if (p.distanceKm != null) '${p.distanceKm!.toStringAsFixed(1)} km',
+      if (wide && p.nextSlot != null) 'Next free ${p.nextSlot}',
     ].join(' · ');
+    // Like Airbnb's "Guest favourite": only when the reviews back it up.
+    final bool loved = p.rating >= 4.8 && p.reviewCount >= 10;
 
     final Widget photo = ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: AspectRatio(
-        aspectRatio: wide ? 16 / 10 : 236 / 140,
+        aspectRatio: wide ? 4 / 3.3 : 236 / 140,
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
             _Picture(provider: p, kind: kind, wide: wide),
-            if (p.nextSlot != null)
+            if (wide && loved)
+              const Positioned(
+                left: 12,
+                top: 12,
+                child: _Tag('Loved by customers'),
+              ),
+            if (!wide && p.nextSlot != null)
               Positioned(
                 left: 10,
                 top: 10,
@@ -130,7 +139,9 @@ class BusinessCard extends StatelessWidget {
                           const SizedBox(width: 3),
                         ],
                         Text(
-                          p.ratingText,
+                          wide && !p.isNew
+                              ? '${p.ratingText} ${p.reviewCountText}'
+                              : p.ratingText,
                           style: AppTypography.bodyMedium.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
@@ -245,6 +256,31 @@ class _HeartButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A small white label on a photo, e.g. "Loved by customers".
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xF2FFFFFF),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x14000000), blurRadius: 6),
+        ],
+      ),
+      child: Text(
+        text,
+        style: AppTypography.labelMedium.copyWith(color: AppColors.textPrimary),
       ),
     );
   }

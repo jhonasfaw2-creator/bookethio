@@ -4,6 +4,13 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-12
 
+**Home header, Airbnb style (owner picked option D).**
+- The greeting header is replaced by a white search pill ("What do you need?", area, any time) and a round bell.
+- A sideways category strip sits under it; tapping a category filters the cards on Home.
+- "Popular in Addis Ababa ⌄" opens the area picker; "Top rated" lists the wide cards.
+- Wide cards show the review count and a "Loved by customers" tag (4.8+ stars, 10+ reviews).
+- App: 183 tests.
+
 **New Home (UI redesign, step 2 of 5).**
 - Home now follows the locked v5 prototype:
   - a violet band with the location pill, bell, avatar and "Selam, Hana. What can we book?";

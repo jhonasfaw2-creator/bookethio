@@ -19,7 +19,6 @@ import '../widgets/app_page_route.dart';
 import '../services/customer_api.dart';
 import '../services/notification_api.dart';
 import 'booking_confirmation_screen.dart';
-import 'booking_screen.dart';
 import 'home_screen.dart';
 import 'provider_onboarding_screen.dart';
 import 'provider_profile_screen.dart';
@@ -27,6 +26,7 @@ import '../widgets/edit_name_dialog.dart';
 import 'provider_root_shell.dart';
 import 'notifications_screen.dart';
 import 'tab_screens.dart';
+import 'time_sheet.dart';
 import 'share_link_screen.dart';
 import '../services/sign_in.dart';
 import '../widgets/sign_in_prompt.dart';
@@ -235,7 +235,7 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
                   onSlotSelected: (TimeSlotModel slot) =>
                       setState(() => _pendingSlotId = slot.id),
                   onBook: (ServiceModel service) {
-                    _pushBooking(context, provider, service);
+                    _openTimeSheet(context, detail, services, service);
                   },
                 );
               },
@@ -244,29 +244,28 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
     );
   }
 
-  void _pushBooking(
+  /// "Choose a time" rises over the business page. The account is asked
+  /// for only after a time is chosen: the one moment it's needed (Baymard:
+  /// forced sign-up loses people).
+  Future<void> _openTimeSheet(
     BuildContext context,
     ServiceProviderModel provider,
+    List<ServiceModel> services,
     ServiceModel service,
-  ) {
+  ) async {
     final String? slotId = _pendingSlotId;
     _pendingSlotId = null;
-    Navigator.of(context).push(
-      AppPageRoute<void>(
-        builder: (BuildContext context) => BookingScreen(
-          service: service,
-          provider: provider,
-          initialSlotId: slotId,
-          // The account is asked for here, after the time is chosen: the
-          // one moment it's needed (Baymard: forced sign-up loses people).
-          onContinue: (BookingDraftModel draft) async {
-            if (!await _signIn(reason: 'Sign in to book')) return;
-            if (!context.mounted) return;
-            await _pushConfirmation(context, draft);
-          },
-        ),
-      ),
+    final BookingDraftModel? draft = await showTimeSheet(
+      context,
+      provider: provider,
+      services: services,
+      service: service,
+      initialSlotId: slotId,
     );
+    if (draft == null || !context.mounted) return;
+    if (!await _signIn(reason: 'Sign in to book')) return;
+    if (!context.mounted) return;
+    await _pushConfirmation(context, draft);
   }
 
   Future<void> _pushConfirmation(

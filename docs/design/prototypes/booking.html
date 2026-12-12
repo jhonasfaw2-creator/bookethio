@@ -98,7 +98,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .bsheet{position:relative;margin-top:-24px;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 150px}
 .bsheet h2{font:700 26px/32px Inter;letter-spacing:-.5px;margin:0}
 .sub{font:400 15px/22px Inter;color:#6A6A6A;margin-top:4px}
-.ok{display:flex;align-items:center;gap:4px;font:600 13px/18px Inter;color:#087E8B;margin-top:8px}
+.ok{display:flex;align-items:center;gap:4px;font:600 13px/18px Inter;color:#7A30CA;margin-top:8px}
 .bsheet hr{border:0;border-top:1px solid #EBEBEB;margin:22px 0}
 .bsheet h3{font:600 20px/26px Inter;letter-spacing:-.3px;margin:0 0 6px}
 .bsheet p{font:400 15px/23px Inter;color:#4F4F4F;margin:0}
@@ -175,7 +175,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .back{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;margin-left:-8px}
 .otp{display:flex;gap:8px}
 .otp i{flex:1;height:58px;border-radius:14px;border:1px solid #B9B9BE;display:grid;place-items:center;font:600 24px Inter;font-style:normal;transition:border-color .2s,background-color .25s}
-.otp i.good{border-color:#22A06B;background:#EFFAF4}
+.otp i.good{border-color:#914DE6;background:#F5F1FC}
 .otp i.cur{border:2px solid #222}
 .resend{font:500 14px Inter;color:#6A6A6A;margin-top:16px}
 #sms{left:10px;right:10px;top:10px;height:72px;border-radius:24px;z-index:85;display:flex;gap:12px;align-items:center;padding:0 14px;opacity:0;visibility:hidden}
@@ -214,7 +214,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .meth[aria-disabled=true]{opacity:.55;cursor:default}
 .soon{display:inline-block;margin-left:6px;font:600 11px/18px Inter;padding:0 7px;border-radius:9px;background:#F1F1F4;color:#6A6A6A;vertical-align:1px}
 .sec{display:flex;gap:8px;align-items:flex-start;font:400 13px/19px Inter;color:#6A6A6A;margin-top:4px}
-.sec .p{margin-top:1px;color:#087E8B}
+.sec .p{margin-top:1px;color:#7A30CA}
 .policy{font:400 15px/23px Inter;color:#4F4F4F;margin:0}
 .policy b{color:#222}
 #payBar{left:12px;right:12px;bottom:26px;height:76px;border-radius:28px;display:flex;align-items:center;padding:0 12px;z-index:4}
@@ -233,7 +233,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .steps{display:flex;gap:6px;width:132px;margin:14px auto 0}
 .steps i{flex:1;height:4px;border-radius:2px;background:#ECE6F7;overflow:hidden;position:relative}
 .steps i b{position:absolute;inset:0;background:#914DE6;transform:scaleX(0);transform-origin:0 50%}
-.warn{width:64px;height:64px;border-radius:32px;background:#FDF0EC;color:#C2410C;display:grid;place-items:center;margin:6px auto 0}
+.warn{width:64px;height:64px;border-radius:32px;background:#FDF0EC;color:#914DE6;display:grid;place-items:center;margin:6px auto 0}
 
 /* confirmation */
 #pDone{visibility:hidden;z-index:50}
@@ -347,7 +347,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
  <!-- review and pay -->
  <section class="pg" id="pPay" aria-label="Review and pay">
   <div class="sc" id="payScroll"><div id="payBody">
-   <div class="hold"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="#E2E2E6" stroke-width="2.5"/><circle id="hRing" cx="11" cy="11" r="9" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 11 11)"/></svg><span>We're holding <b id="hTime">11:00</b> for you for <b id="hLeft">10:00</b></span></div>
+   <div class="hold"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="#E2E2E6" stroke-width="2.5"/><circle id="hRing" cx="11" cy="11" r="9" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 11 11)"/></svg><span>We're holding <b id="hTime">11:00</b> for you for <b id="hLeft">15:00</b></span></div>
    <div class="card">
     <div class="top"><div class="ph" id="payThumb"></div><div><b>Lulit Beauty Salon</b><span id="paySvc">Hair styling · 60 min</span></div></div>
     <div class="incl" id="pIncl" hidden></div>
@@ -422,7 +422,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
     <tr><td>Sheet, not a new page</td><td>Choosing a time rises as a sheet over the business, which stays visible behind it, as Apple's sheets do for a focused task. Drag down to drop it.</td></tr>
     <tr><td>Black, not violet, for choices</td><td>Chosen service, day and time are black, as on Airbnb. Violet is kept for the one action that moves you forward.</td></tr>
     <tr><td>Sign in only to pay</td><td>Browsing needs no account. The phone sheet appears only when you continue, and the code fills itself from the SMS (Android SMS User Consent, iOS one-time-code). New people add a name; returning people skip it.</td></tr>
-    <tr><td>Time held for 10 minutes</td><td>Once you continue, the time is held for you while you sign in and pay, with a visible countdown. Needs a short hold on the server.</td></tr>
+    <tr><td>Time held for 15 minutes</td><td>Once you continue, the time is held for you while you sign in and pay, with a visible countdown. The server already holds it (PAYMENT_HOLD_MINUTES).</td></tr>
     <tr><td>Deposit, then the rest</td><td>The business sets the deposit (at least 10% and ETB 50). The screen shows what you pay now and what you pay at the business, before you pay.</td></tr>
     <tr><td>Cancelling, said plainly</td><td>The exact time free cancelling ends, written out. After it, or for a no-show, the deposit goes to the business, as with Booksy's deposits and Fresha's policies.</td></tr>
     <tr><td>Paying</td><td>Two options: Chapa, live now, whose secure page takes telebirr, CBE Birr and bank cards; and telebirr direct, shown as "Coming soon" until Ethio Telecom approves the merchant account. Three steps fill while Chapa opens, you pay and we confirm; paid means booked at once.</td></tr>
@@ -445,7 +445,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
     <tr><td>Button becomes ready</td><td>Fills violet, springs from 94%, a light sweeps across once</td><td>None</td></tr>
     <tr><td>Swipe photos</td><td>Follows the finger; past 20% or a flick it springs to the next; the counter rolls</td><td>None</td></tr>
     <tr><td>Typing</td><td>Each character pops in; code boxes fill one by one, then turn green left to right</td><td>Success when the code is right</td></tr>
-    <tr><td>Time held</td><td>A ring empties over the 10 minutes and turns orange in the last minute</td><td>None</td></tr>
+    <tr><td>Time held</td><td>A ring empties over the 15 minutes and turns violet in the last minute</td><td>None</td></tr>
     <tr><td>Next step</td><td>Pages push from the right, spring 500 ms, no bounce; sign-in steps slide sideways</td><td>None</td></tr>
     <tr><td>Code arrives</td><td>Boxes fill one by one, 60 ms apart, then it moves on by itself</td><td>Success</td></tr>
     <tr><td>Pay</td><td>Label turns into three dots, then the button grows into the payment sheet (500 ms, emphasized), violet fading to white</td><td>Medium impact</td></tr>
@@ -462,7 +462,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
   <ul style="margin:0;padding-left:20px;font-size:15px">
    <li>Time sheet: <code>showModalBottomSheet</code> with our own drag and the page behind scaled; days and times come from the availability API the app already has.</li>
    <li>Sign-in: the existing phone and code endpoints; SMS autofill with <code>smart_auth</code> or the platform APIs.</li>
-   <li>Hold: a short "held" state on the booking, released after 10 minutes if not paid. New on the server.</li>
+   <li>Hold: a short "held" state on the booking, released after 15 minutes if not paid. Already on the server (PAYMENT_HOLD_MINUTES).</li>
    <li>Pay: the existing deposit endpoint and Chapa v2 checkout; the app shows "checking your payment" until the webhook confirms.</li>
    <li>Confirmation: the existing booking confirmation data, with Add to calendar through <code>add_2_calendar</code>.</li>
   </ul>
@@ -622,8 +622,8 @@ $('#tGo').addEventListener('click',()=>{ if(st.time==null){ if(!RM) gsap.fromTo(
 
 /* ---------- hold timer ---------- */
 let holdT=null;
-function startHold(){ st.hold=600; clearInterval(holdT); const tick=()=>{ const m=Math.floor(st.hold/60), s=st.hold%60, t=`${m}:${String(s).padStart(2,'0')}`; $('#hLeft').textContent=t; const f=$('#holdF'); if(f) f.textContent=t;
-  const r=$('#hRing'); RM?r.style.strokeDashoffset=1-st.hold/600:gsap.to(r,{strokeDashoffset:1-st.hold/600,duration:.9,ease:'none'}); r.style.stroke=st.hold<60?'#C2410C':'#222'; if(st.hold>0) st.hold--; };
+function startHold(){ st.hold=900; clearInterval(holdT); const tick=()=>{ const m=Math.floor(st.hold/60), s=st.hold%60, t=`${m}:${String(s).padStart(2,'0')}`; $('#hLeft').textContent=t; const f=$('#holdF'); if(f) f.textContent=t;
+  const r=$('#hRing'); RM?r.style.strokeDashoffset=1-st.hold/900:gsap.to(r,{strokeDashoffset:1-st.hold/900,duration:.9,ease:'none'}); r.style.stroke=st.hold<60?'#914DE6':'#222'; if(st.hold>0) st.hold--; };
  tick(); holdT=setInterval(tick,1000); $('#hTime').textContent=fmt(st.time); }
 
 /* ---------- sign in ---------- */

@@ -68,11 +68,11 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .gi{display:block}
 .ai{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none}
 .chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font:600 12px/26px Inter;white-space:nowrap}
-.chip.ok{background:#E9F7EF;color:#137A4A}.chip.ok i{width:6px;height:6px;border-radius:3px;background:#22A06B}
-.chip.wait{background:#FEF3E6;color:#B54708}
+.chip.ok{background:#F5F1FC;color:#7A30CA}.chip.ok i{width:6px;height:6px;border-radius:3px;background:#914DE6}
+.chip.wait{background:#F5F1FC;color:#7A30CA}
 .chip.mut{background:#F1F1F4;color:#5E5E66}
 .chip.bad{background:#FDECEC;color:#B42318}
-.chip.rev{background:#EEF2FF;color:#3538CD}
+.chip.rev{background:#F5F1FC;color:#7A30CA}
 
 /* list page */
 #nav{left:0;right:0;top:0;height:100px;z-index:6;opacity:0;visibility:hidden;box-shadow:0 .5px 0 rgba(0,0,0,.1)}
@@ -86,10 +86,10 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .lst{padding:0 20px 150px}
 .lab{font:600 13px/18px Inter;color:#6A6A6A;margin:18px 0 8px}
 /* waiting for payment */
-.await{border-radius:20px;padding:16px;background:#FFF8EF;border:1px solid #F7D9B5;display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.await{border-radius:20px;padding:16px;background:#F5F1FC;border:1px solid #E4D6F8;display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .await .ring{position:relative;width:52px;height:52px;flex:none}
-.await .ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 12px Inter;color:#B54708;font-variant-numeric:tabular-nums}
-.await .m{flex:1}.await .m b{display:block;font:600 15px/21px Inter}.await .m span{font:400 13px/18px Inter;color:#6A5A48}
+.await .ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 12px Inter;color:#7A30CA;font-variant-numeric:tabular-nums}
+.await .m{flex:1}.await .m b{display:block;font:600 15px/21px Inter}.await .m span{font:400 13px/18px Inter;color:#6A6A6A}
 .await .pri{height:40px;padding:0 14px;font-size:14px;border-radius:20px;flex:none}
 /* next visit */
 .hero{display:block;border-radius:24px;border:1px solid #ECECEF;box-shadow:0 10px 30px rgba(30,10,60,.08);overflow:hidden;cursor:pointer;background:#fff}
@@ -149,7 +149,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .code span{font:400 14px Inter;color:#6A6A6A}.code b{font:700 22px ui-monospace,monospace;letter-spacing:2px}
 .free{margin-top:20px}
 .free .bar{height:6px;border-radius:3px;background:#EFEFF2;overflow:hidden}
-.free .bar i{display:block;height:100%;border-radius:3px;background:#22A06B;transform-origin:0 50%}
+.free .bar i{display:block;height:100%;border-radius:3px;background:#914DE6;transform-origin:0 50%}
 .free p{font:400 14px/20px Inter;color:#4F4F4F;margin:8px 0 0}
 .free p b{color:#222}
 .dsect{margin-top:24px}
@@ -173,7 +173,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 #shIn>p{font:400 15px/22px Inter;color:#6A6A6A;margin:0 0 16px}
 .box2{border-radius:16px;padding:14px;font:400 14px/21px Inter;display:flex;gap:10px}
 .box2 .p{margin-top:1px}
-.box2.g{background:#EFFAF4;color:#14532D}.box2.w{background:#FEF3E6;color:#7A3A06}
+.box2.g{background:#F5F1FC;color:#4A1D80}.box2.w{background:#F4F4F6;color:#222}
 .reasons{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
 .reasons button{height:38px;padding:0 14px;border-radius:19px;border:1px solid #DDDDDD;font:500 14px Inter;transition:background-color .15s,color .15s,border-color .15s}
 .reasons button.on{background:#222;color:#fff;border-color:#222}
@@ -391,7 +391,7 @@ const byId=id=>UP.find(b=>b.id===id)||PAST.find(b=>b.id===id);
 const freeEnd=b=>new Date(b.d.getTime()-b.win*36e5), early=b=>NOW<freeEnd(b);
 
 /* ---------- list ---------- */
-const ringSvg=(p,c='#B54708')=>`<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="#F7D9B5" stroke-width="4"/><circle class="rg" cx="26" cy="26" r="22" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1-p}" transform="rotate(-90 26 26)"/></svg>`;
+const ringSvg=(p,c='#7A30CA')=>`<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="#E4D6F8" stroke-width="4"/><circle class="rg" cx="26" cy="26" r="22" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1-p}" transform="rotate(-90 26 26)"/></svg>`;
 const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function upHTML(){
  if($('#empty').checked||!UP.length) return `<div class="empty">${gIcon('book',104)}<h3>No upcoming bookings</h3><p>When you book a time, it shows up here with everything you need on the day.</p><button class="pri" id="find" style="margin:0 auto">Find a place</button></div>`;
@@ -440,9 +440,9 @@ let lY=-1; gsap.ticker.add(()=>{ const y=$('#ls').scrollTop; if(y===lY) return; 
 /* ---------- pay a held booking ---------- */
 async function payHeld(id){ const b=byId(id), c=$(`.await[data-id="${id}"]`), btn=c.querySelector('.pri'); press(btn);
  btn.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; const dt=RM?null:gsap.to(btn.querySelectorAll('.dots i'),{opacity:.25,duration:.4,repeat:-1,yoyo:true,stagger:.13}); await sleep(1100); dt&&dt.kill();
- b.st='CONF'; b.hold=0; const r=c.querySelector('.rg'); r.style.stroke='#22A06B'; c.querySelector('.ring circle').style.stroke='#BDEBD3';
- if(!RM){ gsap.to(r,{strokeDashoffset:0,duration:.45,ease:'emDec'}); gsap.to(c,{backgroundColor:'#EFFAF4',borderColor:'#BDEBD3',duration:.3}); }
- c.querySelector('.hl').innerHTML=ph('check:bold',18); c.querySelector('.hl').style.color='#137A4A'; c.querySelector('.m b').textContent='Paid. Your time is booked'; btn.remove();
+ b.st='CONF'; b.hold=0; const r=c.querySelector('.rg'); r.style.stroke='#914DE6'; c.querySelector('.ring circle').style.stroke='#E4D6F8';
+ if(!RM){ gsap.to(r,{strokeDashoffset:0,duration:.45,ease:'emDec'}); gsap.to(c,{backgroundColor:'#F5F1FC',borderColor:'#E4D6F8',duration:.3}); }
+ c.querySelector('.hl').innerHTML=ph('check:bold',18); c.querySelector('.hl').style.color='#7A30CA'; c.querySelector('.m b').textContent='Paid. Your time is booked'; btn.remove();
  await sleep(RM?100:1100); if(!RM) await new Promise(r=>gsap.to(c,{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginBottom:0,borderWidth:0,duration:.4,ease:'emAcc',onComplete:r}));
  render(); arrive('#up'); toast(`Booked: ${b.biz}, ${whenTxt(b.d)}`); }
 
@@ -505,7 +505,7 @@ function openCancel(b){ const e=early(b);
  $('#cGo').addEventListener('click',async()=>{ await busy($('#cGo')); await closeSheet();
   UP=UP.filter(x=>x!==b); b.st=e?'YOUCANCEL':'LATECANCEL'; PAST.unshift(b);
   const chip=$('#dChip'); if(chip){ const flip=()=>{chip.className='chip mut';chip.innerHTML='Cancelled';}; RM?flip():gsap.to(chip,{rotationX:90,duration:.15,ease:'emAcc',onComplete:()=>{flip();gsap.fromTo(chip,{rotationX:-90},{rotationX:0,...S30});}}); }
-  const rl=$('#refundLine'); if(rl){ rl.style.display=''; rl.innerHTML=e?`<span>Refund on its way</span><b style="color:#137A4A">ETB ${b.dep}</b>`:`<span>Deposit kept by the ${KIND[b.cat]}</span><b>ETB ${b.dep}</b>`; if(!RM) gsap.fromTo(rl,{opacity:0,y:8},{opacity:1,y:0,...S15}); }
+  const rl=$('#refundLine'); if(rl){ rl.style.display=''; rl.innerHTML=e?`<span>Refund on its way</span><b style="color:#7A30CA">ETB ${b.dep}</b>`:`<span>Deposit kept by the ${KIND[b.cat]}</span><b>ETB ${b.dep}</b>`; if(!RM) gsap.fromTo(rl,{opacity:0,y:8},{opacity:1,y:0,...S15}); }
   const da=$('#dActs'); if(da) T(da,{opacity:0,height:0,marginTop:0,duration:.3,ease:'emAcc'}); $$('.free').forEach(f=>T(f,{opacity:.4,duration:.3}));
   toast(e?`Cancelled. ETB ${b.dep} is on its way back.`:'Cancelled. The deposit stays with the business.');
   await sleep(RM?300:1500); collapseCard(b.id); }); }

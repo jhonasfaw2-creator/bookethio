@@ -331,11 +331,15 @@ Prototype: [BOTA Booking flow: interaction prototype](https://claude.ai/artifact
 
 New on the server: the 10-minute hold on a chosen time, released if not paid; VIP flag, perks and per-service deposit; up to 5 business photos plus a profile photo.
 
+### Colour limit (owner, 2026-12-12)
+
+At most three colours: violet (and its tints), ink and greys, and white. Status uses violet tints, and warnings use neutral grey. Red only marks destructive actions and errors. Category icons keep their own colours. A new hue needs the owner's yes.
+
 ### Bookings tab (proposed 2026-12-12)
 
 Prototype: `docs/design/prototypes/bookings.html`. Everything after "You're booked", with the money consequence said before the customer confirms. Rules follow the server as it is today.
 
-1. **Upcoming.** A booking waiting for payment sits on top in amber, with a ring that empties over the 15-minute hold (`PAYMENT_HOLD_MINUTES`) and Pay. The next confirmed visit is a large card: day, time, place, Directions and Add to calendar. The rest is a list with "in 2 days".
+1. **Upcoming.** A booking waiting for payment sits on top on a violet tint, with a ring that empties over the 15-minute hold (`PAYMENT_HOLD_MINUTES`) and Pay. The next confirmed visit is a large card: day, time, place, Directions and Add to calendar. The rest is a list with "in 2 days".
 2. **Past.** Completed visits show five stars in the row; tapping one opens a short review (1 to 5 stars and an optional comment). Cancellations say who cancelled and what was refunded. A no-show shows "Deposit kept · I was there".
 3. **Booking page.** The row grows into the page. It shows the status, date and time, the code to show at the business, a bar of the free-cancelling time left with the exact end, payment, and place with Call and Directions.
 4. **Move.** A paid booking can be moved once, before free cancelling ends (`PATCH /me/bookings/:id`). The old time rolls to the new one and "Moved" appears. After that, the button explains why it can't move again.

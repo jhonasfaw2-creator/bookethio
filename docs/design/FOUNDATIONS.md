@@ -77,6 +77,8 @@ The neutrals match Airbnb's as reconstructed by the design community; Airbnb doe
 
 Success is teal, not green, which nearly doubles its distance from error red for red-green colour-blind users (0.085 → 0.158). Violet's worst-case distances from the status colours: 0.126 to teal, 0.154 to amber, 0.243 to red.
 
+> **Superseded 2026-12-12 for the app screens:** the owner limited the UI to three colours (see "Colour limit"). Teal and amber are no longer used for status; the table above stays for reference.
+
 **Rule: status is never colour alone.** Every status shows an icon and a word ("Confirmed", "Payment failed"), as WCAG 1.4.1 requires.
 
 **Why violet:**

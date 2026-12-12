@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'design_system/app_theme.dart';
 import 'design_system/bota_fonts.dart';
@@ -15,6 +16,17 @@ import 'services/push_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
+  // Draw under the system bars, with a light, see-through navigation bar so
+  // Android doesn't lay its dark contrast scrim over the floating tab bar.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      systemNavigationBarColor: Color(0x00FFFFFF),
+      systemNavigationBarDividerColor: Color(0x00FFFFFF),
+      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
 
   // Restore any persisted session before the first frame.
   final session = await AuthService.instance.restoreSession();

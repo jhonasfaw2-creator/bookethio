@@ -422,9 +422,14 @@ class _BandDelegate extends SliverPersistentHeaderDelegate {
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: dock > 0.5
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        // Light icons on violet, dark once the white strip docks.
+        statusBarIconBrightness: dock > 0.5
+            ? Brightness.dark
+            : Brightness.light,
+        statusBarBrightness: dock > 0.5 ? Brightness.light : Brightness.dark,
+      ),
       child: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
@@ -1071,13 +1076,17 @@ class _CategoryCellState extends State<_CategoryCell> {
                 child: BotaGlassIcon(widget.kind, size: 64),
               ),
               const SizedBox(height: 4),
-              Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySmall.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+              // Long names ("Photography") shrink a little instead of
+              // being cut off.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: AppTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],

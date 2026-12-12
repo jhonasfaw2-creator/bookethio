@@ -221,12 +221,22 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
 
-**Layout:**
-- Logo row with area and notifications.
-- A raised search bar.
-- Category row: For you, Barber, Hair, Nails, Spa, Clinic.
-- Feed: your next booking, top rated near you, a popular rail, open late.
-- A floating glass tab bar (Home, Bookings, You) with search as its own round button.
+**Layout (follows the owner's reference image, teal replaced by BOTA violet):**
+- A rounded violet header: "Your location: Bole", a glass bell, the avatar, a white search field, and a promo ("Your place, one tap away.", Explore) with an illustrated barber station.
+- Your next booking.
+- Service categories as a two-column grid of tiles (icon square, name, chevron).
+- A popular rail, then top-rated cards.
+- A floating glass tab bar where the selected tab is a filled violet pill, plus a round glass search button.
+
+**Glass, in one layer only.** Apple says Liquid Glass belongs to the controls and navigation layer, never the content layer. So glass is used only for:
+- the tab bar and search button;
+- the docked search strip;
+- buttons over photos;
+- menus.
+
+**Icons: Phosphor 2.1.1 (MIT).**
+- Tabs swap outline for filled when selected, with a bounce.
+- Category tiles use the duotone style in violet.
 
 **The owner's ideas, checked:**
 
@@ -375,6 +385,8 @@ These apply to every screen.
 - [NN/g: hidden navigation on mobile](https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/)
 - [MacRumors: iOS 26 swipe-back from anywhere](https://www.macrumors.com/2025/06/10/ios-26-tweaks-swipe-back-gesture/)
 - [Apple HIG: context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
+- [Apple HIG: materials (Liquid Glass)](https://developer.apple.com/design/human-interface-guidelines/materials)
+- [Phosphor icons core (MIT)](https://github.com/phosphor-icons/core)
 - [pub.dev: quick_actions](https://pub.dev/packages/quick_actions), [animations](https://pub.dev/packages/animations)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)

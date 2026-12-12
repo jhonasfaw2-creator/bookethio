@@ -289,6 +289,25 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - Our own full-width back gesture, because Flutter's built-in back swipe starts at the left edge.
 - The Ribbon B painter for refresh.
 
+### Business page and booking flow (proposed 2026-12-12)
+
+Prototype: [BOTA Booking flow: interaction prototype](https://claude.ai/artifact/MeKY7ketMLExyTpjMCJrSS). Source: `docs/design/prototypes/booking.html`.
+
+1. **Business page.** The photo with glass Back, Share and Save buttons; the name, rating and hours; Call, Directions, Share and Save; then services (each with a "+"), free times today, and the deposit and cancelling rule in plain words. A floating glass bar shows "From ETB 300" and Book.
+2. **Choose a time (sheet).** It rises over the business page, which shrinks to 94% behind it. It has three parts: service chips, a 14-day strip (Today, Closed days struck through), and times grouped Morning, Afternoon and Evening. Whatever you tapped on the page (a service, a free time, Book) is already chosen. Your choices are black, as on Airbnb; violet is only for Continue. A fully booked or closed day offers "Next free: Mon 14, 9:30". Drag the handle down to close.
+3. **Sign in, only now.** This is the Airbnb-style phone, code and name sheet described below. The code fills itself from the SMS and moves on; returning people skip the name.
+4. **Review and pay.** "We're holding 10:30 for you for 9:59" (a 10-minute hold), then:
+   - the booking card with Change;
+   - the price lines: the service, "Deposit, pay now" and "Pay at the salon";
+   - Pay with telebirr, CBE Birr or a bank card, all through Chapa, with the line "BOTA never sees your PIN or card number";
+   - the exact cancelling deadline written out, or, under 24 hours, that the deposit can't be refunded;
+   - a glass bar with "Pay ETB 120".
+5. **Approve.** A sheet: "Approve in telebirr. We sent a request for ETB 120 to +251…". The Ribbon B is written in a loop (the same pen-line loader as pull to refresh), with a countdown and Cancel. It then shows "Approved. Confirming your payment…".
+6. **Booked.** The sheet grows to the full screen. A violet circle springs in and the check draws. "You're booked", then the ticket (date, time, paid now, at the salon, a code to show), then Add to calendar, Directions, Share and Done.
+7. **Failed payment.** "Payment didn't go through. Nothing was taken from your account. Your time is still held for 9:47." Buttons: Try again, and Pay another way.
+
+New on the server: the 10-minute hold on a chosen time, released if not paid.
+
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
 It replaces the old phone, code and profile screens.

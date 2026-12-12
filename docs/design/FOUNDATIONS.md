@@ -223,7 +223,7 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
 
-**Header replaced again: the owner picked D, "Airbnb style" (2026-12-12).** After B was on the phone, the owner asked for something less like a greeting page and more like Airbnb. Option D is now built:
+**Tried and dropped: D, "Airbnb style" (2026-12-12).** After B was on the phone, the owner asked for something more like Airbnb. D was built and put on the phone, and the owner did not like it (no search bar or category row at the top). Two more tops were drawn from the owner's reference image, F (violet top with round corners) and G (pale lavender top), but **the owner chose to go back to B**, which is what Home uses now. For the record, D was:
 - no greeting and no logo in the header; the page is white;
 - a big white search pill, "What do you need?" over "Any service · area · Any time", with a soft shadow, next to a round bell;
 - under it, a sideways strip of categories (All first), each a small glass icon with a label; the chosen one gets a short ink underline. Tapping one filters the cards on Home (Airbnb's category bar works the same way);
@@ -231,7 +231,7 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - the lists are titled "Popular in Addis Ababa ⌄" (tap the title to change area) and "Top rated";
 - wide cards show "Loved by customers" when a place has 4.8 stars or more from at least 10 reviews, and the review count next to the stars.
 
-Option E (Ribbon B in the corner) and B (below) were set aside. The category grid described further down is gone; the strip replaces it.
+Option E (Ribbon B in the corner) was also set aside. The wide-card changes from D stay: the review count, and "Loved by customers" for 4.8+ stars from 10+ reviews.
 
 **Earlier: header changed after seeing it on a phone (owner, 2026-12-12).** The violet band filled the status bar and felt boxy and flat, and the avatar repeated the You tab. The owner left the choice of three options to Claude, which built **B, "soft glow"**:
 - the page is white under the status bar;

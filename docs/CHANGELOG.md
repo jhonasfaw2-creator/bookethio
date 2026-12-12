@@ -4,11 +4,9 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-12
 
-**Home header, Airbnb style (owner picked option D).**
-- The greeting header is replaced by a white search pill ("What do you need?", area, any time) and a round bell.
-- A sideways category strip sits under it; tapping a category filters the cards on Home.
-- "Popular in Addis Ababa ⌄" opens the area picker; "Top rated" lists the wide cards.
-- Wide cards show the review count and a "Loved by customers" tag (4.8+ stars, 10+ reviews).
+**Home header: tried an Airbnb-style top, went back to the soft glow (B).**
+- The Airbnb-style top (search pill and category strip) was built and tried on the phone; the owner chose B instead, so Home is back to the white page with a soft violet glow.
+- Kept from the try: wide cards show the review count and a "Loved by customers" tag (4.8+ stars, 10+ reviews).
 - App: 183 tests.
 
 **New Home (UI redesign, step 2 of 5).**

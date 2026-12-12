@@ -74,39 +74,29 @@ Future<void> _pumpHome(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  testWidgets('a guest sees the search pill, category strip and businesses', (
+  testWidgets('a guest sees the greeting, categories and businesses', (
     tester,
   ) async {
     int searches = 0;
     await _pumpHome(tester, client: _server, onSearch: () => searches++);
 
-    expect(find.text('What do you need?'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Selam'), findsOneWidget);
+    expect(
+      find.textContaining('for you today?', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Barber'), findsOneWidget);
-    expect(find.text('Popular in Addis Ababa'), findsOneWidget);
-    expect(find.text('Top rated'), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+    expect(find.text('Popular near you'), findsOneWidget);
+    expect(find.text('Top rated near you'), findsOneWidget);
     expect(find.text('Kidist Nail Studio'), findsWidgets);
     // A guest has no bookings, so neither booking section shows.
     expect(find.text('Your next booking'), findsNothing);
 
-    await tester.tap(
-      find.bySemanticsLabel('Search. Any service in Addis Ababa, any time'),
-    );
+    await tester.tap(find.text('More'));
     expect(searches, 1);
-    await tester.tap(find.text('View all').first);
+    await tester.tap(find.bySemanticsLabel('Search services, places or areas'));
     expect(searches, 2);
-
-    // Picking a category in the strip renames the list after it.
-    await http.runWithClient(() async {
-      await tester.tap(find.text('Barber'));
-      for (int i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }, () => _server);
-    expect(find.text('Barber in Addis Ababa'), findsOneWidget);
   });
 
   testWidgets('when the server is down, Home says so and offers a retry', (
@@ -117,8 +107,7 @@ void main() {
     await _pumpHome(tester, client: _server);
     expect(find.text("We can't reach BOTA right now"), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.textContaining('Popular in'), findsNothing);
-    expect(find.text('Top rated'), findsNothing);
+    expect(find.text('Categories'), findsNothing);
   });
 
   test('business types get their glass icon', () {

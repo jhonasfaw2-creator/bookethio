@@ -379,6 +379,18 @@ New on the server: an "Other" category with its own name; a premium flag and inc
 - Photos are laid out like the real page: the cover with the profile circle over its corner, then 4 more.
 - Spacing and type match the customer side: 20 px margins, 30 px titles, 16 px body, 52 px pill buttons.
 
+### Provider home (proposed 2026-12-12)
+
+Prototype: `docs/design/prototypes/provider-home.html`. **One app, two sides** (owner agreed): everyone starts as a customer. The You tab offers "List your business", which becomes "Switch to your business" once they have one. The switch writes the pen-line B, then shows the business tabs: Today, Earnings and Business. "Switch to booking" goes back, and the app opens on the side used last.
+
+- **Today:**
+  - A "Taking bookings" pill pauses new bookings (`acceptingBookings`).
+  - A summary line, then a late customer with "Did they come?": They came, or No-show (allowed 15 minutes after the start). The no-show sheet states the deposit share kept after BOTA's 10%, and that the customer can dispute within 24 hours.
+  - "Next up": Check in opens 15 minutes before the start, with the 4 code numbers or without them. Then Mark done.
+  - "With you now", then a timeline with a now line and the lunch break, then "Earlier".
+- **Earnings:** the business's share of deposits for the week or month as violet bars, where Chapa pays it (or "is waiting" with Add if payout isn't set), and recent deposits. Money paid at the place isn't counted. An earnings summary endpoint is **new on the server**.
+- **Business:** the page preview, settings rows (services, hours, deposit, payout, photos, share) and "Switch to booking".
+
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
 It replaces the old phone, code and profile screens.

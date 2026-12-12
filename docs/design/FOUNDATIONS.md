@@ -225,6 +225,7 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - A short violet band: location in a glass pill, a glass bell, the avatar, then a one-line greeting ("Selam, Hana. What can we book?"). The band was shortened by a third so the next booking and all categories fit on the first screen.
 - The search field ("Search services, places or areas") sits on the band's bottom edge, half violet, half white.
 - The promo box and its illustration are removed.
+- Book again: a sideways row of shortcuts right under the search ("Abebe · Haircut"). One tap opens that place. This is Uber's pattern of putting saved and recent places first; haircuts, nails and clinic visits repeat every few weeks.
 - Your next booking.
 - Categories: a 4-column grid of glass icons with labels, with no tiles or boxes. The grid shows Barber, Beauty, Spa, Clinic, Dental, Fitness, Car care and More; Photo studio and Tutoring are under More.
 - A popular rail, then top-rated cards.
@@ -240,6 +241,17 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - the "Next free" badge and the heart buttons on photos;
 - the business page's title bar (fades in on scroll) and its floating Book bar;
 - the toast (dark glass) and menus.
+
+**Branded loader (pull to refresh):** the Ribbon B is written as one pen line. It goes straight up the stem, round the top curve, then round the bottom curve, following the pull, and is complete at 72 pt. While loading, the line is wiped from where it started (500 ms) and written again (800 ms), standard easing. When done, the B settles with a small spring and fades. This replaces the earlier version where the loop slid sideways, which the owner rejected.
+
+**Budget Android phones:** live blur is expensive. One Flutter test on an old phone measured about 29 ms a frame for a `BackdropFilter`, against 6 ms for `ImageFiltered` (flar's gist). So:
+- Real glass is used only where the phone keeps up.
+- A frame-time check (`SchedulerBinding.addTimingsCallback`) and a low-memory check switch every glass surface to a near-solid frosted fill with the same colours, shape and highlight.
+- Settings gets a "Reduce effects" switch.
+- The glass icons have their blur baked in, so they cost nothing.
+- The prototype's "Budget phone mode" box shows the fallback.
+
+**Later (before locking strings):** render Home in Amharic. Ethiopic is taller and words run longer, so check the greeting, tab labels and category names for overflow.
 
 **Icons: a layered glass set drawn for BOTA** (the owner rejected flat Phosphor, then 3D emoji as "looking like emoji"):
 - Each icon has three layers: a colour shape behind (rotated 14 degrees), a frosted glass pane in front that shows the shape blurred through it, and a solid glyph on the pane in the colour's deep shade.
@@ -398,6 +410,9 @@ These apply to every screen.
 - [Apple HIG: context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
 - [Apple HIG: materials (Liquid Glass)](https://developer.apple.com/design/human-interface-guidelines/materials)
 - [Phosphor icons core (MIT)](https://github.com/phosphor-icons/core)
+- [Uber: the redesigned app](https://www.uber.com/newsroom/were-redesigning-the-uber-app-just-for-you)
+- [Flutter blur cost on an old phone (flar's gist)](https://gist.github.com/flar/1cafb43533652e8e16ea224d93c8a1ec)
+- [Airbnb 2025 Summer Release (services)](https://news.airbnb.com/product-releases/airbnb-2025-summer-release/)
 - [pub.dev: quick_actions](https://pub.dev/packages/quick_actions), [animations](https://pub.dev/packages/animations)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)

@@ -106,6 +106,14 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 8px;border-radius:16px}
 .ctile .gi{display:block;width:58px;height:58px}
 .ctile .cl{font:500 13px/16px Inter;color:#222;white-space:nowrap}
+/* book again: one tap back to a place you use, as Uber puts saved and recent places first */
+.again{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:16px 20px 2px;touch-action:pan-x pan-y}
+.again::-webkit-scrollbar{display:none}
+.bchip{flex:none;display:flex;align-items:center;gap:10px;height:56px;padding:0 16px 0 8px;border-radius:28px;border:1px solid #E8E8EC;text-align:left;background:#fff}
+.bchip .ph{width:40px;height:40px;border-radius:20px;flex:none}
+.bchip .ph .art{left:50%;top:50%;right:auto;bottom:auto;width:74%;height:74%;transform:translate(-50%,-50%)}
+.bchip b{display:block;font:600 14px/18px Inter;white-space:nowrap}
+.bchip small{display:block;font:400 12px/16px Inter;color:#6A6A6A;white-space:nowrap}
 .next{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid #E6E6E6;width:100%;text-align:left}
 .next .d{width:52px;height:56px;border-radius:12px;background:#F4F4F6;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
 .next .d b{font:700 20px/22px Inter}.next .d small{font:700 11px/14px Inter;letter-spacing:.4px;color:#7A30CA}
@@ -142,7 +150,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 #skel{position:absolute;left:0;right:0;top:400px;bottom:0;padding:0 20px;pointer-events:none;opacity:0;background:#fff}
 
 /* pull to refresh */
-#ptr{position:absolute;left:177px;top:50px;width:36px;height:36px;z-index:11;opacity:0;pointer-events:none}
+#ptr{position:absolute;left:173px;top:48px;width:44px;height:44px;z-index:11;opacity:0;pointer-events:none}
 
 /* tab bar: glass pill; the selected tab sits in a brighter glass lens (iOS 26 style) */
 #tb{position:absolute;left:0;right:0;bottom:26px;height:62px;z-index:20;pointer-events:none}
@@ -258,6 +266,15 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .promo2{margin:0 20px 18px;padding:16px;border-radius:16px;background:#F6F6F8;display:flex;gap:12px;align-items:center;width:calc(100% - 40px);text-align:left}
 .promo2 b{display:block;font:600 15px/22px Inter}.promo2 span{font:400 13px/18px Inter;color:#4F4F4F}
 
+/* budget phone mode: no live blur; near-solid frosted fills keep the same look */
+#scr.lite *,#scr.lite *::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#scr.lite .glass,#scr.lite #tpill{background:rgba(248,248,251,.97)}
+#scr.lite #dock{background:rgba(255,255,255,.97)}
+#scr.lite .ph .badge,#scr.lite .heart::before{background:rgba(255,255,255,.93)}
+#scr.lite .gv{background:rgba(255,255,255,.2)}
+#scr.lite #toast{background:#28282E}
+#scr.lite #ctx .menu{background:#F8F8FA}
+#scr.lite #dim{background:rgba(20,20,24,.42)}
 #finger{position:absolute;z-index:70;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:22px;background:rgba(34,34,34,.22);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.2);opacity:0;pointer-events:none;left:195px;top:600px}
 </style>
 </head>
@@ -298,7 +315,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <div id="skel" aria-hidden="true"></div>
    <svg id="ptr" viewBox="0 0 100 100" aria-hidden="true">
     <defs><clipPath id="pcl"><rect x="36.5" y="0" width="70" height="100"/></clipPath><clipPath id="pca"><rect x="24.8" y="0" width="80" height="100"/></clipPath><clipPath id="pcb"><rect x="24.8" y="0" width="11.8" height="100"/></clipPath></defs>
-    <g clip-path="url(#pcl)"><g id="pLoop"><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/></g></g>
+    <g clip-path="url(#pcl)"><path id="pLoopP" pathLength="1" d="M46 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11" stroke-dasharray="0 2"/></g>
     <path id="pStem" pathLength="1" d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>
     <g id="pFold" opacity="0"><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#pca)" fill="none" stroke="#fff" stroke-width="11.8"/><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#pcb)" fill="none" stroke="#EBE1FB" stroke-width="11.8"/></g>
    </svg>
@@ -399,6 +416,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <button class="pri" id="tour">Play the full tour</button>
    <button id="reset">Reset</button>
    <label class="chk"><input type="checkbox" id="rm"> Reduce motion</label>
+   <label class="chk"><input type="checkbox" id="lite"> Budget phone mode</label>
   </div>
   <p class="note">The phone is live: use your mouse or finger on it. "Show me" runs one move with a finger dot so you can watch it.</p>
  </section>
@@ -455,7 +473,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
     <tr><td>Card into business page</td><td>Container transform, 500 ms, emphasized</td><td>None</td></tr>
     <tr><td>Swipe back</td><td>Follows the finger; lets go past 35% of the width or a fast flick, spring 350 ms</td><td>None</td></tr>
     <tr><td>Save</td><td>Heart springs 400 ms, bounce 0.3, six dots burst</td><td>Light impact</td></tr>
-    <tr><td>Pull to refresh</td><td>The logo draws with the pull; at 72 pt it completes, then its loop slides while loading</td><td>Light impact at 72 pt</td></tr>
+    <tr><td>Pull to refresh</td><td>The logo is written with the pull as one line (stem, top curve, bottom curve); at 72 pt it completes; while loading it wipes from the start (500 ms) and is written again (800 ms), standard easing</td><td>Light impact at 72 pt</td></tr>
     <tr><td>Reduce motion on</td><td>Every move becomes a 150 ms fade</td><td>Kept</td></tr>
    </tbody>
   </table>
@@ -471,7 +489,8 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <li>Grows into a page: <code>OpenContainer</code> from Flutter's <code>animations</code> package (2.1.1).</li>
    <li>Press and hold: <code>CupertinoContextMenu</code> or our own version, with <code>HapticFeedback</code>.</li>
    <li>Swipe back anywhere: our own gesture on the route (Flutter's built-in one starts at the left edge).</li>
-   <li>Pull to refresh: our own indicator painting the Ribbon B with <code>PathMetric.extractPath</code>.</li>
+   <li>Pull to refresh: our own indicator writing the Ribbon B as one line with <code>PathMetric.extractPath</code>.</li>
+   <li>Budget phones: real glass only where the phone keeps up. A frame-time check (<code>SchedulerBinding.addTimingsCallback</code>) and a low-memory check switch glass to near-solid frosted fills, as the "Budget phone mode" box shows; there is also a "Reduce effects" switch in settings. One Flutter test measured a live blur at about 29 ms a frame on an old phone against 6 ms for a cheaper blur.</li>
   </ul>
   <p class="note">Businesses, prices and times are sample content. Photo areas are placeholders for each business's own photos.</p>
  </section>
@@ -487,6 +506,8 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <li><a href="https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/">Nielsen Norman Group: hidden navigation</a></li>
    <li><a href="https://www.macrumors.com/2025/06/10/ios-26-tweaks-swipe-back-gesture/">MacRumors: iOS 26 swipe back</a></li>
    <li><a href="https://developer.apple.com/design/human-interface-guidelines/context-menus">Apple HIG: context menus</a></li>
+   <li><a href="https://www.uber.com/newsroom/were-redesigning-the-uber-app-just-for-you">Uber: the redesigned app (saved and recent places first)</a></li>
+   <li><a href="https://gist.github.com/flar/1cafb43533652e8e16ea224d93c8a1ec">Flutter blur cost on an old phone (flar's gist)</a></li>
    <li><a href="https://pub.dev/packages/quick_actions">quick_actions</a> and <a href="https://pub.dev/packages/animations">animations</a> on pub.dev</li>
   </ul>
  </section>
@@ -559,14 +580,17 @@ function card(b,rail){return `<button class="bcard" data-id="${b.id}" aria-label
  <div class="ph" data-art="${b.c}"><span class="badge">${ph('clock:bold',14)}Next free ${b.nx}</span>
  <span class="heart${saved.has(b.id)?' on':''}" role="button" tabindex="0" aria-label="Save ${b.n}" aria-pressed="${saved.has(b.id)}">${'<i class="dot"></i>'.repeat(6)}${heartSvg}</span></div>
  <div class="meta"><b>${b.n}</b><span class="rt">${ph('star:fill',13)}${b.r}</span><span>${b.k} · ${b.a} · ${b.km} km</span>${rail?'':`<em>From ETB ${b.p.toLocaleString()}</em>`}</div></button>`;}
+const AGAIN=[['abebe','Haircut'],['kidist','Gel nails'],['tsion','Full wash'],['hiwot','Check-up']];
 function bodyHTML(){
- return `<div class="sec"><h3>Your next booking</h3>
+ return `<div class="again hx" aria-label="Book again">${AGAIN.map(([id,sv])=>{const b=byId(id);return `<button class="bchip" data-id="${id}" aria-label="Book ${sv} again at ${b.n}"><span class="ph" data-art="${b.c}"></span><span><b>${b.n.split(' ')[0]} · ${sv}</b><small>Book again</small></span></button>`;}).join('')}</div>
+ <div class="sec"><h3>Your next booking</h3>
   <button class="next" id="nextB"><span class="d"><small>FRI</small><b>12</b></span><span class="m"><b>Lulit Beauty Salon</b><span>Hair styling · 10:30 · in 2 days</span><span class="ok">${ph('check-circle:fill',15)}Confirmed</span></span>${ph('caret-right:bold',18)}</button></div>
  <div class="sec" id="catSec"><h3>Categories</h3><div class="cgrid">${[...CATS.slice(0,7),['all','More']].map(([k,l])=>`<button class="ctile" data-cat="${k}">${img3(k,52)}<span class="cl">${l}</span></button>`).join('')}</div></div>
  <div class="sec" style="padding-bottom:0"><h3>Popular near you<small>View all ${ph('caret-right:bold',12)}</small></h3></div><div class="rail hx">${BIZ.filter(b=>!b.top).map(b=>card(b,1)).join('')}</div>
  <div class="sec" id="topSec"><h3>Top rated near you</h3>${BIZ.filter(b=>b.top).map(b=>card(b)).join('')}</div>`;
 }
-function renderBody(){const f=$('#body');f.innerHTML=bodyHTML();$$('#body .ph[data-art]').forEach(p=>paint(p,p.dataset.art));bindCards(f);bindTiles();}
+function renderBody(){const f=$('#body');f.innerHTML=bodyHTML();$$('#body .ph[data-art]').forEach(p=>paint(p,p.dataset.art));bindCards(f);bindTiles();
+ $$('.bchip').forEach(c=>{c.addEventListener('pointerdown',()=>T(c,{scale:.96,duration:.1,ease:'std'})); const up=()=>T(c,{scale:1,...SSel}); c.addEventListener('pointerup',up); c.addEventListener('pointerleave',up); c.addEventListener('click',()=>openBiz(c));});}
 $('#skel').innerHTML=`<div class="sk" style="width:170px;height:22px;margin:24px 0 14px"></div><div class="sk" style="height:84px;border-radius:16px"></div><div class="sk" style="width:120px;height:22px;margin:28px 0 14px"></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px 22px;padding:0 10px">${'<div class="sk" style="height:52px;border-radius:26px"></div>'.repeat(8)}</div>`;
 $('#pastList').innerHTML=['abebe','kidist','selam','yonas','tsion','hiwot','addis','lens'].map((id,i)=>{const b=byId(id);return `<div class="lrow"><div class="ph" data-art="${b.c}"></div><div class="m"><b>${b.n}</b><span>${['Nov 28','Nov 14','Oct 30','Oct 12','Sep 27','Sep 9','Aug 22','Aug 3'][i]} · ${SVCS[b.c][0][0]}</span></div><button class="again">Book again</button></div>`;}).join('');
 $$('#pBook .ph[data-art]').forEach(p=>paint(p,p.dataset.art));
@@ -782,20 +806,26 @@ $('#bellBtn').addEventListener('click',()=>toast('Your booking at Lulit is on Fr
 /* ---------- pull to refresh with the logo ---------- */
 let pull=null, refreshing=false;
 const PT=72; function rubber(d){return 110*(1-Math.exp(-d/160));}
+/* The loader writes the Ribbon B as one pen line: straight up the stem, round the top curve,
+   then the bottom curve. While loading, the line is wiped from where it started and written again. */
+const STEM=$('#pStem'), LOOPP=$('#pLoopP'), FS=.62, cl01=v=>Math.max(0,Math.min(1,v));
+function seg(el,a,b){ if(b-a<1e-3){el.style.strokeDasharray='0 2';el.style.strokeDashoffset='0';return;} el.style.strokeDasharray=`${b-a} 2`; el.style.strokeDashoffset=`${-a}`; }
+function trace(t,h){ seg(STEM,cl01(t/FS),cl01(h/FS)); seg(LOOPP,cl01((t-FS)/(1-FS)),cl01((h-FS)/(1-FS))); $('#pFold').style.opacity=(h>=.999&&t<=.001)?1:0; }
+const pen={t:0,h:0}; const penTo=(v,d)=>new Promise(r=>gsap.to(pen,{...v,duration:d,ease:'std',onUpdate:()=>trace(pen.t,pen.h),onComplete:r}));
 function setPull(d){ const v=rubber(d), p=Math.min(1,v/PT);
  gsap.set('#feed',{y:v}); gsap.set('#ptr',{opacity:Math.min(1,v/24),y:Math.max(0,v/2-14),scale:.6+.4*p});
- gsap.set('#pStem',{strokeDashoffset:1-p}); gsap.set('#pFold',{opacity:p>=1?1:0}); gsap.set('#pLoop',{x:p>=1?0:-40});
+ trace(0,p);
  return v; }
 function startPull(y){ if(refreshing||hs.scrollTop>0||curTab!=='home') return false; pull={y0:y,v:0,armed:false}; return true; }
 function movePull(y){ if(!pull) return; const d=(y-pull.y0)/SC; if(d<=0){setPull(0);return;} pull.v=setPull(d);
- if(pull.v>=PT&&!pull.armed){pull.armed=true; if(!RM) gsap.fromTo('#pLoop',{x:-40},{x:0,...S15});} }
+ if(pull.v>=PT&&!pull.armed){pull.armed=true; if(!RM) gsap.fromTo('#ptr',{scale:.9},{scale:1,...S30});} }
 async function endPull(){ if(!pull) return; const v=pull.v; pull=null;
  if(v<PT){ T('#feed',{y:0},S15); T('#ptr',{opacity:0,y:0,duration:.2}); return; }
  refreshing=true; T('#feed',{y:PT-8},S15); T('#ptr',{y:(PT-8)/2-14},S15);
- const loop=RM?null:gsap.timeline({repeat:-1}).to('#pLoop',{x:-34,duration:.45,ease:'emAcc'}).to('#pLoop',{x:0,duration:.55,ease:S15.ease});
- await sleep(1400); loop&&loop.kill(); gsap.set('#pLoop',{x:0});
+ let loading=true; gsap.delayedCall(1.4,()=>loading=false);
+ if(RM) await sleep(1400); else { pen.t=0; pen.h=1; while(loading){ await penTo({t:1},.5); pen.t=0; pen.h=0; await penTo({h:1},.8); } gsap.fromTo('#ptr',{scale:.92},{scale:1,...S30}); await sleep(250); }
  T('#ptr',{opacity:0,scale:.6,duration:.2,ease:'emAcc'}); T('#feed',{y:0},S15);
- gsap.fromTo($$('#body .sec,#body .rail'),{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04,delay:.1});
+ gsap.fromTo($$('#body .again,#body .sec,#body .rail'),{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04,delay:.1});
  refreshing=false; }
 hs.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button===0&&!e.target.closest('button,.rail')) startPull(e.clientY); });
 window.addEventListener('pointermove',e=>{ if(pull&&e.pointerType==='mouse') movePull(e.clientY); });
@@ -808,7 +838,7 @@ hs.addEventListener('touchend',()=>endPull());
 function arrive(){ gsap.set('#skel',{top:$('#body').offsetTop,opacity:1}); gsap.set('#body',{opacity:0});
  if(!RM) gsap.from(['#hrow','#greet','#sPill'],{opacity:0,y:10,duration:.4,ease:'emDec',stagger:.06});
  gsap.delayedCall(RM?.2:.7,()=>{ T('#skel',{opacity:0,duration:.2,ease:'none'}); gsap.set('#body',{opacity:1});
-  gsap.fromTo($$('#body .sec,#body .rail'),{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04}); }); }
+  gsap.fromTo($$('#body .again,#body .sec,#body .rail'),{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04}); }); }
 
 /* ---------- guided demos ---------- */
 const F=$('#finger');
@@ -839,6 +869,7 @@ const D={
   gsap.to(F,{top:'-=120',duration:.8,ease:'power1.inOut'}); await new Promise(r=>gsap.to($('#bs'),{scrollTop:140,duration:.8,ease:'power1.inOut',onComplete:r})); await sleep(700);
   await new Promise(r=>gsap.to($('#bs'),{scrollTop:0,duration:.6,ease:'std',onComplete:r}));
   await fingerTo('.tab[data-tab="home"]'); await tapF(); goTab('home'); await sleep(500); fingerOff(); },
+ async again(){ await prepHome(); const c=$('.bchip:nth-child(2)'); await fingerTo(c); await tapF(); fingerOff(); openBiz(c); await sleep(1500); closeBiz(); await sleep(600); },
  async refresh(){ await prepHome(); await fingerTo('#hs',0,-120); startPull(0); const o={d:0};
   gsap.to(F,{top:'+=170',duration:.8,ease:'power1.out'}); await new Promise(r=>gsap.to(o,{d:230*SC,duration:.8,ease:'power1.out',onUpdate:()=>movePull(o.d),onComplete:r})); fingerOff(); await endPull(); await sleep(300); }
 };
@@ -851,7 +882,8 @@ const TRIES=[
  ['swipe','Swipe back from anywhere','Drag right anywhere on the page. Past a third, or with a flick, it slides away; otherwise it springs back.','Haptic: none'],
  ['search','Search from the tab bar','The round glass button grows into the search screen; type and results appear as you go.','Haptic: none'],
  ['tabs','Switch tabs','The glass lens springs to the new tab and its icon turns from grey to colour with a bounce. Bookings has a large title that shrinks into the bar.','Haptic: selection click'],
- ['refresh','Pull to refresh','Pull down at the top: the Ribbon B draws in white on the violet, completes at the threshold, then its loop slides while loading.','Haptic: light impact at the threshold']
+ ['again','Book again','Under the search, one tap takes you back to a place you use. Swipe the row sideways for more.','Haptic: none'],
+ ['refresh','Pull to refresh','Pull down at the top: the Ribbon B is written as one line, straight up the stem, round the top, then the bottom curve, complete at the threshold. While loading it is wiped and written again.','Haptic: light impact at the threshold']
 ];
 $('#tries').innerHTML=TRIES.map(([k,n,d,h])=>`<li data-k="${k}"><div><b>${n}</b><p>${d}</p><p class="h">${h}</p></div><button data-k="${k}">Show me</button></li>`).join('');
 let busy=false;
@@ -862,6 +894,7 @@ $$('#tries button').forEach(b=>b.addEventListener('click',()=>run([b.dataset.k])
 $('#tour').addEventListener('click',()=>run(TRIES.map(t=>t[0])));
 $('#reset').addEventListener('click',()=>{ if(sSrc) closeSearch(); if(bizSrc) closeBiz(); if(ctxCard) closeCtx(); goTab('home'); hs.scrollTop=0; onScroll(); arrive(); });
 $('#rm').addEventListener('change',e=>{RM=e.target.checked;});
+$('#lite').addEventListener('change',e=>$('#scr').classList.toggle('lite',e.target.checked));
 
 /* ---------- fit the phone ---------- */
 function fit(){ const box=$('#devbox'), avail=Math.min(box.parentElement.clientWidth,440), h=Math.max(480,innerHeight-40);
@@ -875,6 +908,7 @@ document.fonts.ready.then(()=>{
  TABS.forEach(([t,l])=>labW[t]=Math.ceil(m.measureText(l).width));
  layoutTabs(false); DOCK_AT=$('#sWrap').offsetTop-54; onScroll(); setStatus();
  const q=new URLSearchParams(location.search);
+ if(q.has('lite')){$('#lite').checked=true;$('#scr').classList.add('lite');}
  if(q.has('demo')){ gsap.ticker.lagSmoothing(0); setInterval(()=>gsap.ticker.tick(),16); RM=q.has('rm'); run(q.get('demo').split(',')); if(q.has('stop')) gsap.delayedCall(+q.get('stop'),()=>{gsap.globalTimeline.pause();}); }
  else arrive();
 });

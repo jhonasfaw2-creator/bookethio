@@ -357,7 +357,7 @@ Prototype: `docs/design/prototypes/provider.html`. Open listing: any business th
 
 1. **About your business.**
    - Kind of business: one tap on a glass icon. "Other" opens "What do you do?".
-   - Name, area chips, street or landmark, and the phone from sign-in.
+   - Name, area chips or "Another area" to type their own (stored as free text in `location`), street or landmark, and the phone from sign-in.
    - Hours: a switch per day and one time for all open days, with an optional lunch break.
    - How many customers at the same time (`capacity`).
 2. **What you offer.**

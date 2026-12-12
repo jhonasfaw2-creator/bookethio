@@ -112,6 +112,8 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 @keyframes pop{from{transform:translateY(5px) scale(.6);opacity:0}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{height:40px;padding:0 15px;border-radius:20px;border:1px solid #DDDDDD;font:500 14px Inter;transition:background-color .15s,color .15s,border-color .15s}
+#areaBox{overflow:hidden;height:0}
+.chips button{display:inline-flex;align-items:center}
 .chips button.on{background:#222;color:#fff;border-color:#222}
 .hint{font:400 13px/19px Inter;color:#6A6A6A;margin-top:8px}
 /* hours */
@@ -278,7 +280,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <thead><tr><th style="width:24%">Step</th><th>What the owner does</th><th style="width:26%">Server</th></tr></thead>
    <tbody>
     <tr><td>Kind of business</td><td>One tap on a glass icon. "Other" opens one line: "What do you do?"</td><td><code>categoryId</code>; "Other" and its name are <b>new</b></td></tr>
-    <tr><td>Name and place</td><td>Business name, area chips, a street or landmark, the phone from sign-in</td><td><code>name</code>, <code>location</code>, <code>fullAddress</code>, <code>phone</code></td></tr>
+    <tr><td>Name and place</td><td>Business name, area chips or "Another area" to type their own, a street or landmark, the phone from sign-in</td><td><code>name</code>, <code>location</code>, <code>fullAddress</code>, <code>phone</code></td></tr>
     <tr><td>Hours</td><td>A switch per day, one time for all days, an optional lunch break, and how many customers at once</td><td><code>working_hours</code> (with break), <code>capacity</code> 1 to 50</td></tr>
     <tr><td>Services</td><td>Name, length and price. A premium switch opens a second list with what's included; only then the dark card shows on the page, and the preview shows it as you go</td><td><code>services</code>; premium flag and included items are <b>new</b></td></tr>
     <tr><td>Deposit</td><td>Part of the price (10 to 100%) or a fixed amount, with a live example in birr, and the free-cancel window</td><td><code>depositType</code>, <code>depositValue</code>, <code>cancelWindowHours</code></td></tr>
@@ -391,7 +393,8 @@ const V={
   <div id="otherBox" style="${S.type==='all'?'height:auto':''}"><label class="fl">What do you do?</label><div class="field" id="fOther" data-sample="Tailor">${S.other||'<span class="phd">For example: tailor, vet, lawyer</span>'}</div><p class="hint">We'll show it on your page and use it to find the right customers.</p></div>`,
  place:()=>`<h2>Name and place</h2><p class="lead">How customers will see you, and how they find you.</p>
   <label class="fl">Business name</label><div class="field" id="fName" data-sample="Lulit Beauty Salon">${S.name||'<span class="phd">Your business name</span>'}</div>
-  <label class="fl">Area</label><div class="chips" id="areas">${AREAS.map(a=>`<button class="${S.area===a?'on':''}">${a}</button>`).join('')}</div>
+  <label class="fl">Area</label><div class="chips" id="areas">${AREAS.map(a=>`<button class="${S.area===a?'on':''}">${a}</button>`).join('')}<button id="areaOther" class="${S.areaOwn?'on':''}">${ph('plus:bold',14)}&nbsp;Another area</button></div>
+  <div id="areaBox" style="${S.areaOwn?'height:auto':''}"><label class="fl">Your area</label><div class="field" id="fArea" data-sample="Ayat">${S.areaOwn?S.area:'<span class="phd">Type your area</span>'}</div><p class="hint">Customers can search for it, just like the areas above.</p></div>
   <label class="fl">Street or landmark</label><div class="field" id="fAddr" data-sample="Near Edna Mall, 2nd floor">${S.addr||'<span class="phd">Optional</span>'}</div>
   <label class="fl">Phone for customers</label><div class="field"><span class="pre">+251</span>911 234 567</div><p class="hint">The number you signed in with. You can change it later.</p>`,
  hours:()=>`<h2>When are you open?</h2><p class="lead">Customers can only pick times inside these hours.</p>
@@ -467,7 +470,9 @@ function bind(name,el){ phAll(el);
    if((S.type==='all')!==(was==='all')) openH($('#otherBox'),S.type==='all'); refresh(); }));
   field($('#fOther'),'other'); }
  if(name==='place'){ field($('#fName'),'name'); field($('#fAddr'),'addr');
-  el.querySelectorAll('#areas button').forEach(b=>b.addEventListener('click',()=>{ S.area=b.textContent; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); refresh(); })); }
+  el.querySelectorAll('#areas button:not(#areaOther)').forEach(b=>b.addEventListener('click',()=>{ S.area=b.textContent; const was=S.areaOwn; S.areaOwn=false; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); if(was) openH($('#areaBox'),false); refresh(); }));
+  $('#areaOther').addEventListener('click',()=>{ const b=$('#areaOther'); if(S.areaOwn) return; S.areaOwn=true; S.area=$('#fArea').dataset.v||null; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); openH($('#areaBox'),true); refresh(); });
+  $('#fArea').addEventListener('click',async()=>{ if($('#fArea').dataset.busy) return; $('#fArea').dataset.busy=1; await typeInto($('#fArea'),$('#fArea').dataset.sample); S.area='Ayat'; delete $('#fArea').dataset.busy; refresh(); }); }
  if(name==='hours'){ el.querySelectorAll('.hr').forEach(r=>{ const i=+r.dataset.i, h=S.hours[i];
    r.querySelector('.sw').addEventListener('click',()=>{ h.on=!h.on; setSw(r.querySelector('.sw'),h.on); r.classList.toggle('off',!h.on); roll(r.querySelector('.tm span'),h.on?hm(h.o)+' – '+hm(h.c):'Closed'); refresh(); });
    r.querySelector('.tm').addEventListener('click',()=>{ if(!h.on) return; openHours(i); }); });
@@ -566,6 +571,7 @@ const D={
  async finish(){ if(S.step!==5) await D.offer(); await next(); await tap('.bank[data-b="0"]',700); await tap('#fAcct',900); await tap('#fAName',900); await next();
   await tap('#pProf',1000); await tap('#pCover',1000); await tap('[data-g="0"]',900); await tap('[data-g="1"]',900); await next(); await sleep(900); await tap('#fNext',3400); off(); },
  async other(){ await resetAll(); await sleep(600); await next(); await tap('.type[data-t="all"]',600); await tap('#fOther',1200); off(); },
+ async area(){ await resetAll(); S.type='beauty'; await go(2,1); await sleep(700); await tap('#fName',1000); await tap('#areaOther',700); await tap('#fArea',1400); off(); },
  async premium(){ await resetAll(); S.type='beauty'; S.name='Lulit Beauty Salon'; S.area='Kazanchis'; S.svcs=[REG[0].slice(),REG[1].slice()]; await go(4,1); await sleep(700);
   await tap('#premSw',900); await tap('#addVip',800); await tap('#sN',700); await tap('#sD button:nth-child(4)',300); await tap('#sP',600); await tap('#sK button:nth-child(1)',250); await tap('#sK button:nth-child(2)',300); await tap('#sGo',900); await new Promise(r=>gsap.to(cur.querySelector('.sc'),{scrollTop:2000,duration:.8,ease:'std',onComplete:r})); await sleep(1200); off(); },
  async deposit(){ await resetAll(); S.type='beauty'; S.svcs=[REG[0].slice()]; await go(5,1); await sleep(700); await tap('#dP',600); await tap('#dP',600); await tap('#dSeg button:nth-child(3)',700); await tap('#dP',600); await tap('#dSeg button:nth-child(2)',700); off(); },
@@ -576,6 +582,7 @@ const TRIES=[
  ['offer','What you offer','Two services, premium turned on with its own list: the dark card drops into the preview. Then the deposit with a live birr example.'],
  ['finish','Photos and go live','Bank and account, profile, cover and two more photos, the review page, then Go live with the pen-line B.'],
  ['other','"Other" business','For businesses BOTA has no icon for: one line, "What do you do?"'],
+ ['area','Your own area','Not in the list? "Another area" opens one line to type it.'],
  ['premium','Premium on','Turn premium on and add one: the list opens, the dark card shows on the preview only now.'],
  ['deposit','Deposit','Percent up and down, then a fixed amount; the example rolls to the new birr.'],
  ['photos','Photos','A shimmer while it uploads, the photo scales in, the count bar fills.']

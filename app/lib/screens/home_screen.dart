@@ -684,13 +684,18 @@ class _Heading extends StatelessWidget {
                   onTap: onTitleTap,
                   child: Row(
                     children: <Widget>[
+                      // Shrinks to fit rather than cutting the area name
+                      // off when the phone uses a large font.
                       Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.titleMedium.copyWith(
-                            fontWeight: FontWeight.w700,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            style: AppTypography.titleMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),

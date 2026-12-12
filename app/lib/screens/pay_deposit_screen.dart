@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
+import '../design_system/widgets/pen_loader.dart';
+import '../widgets/booking_flow_parts.dart';
 import '../models/booking_models.dart';
 import '../models/service_model.dart';
 import '../services/api_client.dart';
@@ -187,216 +192,303 @@ class _PayDepositScreenState extends State<PayDepositScreen>
   Widget build(BuildContext context) {
     final DepositInfo? deposit = _deposit;
     final CustomerBookingModel booking = widget.booking;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Pay the deposit')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: <Widget>[
-          _AmountCard(booking: booking, deposit: deposit),
-          const SizedBox(height: 12),
-          _HoldBanner(payBy: _payBy, now: widget.now(), timeOver: _timeOver),
-          const SizedBox(height: 20),
-          if (_timeOver)
-            const SizedBox.shrink()
-          else if (_loadError != null)
-            _Notice(
-              text: _loadError!,
+    final String amount = deposit == null ? '' : formatEtb(deposit.amountETB);
+    final List<String> methods = _methods ?? const <String>[];
+
+    return FlowPage(
+      title: 'Pay the deposit',
+      bottom: _timeOver
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                BotaButton(
+                  label: _opened
+                      ? 'Open the payment page again'
+                      : 'Pay $amount'.trim(),
+                  icon: _opened ? null : BotaIcons.lockSimpleFill,
+                  loading: _starting,
+                  onPressed: _method == null || _starting ? null : _pay,
+                ),
+                if (_opened) ...<Widget>[
+                  const SizedBox(height: 8),
+                  BotaButton(
+                    label: _checking ? 'Checking…' : "I've paid, check now",
+                    style: BotaButtonStyle.ghost,
+                    onPressed: _checking ? null : _check,
+                  ),
+                ],
+              ],
+            ),
+      children: <Widget>[
+        _HoldRow(payBy: _payBy, now: widget.now(), timeOver: _timeOver),
+        if (_message != null) FlowNotice(_message!),
+        const SizedBox(height: 14),
+        BookingCard(
+          provider: booking.provider,
+          serviceLine: booking.service.name,
+          rows: <(String, String)>[
+            ('Date', booking.formattedDate),
+            ('Time', booking.slot.formattedTime),
+          ],
+        ),
+        if (deposit != null) ...<Widget>[
+          const FlowTitle('Price'),
+          PriceLine('Pay now', formatEtb(deposit.amountETB), strong: true),
+          PriceLine('At the business', formatEtb(deposit.payAtBusinessETB)),
+        ],
+        if (_opened && !_timeOver)
+          const _Waiting()
+        else if (!_timeOver) ...<Widget>[
+          const FlowTitle('Pay with'),
+          if (_loadError != null)
+            FlowNotice(
+              _loadError!,
               action: TextButton(
                 onPressed: _loadMethods,
                 child: const Text('Try again'),
               ),
             )
           else if (_methods == null)
-            const Center(child: CircularProgressIndicator())
-          else if (_methods!.isEmpty)
-            const _Notice(
-              text:
-                  "Paying in the app isn't available right now. Please try again later.",
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: PenLoader(size: 48)),
+            )
+          else if (methods.isEmpty)
+            const FlowNotice(
+              "Paying in the app isn't available right now. Please try again later.",
             )
           else ...<Widget>[
-            Text('How do you want to pay?', style: AppTypography.titleSmall),
-            const SizedBox(height: 8),
-            RadioGroup<String>(
-              groupValue: _method,
-              onChanged: (String? m) => setState(() => _method = m),
-              child: Column(
-                children: <Widget>[
-                  for (final String m in _methods!)
-                    _MethodTile(method: m, selected: m == _method),
-                ],
+            for (final String m in methods)
+              _MethodTile(
+                method: m,
+                selected: m == _method,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _method = m);
+                },
               ),
-            ),
-          ],
-          if (_message != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _Notice(text: _message!),
-          ],
-          if (deposit != null) ...<Widget>[
-            const SizedBox(height: 20),
-            _PolicyText(deposit: deposit),
+            if (!methods.contains('telebirr')) const _ComingSoonTile(),
+            const _SecureNote(),
           ],
         ],
-      ),
-      bottomNavigationBar: _timeOver
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    FilledButton(
-                      onPressed: _method == null || _starting ? null : _pay,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      child: _starting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: AppColors.onPrimary,
-                              ),
-                            )
-                          : Text(
-                              _opened
-                                  ? 'Open the payment page again'
-                                  : 'Pay ${deposit == null ? '' : formatEtb(deposit.amountETB)}'
-                                        .trim(),
-                            ),
-                    ),
-                    if (_opened) ...<Widget>[
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: _checking ? null : _check,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        child: Text(
-                          _checking ? 'Checking…' : "I've paid, check now",
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+        if (deposit != null) ...<Widget>[
+          const FlowTitle('Cancelling'),
+          _PolicyText(deposit: deposit),
+        ],
+      ],
     );
   }
 }
 
 const Map<String, (String, String)> _methodLabels = <String, (String, String)>{
-  'chapa': ('Chapa', 'telebirr, mobile banking or a card'),
+  'chapa': ('Chapa', 'telebirr, CBE Birr or a bank card'),
   'telebirr': ('telebirr', 'Pay from your telebirr wallet'),
   'mock': ('Test payment', 'Development only: no money moves'),
 };
 
+/// A way to pay, with an ink ring that fills when chosen (choices are ink;
+/// violet is kept for the Pay button).
 class _MethodTile extends StatelessWidget {
-  const _MethodTile({required this.method, required this.selected});
+  const _MethodTile({
+    required this.method,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String method;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final (String title, String subtitle) = _methodLabels[method]!;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.border,
-            width: selected ? 1.5 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$title, $subtitle',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? AppColors.textPrimary : const Color(0xFFDDDDDD),
+              width: selected ? 2 : 1,
+            ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: RadioListTile<String>(
-          value: method,
-          title: Text(title, style: AppTypography.titleSmall),
-          subtitle: Text(subtitle, style: AppTypography.bodySmall),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: AppTypography.titleSmall.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.textPrimary
+                        : const Color(0xFFB9B9BE),
+                    width: selected ? 7 : 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _AmountCard extends StatelessWidget {
-  const _AmountCard({required this.booking, required this.deposit});
-
-  final CustomerBookingModel booking;
-  final DepositInfo? deposit;
+/// telebirr direct waits for Ethio Telecom's merchant approval.
+class _ComingSoonTile extends StatelessWidget {
+  const _ComingSoonTile();
 
   @override
   Widget build(BuildContext context) {
-    final DepositInfo? d = deposit;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(booking.provider.name, style: AppTypography.titleSmall),
-          const SizedBox(height: 2),
-          Text(
-            '${booking.service.name} · ${booking.formattedDate} · ${booking.slot.formattedTime}',
-            style: AppTypography.bodySmall,
-          ),
-          if (d != null) ...<Widget>[
-            const Divider(height: 24),
-            _AmountRow(
-              label: 'Pay now',
-              value: formatEtb(d.amountETB),
-              strong: true,
+    return Opacity(
+      opacity: 0.5,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFDDDDDD)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'telebirr',
+                    style: AppTypography.titleSmall.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Straight from your wallet',
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            _AmountRow(
-              label: 'At the business',
-              value: formatEtb(d.payAtBusinessETB),
+            Text(
+              'Coming soon',
+              style: AppTypography.labelMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _AmountRow extends StatelessWidget {
-  const _AmountRow({
-    required this.label,
-    required this.value,
-    this.strong = false,
-  });
-
-  final String label;
-  final String value;
-  final bool strong;
+class _SecureNote extends StatelessWidget {
+  const _SecureNote();
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: <Widget>[
-      Expanded(child: Text(label, style: AppTypography.bodyMedium)),
-      Text(
-        value,
-        style: strong
-            ? AppTypography.titleMedium.copyWith(color: AppColors.primary)
-            : AppTypography.bodyMedium,
-      ),
-    ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.only(top: 2),
+          child: Icon(
+            BotaIcons.lockSimpleFill,
+            size: 14,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Chapa opens its secure page, where you pay with telebirr, CBE '
+            'Birr or a bank card. BOTA never sees your PIN or card number.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
-/// "Your time is held for 12:34" — or that it's over.
-class _HoldBanner extends StatelessWidget {
-  const _HoldBanner({
+/// Shown after the payment page opens: the pen-line loader while the
+/// server waits to hear from Chapa.
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 22),
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+    decoration: BoxDecoration(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
+      children: <Widget>[
+        const PenLoader(size: 64, semanticsLabel: 'Waiting for the payment'),
+        const SizedBox(height: 12),
+        Text(
+          'Finish paying on Chapa',
+          style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          "Come back here when you're done. We confirm your booking as soon "
+          'as Chapa tells us.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A ring that empties as the hold runs out, and the words beside it.
+class _HoldRow extends StatelessWidget {
+  const _HoldRow({
     required this.payBy,
     required this.now,
     required this.timeOver,
@@ -406,27 +498,39 @@ class _HoldBanner extends StatelessWidget {
   final DateTime now;
   final bool timeOver;
 
+  /// The server holds an unpaid booking for 15 minutes.
+  static const Duration _hold = Duration(minutes: 15);
+
   @override
   Widget build(BuildContext context) {
     final DateTime? until = payBy;
     if (until == null) return const SizedBox.shrink();
     final Duration left = until.difference(now);
+    final double share = timeOver
+        ? 0
+        : (left.inMilliseconds / _hold.inMilliseconds).clamp(0.0, 1.0);
     final String text = timeOver
         ? 'The time to pay is over and this time was released. Please book again.'
         : 'We hold this time for you for ${_mmss(left)}. Pay before then to confirm it.';
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: timeOver ? AppColors.errorSoft : AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: <Widget>[
-          Icon(
-            timeOver ? Icons.timer_off_outlined : Icons.timer_outlined,
-            color: timeOver ? AppColors.error : AppColors.primary,
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              value: share,
+              strokeWidth: 3.5,
+              backgroundColor: AppColors.primaryMuted,
+              color: timeOver ? AppColors.error : AppColors.primary,
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
@@ -453,33 +557,10 @@ class _PolicyText extends StatelessWidget {
   final DepositInfo deposit;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => FlowText(
     'Free cancellation until ${formatDayTime(deposit.freeCancelUntil)}: '
     'your deposit comes back to you, or you can move the booking once. '
     'After that, or if you don\'t come, the business keeps the deposit.',
-    style: AppTypography.bodySmall,
-  );
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceAlt,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      children: <Widget>[
-        Expanded(child: Text(text, style: AppTypography.bodyMedium)),
-        ?action,
-      ],
-    ),
   );
 }
 

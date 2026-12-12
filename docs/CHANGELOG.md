@@ -4,6 +4,36 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-12
 
+**Booking flow (UI redesign, step 3 of 5).** Follows the approved booking prototype.
+- **Business page:**
+  - swipeable photos with a "1 / 5" counter under glass Back, Share and Save;
+  - a white sheet over the photos with the profile photo on its edge;
+  - name, rating, area, distance and today's hours;
+  - Call, Directions, Share and Save tiles;
+  - services with a "+" that turns into a check;
+  - free times today, the deposit and cancelling rule in plain words, and reviews;
+  - a floating glass bar with "From ETB …" and Book.
+- **Choose a time:** a sheet over the business page with:
+  - service chips;
+  - a 14-day strip, with closed days struck through;
+  - times grouped Morning, Afternoon and Evening;
+  - "Next free" on full days;
+  - a glass bar whose summary rolls to the new choice.
+
+  Choices are ink; violet is kept for Continue.
+- **Review and pay:**
+  - the booking card with Change;
+  - the price split (deposit now, the rest at the business) and the cancelling rule;
+  - a glass "Pay ETB …" bar.
+- **Paying:**
+  - a ring that empties as the 15-minute hold runs out;
+  - ink radio choices for Chapa and test payment, plus telebirr marked "Coming soon";
+  - the secure-page note;
+  - the Ribbon B pen-line loader while BOTA waits for Chapa.
+- **You're booked:** the violet circle springs in, two rings spread, and the check draws; then the ticket with the code to show at the business, plus Directions, Share and Bookings.
+- Sign-in is still asked for only after a time is chosen.
+- App: 186 tests.
+
 **Home header: tried an Airbnb-style top, went back to the soft glow (B).**
 - The Airbnb-style top (search pill and category strip) was built and tried on the phone; the owner chose B instead, so Home is back to the white page with a soft violet glow.
 - Then, at the owner's request: the Ribbon B is gone; the top is a soft lavender panel with large rounded bottom corners, ending halfway down the search, with three faint rings in the corner. Category icons are smaller (50 instead of 64) with tighter rows.

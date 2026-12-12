@@ -225,11 +225,10 @@ void main() {
             ),
           ),
         );
-        expect(
-          find.text('ETB 50 now · ETB 200 at the business'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Book and pay ETB 50'));
+        expect(find.text('Deposit, pay now'), findsOneWidget);
+        expect(find.text('ETB 50'), findsOneWidget);
+        expect(find.text('ETB 200'), findsOneWidget);
+        await tester.tap(find.text('Pay ETB 50'));
         await tester.pumpAndSettle();
         expect(payOpened, 1);
         expect(find.text('Pay to confirm'), findsOneWidget);
@@ -254,9 +253,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Book and pay ETB 50'));
+      await tester.tap(find.text('Pay ETB 50'));
       await tester.pumpAndSettle();
-      expect(find.text('Booking confirmed!'), findsOneWidget);
+      expect(find.text("You're booked"), findsOneWidget);
     });
   });
 

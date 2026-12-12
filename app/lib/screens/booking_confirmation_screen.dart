@@ -1,30 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/app_motion.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
 import '../models/booking_models.dart';
 import '../models/service_model.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/idempotency_key.dart';
-import '../widgets/verified_badge.dart';
+import '../services/links.dart';
+import '../widgets/booking_flow_parts.dart';
 import 'pay_deposit_screen.dart';
 
-/// Booking confirmation screen (§20): review summary → success.
+/// Review and pay, then "You're booked" (approved booking prototype).
 ///
-/// Phase 1 renders the full booking summary — business, service, date &
-/// time, duration, ETB price, location, customer info — with a sticky
-/// **Confirm Booking** action and an affordance to go back and change the
-/// selected date/time (a plain pop: the booking screen underneath keeps
-/// its selection state, so the customer lands exactly where they left).
-///
-/// Phase 2 is the polished **Booking Successful** state: confirmation
-/// message, booking details, reference number, and the two exits —
-/// "View My Booking" and "Back to Home".
-///
-/// When the business asks for a deposit, booking holds the time and opens
-/// [PayDepositScreen]; paying confirms the booking (BOTA decision 25).
+/// Review shows the booking card with Change, the price split (the deposit
+/// paid now and the rest at the business) and the cancelling rule, with a
+/// glass Pay bar. Paying holds the time on the server and opens
+/// [PayDepositScreen]; once paid, the page becomes "You're booked": a
+/// violet circle springs in, the check draws, and the ticket shows the
+/// code to show at the business.
 class BookingConfirmationScreen extends StatefulWidget {
   const BookingConfirmationScreen({
     super.key,
@@ -56,10 +57,10 @@ class BookingConfirmationScreen extends StatefulWidget {
   final Future<CustomerBookingModel> Function(BookingDraftModel draft)?
   onConfirm;
 
-  /// Invoked by "View My Booking" — the host navigates to the Bookings tab.
+  /// Opens the Bookings tab.
   final VoidCallback? onViewBooking;
 
-  /// Invoked by "Back to Home" — the host navigates to the Home tab.
+  /// Back to Home (Done).
   final VoidCallback? onBackToHome;
 
   @override
@@ -72,6 +73,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   String? _reference;
   String? _submitError;
   bool _pendingApproval = false;
+  CustomerBookingModel? _booking;
 
   /// Booked, but the customer left the pay step: the time is only held.
   DateTime? _heldUntil;
@@ -80,10 +82,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   /// gets the same booking back instead of a second one.
   String _attemptKey = newIdempotencyKey();
 
-  bool get _isAmharic => Localizations.localeOf(context).languageCode == 'am';
-
   Future<void> _handleConfirm() async {
     if (_submitting) return;
+    HapticFeedback.lightImpact();
     setState(() {
       _submitting = true;
       _submitError = null;
@@ -95,11 +96,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
         booking = await handler(widget.draft);
       } else {
         final draft = widget.draft;
-        final scheduledAt = DateTime.parse(draft.slot.id);
         booking = await CustomerApi.instance.createBooking(
           providerId: draft.provider.id,
           serviceId: draft.service.id,
-          scheduledAt: scheduledAt,
+          scheduledAt: DateTime.parse(draft.slot.id),
           idempotencyKey: _attemptKey,
         );
       }
@@ -109,7 +109,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
         setState(() {
           _submitError =
               error.code == 'SLOT_TAKEN' || error.code == 'SLOT_UNAVAILABLE'
-              ? 'That time is no longer available. Go back and choose another slot.'
+              ? 'Someone just took that time. Tap Change and pick another.'
               : error.message;
         });
       }
@@ -130,6 +130,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       if (paid == null) {
         setState(() {
           _heldUntil = booking!.deposit?.payBy;
+          _booking = booking;
           _reference = booking.reference ?? booking.id;
         });
         return;
@@ -137,7 +138,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       booking = paid;
     }
 
+    HapticFeedback.mediumImpact();
     setState(() {
+      _booking = booking;
       _pendingApproval = booking!.status == BookingStatus.pending;
       _reference = booking.reference ?? booking.id;
     });
@@ -152,558 +155,466 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     ),
   );
 
-  void _handleChangeDateTime() {
-    // Pop back to the booking screen — its state (selected day, selected
-    // slot) is alive underneath, so the customer resumes mid-flow.
-    Navigator.of(context).maybePop();
-  }
+  void _goHome() =>
+      (widget.onBackToHome ??
+      () => Navigator.of(
+        context,
+      ).popUntil((Route<dynamic> route) => route.isFirst))();
 
   @override
   Widget build(BuildContext context) {
+    final String? reference = _reference;
+    if (reference != null) {
+      return _BookedView(
+        draft: widget.draft,
+        booking: _booking,
+        reference: reference,
+        pendingApproval: _pendingApproval,
+        heldUntil: _heldUntil,
+        onDone: _goHome,
+        onViewBooking:
+            widget.onViewBooking ??
+            () => Navigator.of(
+              context,
+            ).popUntil((Route<dynamic> route) => route.isFirst),
+      );
+    }
+
     final BookingDraftModel draft = widget.draft;
+    final ServiceModel s = draft.service;
+    final double? deposit = s.depositETB;
+    final bool pays = deposit != null && deposit > 0;
+    final String payLabel = pays
+        ? 'Pay ${s.formattedDeposit}'
+        : 'Confirm booking';
+
+    return FlowPage(
+      title: pays ? 'Review and pay' : 'Review',
+      bottom: BotaButton(
+        label: payLabel,
+        icon: pays ? BotaIcons.lockSimpleFill : null,
+        loading: _submitting,
+        onPressed: _submitting ? null : _handleConfirm,
+      ),
+      children: <Widget>[
+        if (_submitError != null) FlowNotice(_submitError!, error: true),
+        if (_submitError != null) const SizedBox(height: 12),
+        BookingCard(
+          provider: draft.provider,
+          serviceLine: '${s.name} · ${s.formattedDuration}',
+          rows: <(String, String)>[
+            ('Date', draft.formattedDate),
+            ('Time', _timeRange(draft)),
+            ('Where', draft.provider.fullAddress ?? draft.provider.location),
+            if (widget.customerName.isNotEmpty ||
+                widget.customerPhone.isNotEmpty)
+              (
+                'Booked for',
+                widget.customerName.isNotEmpty
+                    ? widget.customerName
+                    : widget.customerPhone,
+              ),
+          ],
+          onChange: () => Navigator.of(context).maybePop(),
+        ),
+        const FlowTitle('Price'),
+        PriceLine(s.name, s.formattedPrice),
+        if (pays) ...<Widget>[
+          PriceLine('Deposit, pay now', s.formattedDeposit!, strong: true),
+          PriceLine(
+            'Pay at the business',
+            formatEtb(math.max(0, s.priceETB - deposit)),
+          ),
+        ] else
+          const PriceLine('Pay at the business', 'All of it'),
+        const FlowTitle('Cancelling'),
+        FlowText(
+          pays
+              ? 'Cancel in good time and your deposit comes back, or move '
+                    'the booking once. Cancel late or don\'t come, and the '
+                    'business keeps the deposit. You\'ll see the exact '
+                    'deadline before you pay.'
+              : 'Free to cancel or move any time before your appointment.',
+        ),
+      ],
+    );
+  }
+}
+
+/// "10:30 AM to 11:30 AM".
+String _timeRange(BookingDraftModel d) {
+  final int start = d.slot.hour * 60 + d.slot.minute;
+  final int end = start + d.service.durationMinutes;
+  String fmt(int m) {
+    final int h = (m ~/ 60) % 24;
+    final String mm = (m % 60).toString().padLeft(2, '0');
+    return '${h % 12 == 0 ? 12 : h % 12}:$mm ${h < 12 ? 'AM' : 'PM'}';
+  }
+
+  return '${fmt(start)} to ${fmt(end)}';
+}
+
+// ── You're booked ────────────────────────────────────────────────────────────
+
+class _BookedView extends StatelessWidget {
+  const _BookedView({
+    required this.draft,
+    required this.booking,
+    required this.reference,
+    required this.pendingApproval,
+    required this.heldUntil,
+    required this.onDone,
+    required this.onViewBooking,
+  });
+
+  final BookingDraftModel draft;
+  final CustomerBookingModel? booking;
+  final String reference;
+  final bool pendingApproval;
+  final DateTime? heldUntil;
+  final VoidCallback onDone;
+  final VoidCallback onViewBooking;
+
+  @override
+  Widget build(BuildContext context) {
+    final EdgeInsets pad = MediaQuery.paddingOf(context);
+    final bool held = heldUntil != null;
+    final DepositInfo? deposit = booking?.deposit;
+    final String title = held
+        ? 'Pay to confirm'
+        : pendingApproval
+        ? 'Request sent!'
+        : "You're booked";
+    final String body = held
+        ? 'We hold this time until ${formatDayTime(heldUntil!)}. Pay the '
+              'deposit from Bookings before then, or the time is released.'
+        : pendingApproval
+        ? '${draft.provider.name} will look at your request. '
+              "We'll text you when they answer."
+        : "${draft.provider.name} has your time. We'll text you a reminder "
+              'the day before.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _reference == null
-          ? AppBar(
-              title: Text(_isAmharic ? 'ማረጋገጫ' : 'Confirm booking'),
-              leading: IconButton(
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back),
-              ),
-            )
-          : null, // success phase is a dead end — no back affordance
-      body: _reference == null
-          ? _SummaryView(
-              draft: draft,
-              customerName: widget.customerName,
-              customerPhone: widget.customerPhone,
-              isAmharic: _isAmharic,
-              onChangeDateTime: _handleChangeDateTime,
-              errorMessage: _submitError,
-            )
-          : _SuccessView(
-              draft: draft,
-              reference: _reference!,
-              isAmharic: _isAmharic,
-              pendingApproval: _pendingApproval,
-              heldUntil: _heldUntil,
-              // Demo fallbacks for an unwired host — exit the dead end.
-              onViewBooking:
-                  widget.onViewBooking ??
-                  () => Navigator.of(
-                    context,
-                  ).popUntil((Route<dynamic> route) => route.isFirst),
-              onBackToHome:
-                  widget.onBackToHome ??
-                  () => Navigator.of(
-                    context,
-                  ).popUntil((Route<dynamic> route) => route.isFirst),
-            ),
-      // Sticky confirm bar only while reviewing (§19.3.7).
-      bottomNavigationBar: _reference == null
-          ? BottomAppBar(
-              color: AppColors.surface,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: _submitting ? null : _handleConfirm,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    textStyle: AppTypography.labelLarge.copyWith(fontSize: 16),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(20, pad.top + 12, 20, 16),
+              children: <Widget>[
+                Center(child: _BookedMark(waiting: held || pendingApproval)),
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.titleLarge.copyWith(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
                   ),
-                  child: _submitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.onPrimary,
-                          ),
-                        )
-                      : Text(
-                          draft.service.depositETB != null
-                              ? 'Book and pay ${draft.service.formattedDeposit}'
-                              : (_isAmharic
-                                    ? 'ቦታ ማስያዙን አረጋግጥ'
-                                    : 'Confirm Booking'),
-                        ),
                 ),
-              ),
-            )
-          : null,
+                const SizedBox(height: 8),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyLarge.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                BookingCard(
+                  provider: draft.provider,
+                  serviceLine:
+                      '${draft.service.name} · ${draft.service.formattedDuration}',
+                  rows: <(String, String)>[
+                    ('Date', draft.formattedDate),
+                    ('Time', draft.formattedTime),
+                    if (deposit != null && deposit.paid) ...<(String, String)>[
+                      ('Paid now', formatEtb(deposit.amountETB)),
+                      ('At the business', formatEtb(deposit.payAtBusinessETB)),
+                    ] else
+                      ('Price', draft.formattedPrice),
+                  ],
+                  footer: _Code(reference: reference),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _Shortcut(
+                        icon: BotaIcons.navigationArrowFill,
+                        label: 'Directions',
+                        onTap: () => openLink(
+                          context,
+                          mapsUri(
+                            '${draft.provider.name}, '
+                            '${draft.provider.fullAddress ?? draft.provider.location}',
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _Shortcut(
+                        icon: BotaIcons.shareNetworkFill,
+                        label: 'Share',
+                        onTap: () => SharePlus.instance.share(
+                          ShareParams(
+                            text:
+                                '${draft.service.name} at ${draft.provider.name}, '
+                                '${draft.formattedDate} at ${draft.formattedTime}. '
+                                'Booked on BOTA.',
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _Shortcut(
+                        icon: BotaIcons.calendarCheck,
+                        label: 'Bookings',
+                        onTap: onViewBooking,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, pad.bottom + 16),
+            child: BotaButton(label: 'Done', onPressed: onDone),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// ── Phase 1: review summary ──────────────────────────────────────────────────
+/// "Show this at the business" with the booking code; tap to copy.
+class _Code extends StatelessWidget {
+  const _Code({required this.reference});
 
-/// Review summary: business header card, detail rows, change affordance.
-class _SummaryView extends StatelessWidget {
-  const _SummaryView({
-    required this.draft,
-    required this.customerName,
-    required this.customerPhone,
-    required this.isAmharic,
-    required this.onChangeDateTime,
-    this.errorMessage,
-  });
-
-  final BookingDraftModel draft;
-  final String customerName;
-  final String customerPhone;
-  final bool isAmharic;
-  final VoidCallback onChangeDateTime;
-  final String? errorMessage;
+  final String reference;
 
   @override
   Widget build(BuildContext context) {
-    final BookingDraftModel draft = this.draft;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: <Widget>[
-        if (errorMessage != null) ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.errorSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              errorMessage!,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        _BusinessCard(draft: draft),
-        const SizedBox(height: 24),
-        Container(
+    return Semantics(
+      button: true,
+      label: 'Booking code $reference. Tap to copy.',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () async {
+          await Clipboard.setData(ClipboardData(text: reference));
+          if (context.mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Code copied.')));
+          }
+        },
+        child: Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(14),
           ),
-          child: Column(
+          child: Row(
             children: <Widget>[
-              _SummaryRow(
-                icon: Icons.room_service_outlined,
-                label: isAmharic ? 'አገልግሎት' : 'Service',
-                value: draft.service.name,
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.event_outlined,
-                label: isAmharic ? 'ቀን እና ሰዓት' : 'Date & time',
-                value: '${draft.formattedDate} · ${draft.formattedTime}',
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.schedule,
-                label: isAmharic ? 'ቆይታ' : 'Duration',
-                value: draft.formattedDuration,
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.sell_outlined,
-                label: isAmharic ? 'ዋጋ' : 'Price',
-                value: draft.formattedPrice,
-                valueColor: AppColors.primary,
-                valueWeight: FontWeight.w700,
-              ),
-              if (draft.service.depositETB != null) ...<Widget>[
-                const Divider(height: 1, thickness: 1, indent: 56),
-                _SummaryRow(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: 'Deposit to book',
-                  value:
-                      '${draft.service.formattedDeposit} now · '
-                      '${formatEtb(draft.service.priceETB - draft.service.depositETB!)} at the business',
+              Expanded(
+                child: Text(
+                  'Show this at the business',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ],
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.location_on_outlined,
-                label: isAmharic ? 'አድራሻ' : 'Location',
-                value: draft.provider.fullAddress ?? draft.provider.location,
               ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.person_outline,
-                label: isAmharic ? 'ደንበኛ' : 'Customer',
-                value: <String>[
-                  customerName,
-                  customerPhone,
-                ].where((String s) => s.isNotEmpty).join(' · '),
+              Text(
+                reference,
+                style: AppTypography.titleSmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: AppColors.primaryHover,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        // Back-and-change affordance — pops to the alive booking screen.
-        OutlinedButton.icon(
-          onPressed: onChangeDateTime,
-          icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-          label: Text(isAmharic ? 'ቀን ወይም ሰዓት ቀይር' : 'Change date or time'),
-        ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-/// Business header: avatar with the category icon, name, verified badge,
-/// and the short location line.
-class _BusinessCard extends StatelessWidget {
-  const _BusinessCard({required this.draft});
-
-  final BookingDraftModel draft;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              draft.provider.category.icon,
-              size: 24,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        draft.provider.name,
-                        style: AppTypography.titleSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (draft.provider.isVerified) ...<Widget>[
-                      const SizedBox(width: 6),
-                      const VerifiedBadge(size: 18),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  draft.provider.location,
-                  style: AppTypography.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-/// One label/value row in the summary card, matching the profile's
-/// contact-row language (40px icon chip + label + value).
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.valueWeight,
-  });
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
-  final String value;
-  final Color? valueColor;
-  final FontWeight? valueWeight;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 20, color: AppColors.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(label, style: AppTypography.labelSmall),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: valueColor,
-                    fontWeight: valueWeight,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Phase 2: booking successful ──────────────────────────────────────────────
-
-/// Success state: animated check, confirmation message, details card with
-/// the booking reference, and the two exits.
-class _SuccessView extends StatelessWidget {
-  const _SuccessView({
-    required this.draft,
-    required this.reference,
-    required this.isAmharic,
-    required this.pendingApproval,
-    required this.onViewBooking,
-    required this.onBackToHome,
-    this.heldUntil,
-  });
-
-  final BookingDraftModel draft;
-  final String reference;
-  final bool isAmharic;
-  final bool pendingApproval;
-
-  /// Not paid yet: the time is held until then.
-  final DateTime? heldUntil;
-  final VoidCallback? onViewBooking;
-  final VoidCallback? onBackToHome;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 24),
-      children: <Widget>[
-        // Check animation — a single subtle pop, no looping (§6).
-        Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.6, end: 1),
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutBack,
-            builder: (BuildContext context, double scale, Widget? child) {
-              return Transform.scale(scale: scale, child: child);
-            },
-            child: Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: heldUntil != null
-                    ? AppColors.primarySoft
-                    : AppColors.successSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                heldUntil != null ? Icons.timer_outlined : Icons.check_rounded,
-                size: 48,
-                color: heldUntil != null
-                    ? AppColors.primary
-                    : AppColors.success,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          heldUntil != null
-              ? 'Pay to confirm'
-              : pendingApproval
-              ? (isAmharic ? 'ጥያቄው ተልኳል!' : 'Request sent!')
-              : (isAmharic ? 'ቦታ ማስያዙ ተሳክቷል!' : 'Booking confirmed!'),
-          style: AppTypography.titleLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          heldUntil != null
-              ? 'We hold this time until ${formatDayTime(heldUntil!)}. '
-                    'Pay the deposit from My Bookings before then, or the time is released.'
-              : pendingApproval
-              ? (isAmharic
-                    ? 'ንግዱ ጥያቄዎን ሲያረጋግጥ እናሳውቅዎታለን።'
-                    : 'The business will review your request. You can track it in My Bookings.')
-              : (isAmharic
-                    ? 'ዝርዝሮች ከታች ይመልከቱ።'
-                    : 'Your appointment is confirmed. We saved it to My Bookings.'),
-          style: AppTypography.bodyLarge.copyWith(
-            color: AppColors.textSecondary,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 24),
-        // Booking details + reference.
-        Container(
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 64,
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            color: const Color(0xFFF7F7F7),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              _SummaryRow(
-                icon: Icons.room_service_outlined,
-                label: isAmharic ? 'አገልግሎት' : 'Service',
-                value: draft.service.name,
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (Rect r) => const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0xFFB98CF0), AppColors.primaryHover],
+                ).createShader(r),
+                child: Icon(icon, size: 22, color: Colors.white),
               ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.storefront_outlined,
-                label: isAmharic ? 'ንግድ' : 'Business',
-                value: draft.provider.name,
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: AppTypography.labelMedium.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
               ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.event_outlined,
-                label: isAmharic ? 'ቀን እና ሰዓት' : 'Date & time',
-                value: '${draft.formattedDate} · ${draft.formattedTime}',
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.schedule,
-                label: isAmharic ? 'ቆይታ' : 'Duration',
-                value: draft.formattedDuration,
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              _SummaryRow(
-                icon: Icons.sell_outlined,
-                label: isAmharic ? 'ዋጋ' : 'Price',
-                value: draft.formattedPrice,
-                valueColor: AppColors.primary,
-                valueWeight: FontWeight.w700,
-              ),
-              const Divider(height: 1, thickness: 1, indent: 56),
-              // Reference row with copy affordance.
-              _ReferenceRow(reference: reference, isAmharic: isAmharic),
             ],
           ),
         ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: onViewBooking,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-            textStyle: AppTypography.labelLarge.copyWith(fontSize: 16),
-          ),
-          child: Text(isAmharic ? 'የእኔን ቦታ ማስያዣ ይመልከቱ' : 'View My Booking'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: onBackToHome,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-          ),
-          child: Text(isAmharic ? 'ወደ ዋና ገጽ ተመለስ' : 'Back to Home'),
-        ),
-        const SizedBox(height: 24),
-      ],
+      ),
     );
   }
 }
 
-/// Booking-reference row with a copy-to-clipboard affordance.
-class _ReferenceRow extends StatelessWidget {
-  const _ReferenceRow({required this.reference, required this.isAmharic});
+/// The violet circle springs in, two rings spread from it, and the check
+/// draws itself. A held or pending booking shows a clock instead of the
+/// check. With Reduce motion everything is simply there.
+class _BookedMark extends StatefulWidget {
+  const _BookedMark({required this.waiting});
 
-  final String reference;
-  final bool isAmharic;
+  final bool waiting;
+
+  @override
+  State<_BookedMark> createState() => _BookedMarkState();
+}
+
+class _BookedMarkState extends State<_BookedMark>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context)) {
+      _c.value = 1;
+    } else if (_c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
+    return SizedBox(
+      width: 120,
+      height: 120,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (BuildContext context, _) {
+          final double v = _c.value;
+          final double pop = Curves.elasticOut.transform(
+            (v / 0.55).clamp(0.0, 1.0),
+          );
+          final double ring = Curves.easeOut.transform(
+            ((v - 0.15) / 0.7).clamp(0.0, 1.0),
+          );
+          final double draw = Curves.easeInOut.transform(
+            ((v - 0.4) / 0.45).clamp(0.0, 1.0),
+          );
+          return CustomPaint(
+            painter: _MarkPainter(
+              pop: pop,
+              ring: ring,
+              draw: draw,
+              waiting: widget.waiting,
             ),
-            child: const Icon(
-              Icons.confirmation_number_outlined,
-              size: 20,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  isAmharic ? 'የቦታ ማስያዣ ቁጥር' : 'Booking reference',
-                  style: AppTypography.labelSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  reference,
-                  style: AppTypography.titleSmall.copyWith(letterSpacing: 1.2),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Copy reference',
-            visualDensity: VisualDensity.compact,
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: reference));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isAmharic
-                          ? 'ቁጥሩ ተቀድቷል።'
-                          : 'Reference copied to clipboard.',
-                    ),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(
-              Icons.copy_outlined,
-              size: 20,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+}
+
+class _MarkPainter extends CustomPainter {
+  _MarkPainter({
+    required this.pop,
+    required this.ring,
+    required this.draw,
+    required this.waiting,
+  });
+
+  final double pop;
+  final double ring;
+  final double draw;
+  final bool waiting;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    const double r = 42;
+    for (final double lag in <double>[0, 0.25]) {
+      final double t = ((ring - lag) / (1 - lag)).clamp(0.0, 1.0);
+      if (t <= 0 || t >= 1) continue;
+      canvas.drawCircle(
+        c,
+        r + 26 * t,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = AppColors.primary.withValues(alpha: 0.35 * (1 - t)),
+      );
+    }
+    canvas.drawCircle(c, r * pop, Paint()..color = AppColors.primary);
+    if (draw <= 0) return;
+    final Paint ink = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = Colors.white;
+    final Path path = waiting
+        ? (Path()
+            ..moveTo(c.dx, c.dy - 16)
+            ..lineTo(c.dx, c.dy)
+            ..lineTo(c.dx + 12, c.dy + 8))
+        : (Path()
+            ..moveTo(c.dx - 16, c.dy + 1.5)
+            ..lineTo(c.dx - 5.5, c.dy + 12)
+            ..lineTo(c.dx + 17, c.dy - 11));
+    for (final m in path.computeMetrics()) {
+      canvas.drawPath(m.extractPath(0, m.length * draw), ink);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) =>
+      old.pop != pop || old.ring != ring || old.draw != draw;
 }

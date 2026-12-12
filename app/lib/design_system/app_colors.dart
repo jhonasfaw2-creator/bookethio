@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Design-system color tokens for Ethio Booking.
+/// Design-system color tokens for BOTA.
 ///
 /// Source of truth: docs/DESIGN_SYSTEM.md §2. Widgets should consume these
 /// via [AppColors] (or the Material theme), never via hard-coded hex values.
@@ -9,66 +9,78 @@ final class AppColors {
   const AppColors._();
 
   // ── Brand ────────────────────────────────────────────────────────────────
-  /// Deep indigo primary — primary actions, active nav, links.
-  static const Color primary = Color(0xFF4F46E5);
+  // Three colours only (owner, 2026-12-12): violet, ink/greys, white. Red is
+  // kept for destructive actions and errors. A new hue needs the owner's yes.
+  // Source: docs/design/FOUNDATIONS.md.
 
-  /// Pressed / hover state of primary elements.
-  static const Color primaryHover = Color(0xFF4338CA);
+  /// BOTA violet: primary actions, active tab, selected rings.
+  static const Color primary = Color(0xFF914DE6);
 
-  /// Tinted indigo containers: selected chips, icon backgrounds, highlights.
-  static const Color primarySoft = Color(0xFFEEF2FF);
+  /// Pressed violet, and violet text on light tints (passes AA on white).
+  static const Color primaryHover = Color(0xFF7A30CA);
+
+  /// Violet tint: held/upcoming rows, selected cards, chips.
+  static const Color primarySoft = Color(0xFFF5F1FC);
+
+  /// Slightly stronger tint: progress tracks, selected borders on tint.
+  static const Color primaryMuted = Color(0xFFE4D6F8);
 
   /// Text and icons rendered on top of [primary].
   static const Color onPrimary = Colors.white;
 
   // ── Surfaces & structure ─────────────────────────────────────────────────
-  /// App background — cool off-white slate.
-  static const Color background = Color(0xFFF8FAFC);
+  /// App background: plain white, like the prototypes.
+  static const Color background = Colors.white;
 
   /// Cards, sheets, inputs, dialogs.
   static const Color surface = Colors.white;
 
-  /// Disabled fills, skeleton base, empty-state art.
-  static const Color surfaceAlt = Color(0xFFF1F5F9);
+  /// Quiet fills: segmented control track, skeletons, disabled fills.
+  static const Color surfaceAlt = Color(0xFFF4F4F6);
 
-  /// Subtle card / divider border.
-  static const Color border = Color(0xFFE2E8F0);
+  /// Hairline dividers and resting card borders.
+  static const Color border = Color(0xFFECECEF);
 
-  /// Emphasized input borders.
-  static const Color borderStrong = Color(0xFFCBD5E1);
+  /// Grouped-field outline and outlined chips.
+  static const Color borderStrong = Color(0xFFB9B9BE);
 
   /// Modal scrim behind dialogs and bottom sheets.
-  static const Color backdrop = Color(0x801E293B);
+  static const Color backdrop = Color(0x520A0A0E);
 
   // ── Text ─────────────────────────────────────────────────────────────────
-  /// Headings and primary body text.
-  static const Color textPrimary = Color(0xFF111827);
+  /// Ink: headings, body, focus rings, the selected chip fill.
+  static const Color textPrimary = Color(0xFF222222);
 
   /// Supporting text, captions, timestamps.
-  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color textSecondary = Color(0xFF6A6A6A);
 
-  /// Input placeholder text.
-  static const Color textPlaceholder = Color(0xFF9CA3AF);
+  /// Input placeholder text and disabled labels.
+  static const Color textPlaceholder = Color(0xFF9A9AA0);
 
-  // ── Semantic ─────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF16A34A);
-  static const Color successSoft = Color(0xFFDCFCE7);
-  static const Color onSuccessSoft = Color(0xFF166534);
+  // ── Disabled primary button ─────────────────────────────────────────────
+  static const Color disabledFill = Color(0xFFE6E6EA);
 
-  static const Color warning = Color(0xFFD97706);
-  static const Color warningSoft = Color(0xFFFEF3C7);
-  static const Color onWarningSoft = Color(0xFF92400E);
+  // ── Semantic (folded into the three colours) ────────────────────────────
+  // Success and info are violet; warning is neutral grey. The names stay so
+  // the screens built before the redesign keep compiling.
+  static const Color success = primary;
+  static const Color successSoft = primarySoft;
+  static const Color onSuccessSoft = primaryHover;
 
-  static const Color error = Color(0xFFDC2626);
-  static const Color errorSoft = Color(0xFFFEE2E2);
-  static const Color onErrorSoft = Color(0xFF991B1B);
+  static const Color warning = Color(0xFF5E5E66);
+  static const Color warningSoft = Color(0xFFF1F1F4);
+  static const Color onWarningSoft = Color(0xFF5E5E66);
 
-  static const Color info = Color(0xFF2563EB);
-  static const Color infoSoft = Color(0xFFDBEAFE);
-  static const Color onInfoSoft = Color(0xFF1E40AF);
+  static const Color error = Color(0xFFD92D20);
+  static const Color errorSoft = Color(0xFFFDECEC);
+  static const Color onErrorSoft = Color(0xFFB42318);
 
-  /// Rating stars only — decorative, the numeric rating carries the meaning.
-  static const Color star = Color(0xFFF59E0B);
+  static const Color info = primary;
+  static const Color infoSoft = primarySoft;
+  static const Color onInfoSoft = primaryHover;
+
+  /// Rating stars: ink, like the prototypes. The number carries the meaning.
+  static const Color star = textPrimary;
 
   // ── Elevation (minimal, neutral shadows only — §6) ───────────────────────
   /// Hairline card border; preferred over shadows for resting cards.
@@ -76,17 +88,17 @@ final class AppColors {
 
   /// Sticky bars and floating cards above a list.
   static const List<BoxShadow> elevationLow = <BoxShadow>[
-    BoxShadow(offset: Offset(0, 1), blurRadius: 2, color: Color(0x0D111827)),
-    BoxShadow(offset: Offset(0, 1), blurRadius: 3, color: Color(0x0F111827)),
+    BoxShadow(offset: Offset(0, 1), blurRadius: 2, color: Color(0x0D1E0A3C)),
+    BoxShadow(offset: Offset(0, 1), blurRadius: 3, color: Color(0x0F1E0A3C)),
   ];
 
   /// Dropdown menus, snackbars, FAB.
   static const List<BoxShadow> elevationMedium = <BoxShadow>[
-    BoxShadow(offset: Offset(0, 4), blurRadius: 12, color: Color(0x1A111827)),
+    BoxShadow(offset: Offset(0, 4), blurRadius: 12, color: Color(0x1A1E0A3C)),
   ];
 
   /// Dialogs and bottom sheets (pair with [backdrop] scrim).
   static const List<BoxShadow> elevationHigh = <BoxShadow>[
-    BoxShadow(offset: Offset(0, 8), blurRadius: 24, color: Color(0x24111827)),
+    BoxShadow(offset: Offset(0, 8), blurRadius: 24, color: Color(0x241E0A3C)),
   ];
 }

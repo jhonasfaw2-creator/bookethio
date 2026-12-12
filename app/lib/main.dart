@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'design_system/app_theme.dart';
+import 'design_system/bota_fonts.dart';
 import 'services/auth_service.dart';
 import 'screens/provider_root_shell.dart';
 import 'screens/admin/admin_root_shell.dart';
@@ -13,6 +14,7 @@ import 'services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
 
   // Restore any persisted session before the first frame.
   final session = await AuthService.instance.restoreSession();

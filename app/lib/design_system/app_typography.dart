@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Design-system typography tokens for Ethio Booking (§3).
+/// Design-system typography tokens for BOTA.
 ///
 /// Latin: Inter. Amharic: Noto Sans Ethiopic via [fontFamilyFallback] so mixed
 /// strings ("ሰዓት · 3:00 PM") resolve per glyph. Amharic line height gets +2px
@@ -21,48 +21,95 @@ final class AppTypography {
   /// Extra line height added per style when rendering Amharic (§3.3).
   static const double amharicLineHeightDelta = 2.0;
 
-  // ── Type scale (size / line height / weight — §3.2) ──────────────────────
+  // ── Type scale (BOTA, from the approved prototypes) ─────────────────────
+  /// Home greeting and first-launch lines. 34/40, tight.
+  static const TextStyle hero = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 34,
+    height: 40 / 34,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.9,
+    color: AppColors.textPrimary,
+  );
+
+  /// Big screen titles ("Bookings", "What do you offer?"). 30/36.
+  static const TextStyle screenTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 30,
+    height: 36 / 30,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.8,
+    color: AppColors.textPrimary,
+  );
+
+  /// Section heads and sheet titles. 22/28.
+  static const TextStyle sectionTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    color: AppColors.textPrimary,
+  );
+
+  /// Labels on 52 px buttons.
+  static const TextStyle button = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    height: 20 / 16,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
   /// Onboarding slides only.
   static const TextStyle display = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
-    fontSize: 32,
-    height: 40 / 32,
+    fontSize: 34,
+    height: 40 / 34,
     fontWeight: FontWeight.w700,
+    letterSpacing: -0.9,
     color: AppColors.textPrimary,
   );
 
-  /// Screen titles, dialog and sheet titles.
+  /// Screen titles in older screens, dialog titles.
   static const TextStyle titleLarge = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
     fontSize: 24,
-    height: 32 / 24,
+    height: 30 / 24,
     fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
     color: AppColors.textPrimary,
   );
 
-  /// Section headers.
+  /// Card heads.
   static const TextStyle titleMedium = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
     fontSize: 20,
-    height: 28 / 20,
+    height: 26 / 20,
     fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
     color: AppColors.textPrimary,
   );
 
-  /// Card titles, list item titles, app bar titles.
+  /// Row titles, app bar titles.
   static const TextStyle titleSmall = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
-    fontSize: 16,
-    height: 24 / 16,
+    fontSize: 17,
+    height: 24 / 17,
     fontWeight: FontWeight.w600,
+    letterSpacing: -0.1,
     color: AppColors.textPrimary,
   );
 
-  /// Primary body, list subtitles.
+  /// Primary body, input values.
   static const TextStyle bodyLarge = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
@@ -72,27 +119,27 @@ final class AppTypography {
     color: AppColors.textPrimary,
   );
 
-  /// Default body, input values.
+  /// Default body.
   static const TextStyle bodyMedium = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
     fontSize: 14,
-    height: 22 / 14,
+    height: 20 / 14,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
 
-  /// Captions, timestamps, badge text. Absolute minimum size.
+  /// Captions, timestamps. Absolute minimum size.
   static const TextStyle bodySmall = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
-    fontSize: 12,
-    height: 18 / 12,
+    fontSize: 13,
+    height: 19 / 13,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );
 
-  /// Buttons, tabs, chips.
+  /// Chips, tabs, small buttons.
   static const TextStyle labelLarge = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
@@ -102,7 +149,7 @@ final class AppTypography {
     color: AppColors.textPrimary,
   );
 
-  /// Overlines ("CATEGORY", "DATE"), badges.
+  /// Badges, small chips.
   static const TextStyle labelMedium = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
@@ -112,7 +159,7 @@ final class AppTypography {
     color: AppColors.textSecondary,
   );
 
-  /// Bottom-nav labels, helper text.
+  /// Tab labels, helper text.
   static const TextStyle labelSmall = TextStyle(
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
@@ -157,6 +204,8 @@ final class AppTypography {
   /// Builds the app `TextTheme` from the token scale above.
   static TextTheme get textTheme => TextTheme(
     displayLarge: display,
+    displayMedium: screenTitle,
+    displaySmall: sectionTitle,
     headlineLarge: titleLarge,
     headlineMedium: titleLarge,
     titleLarge: titleLarge,

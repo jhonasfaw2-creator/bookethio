@@ -21,7 +21,6 @@ dependencies:
   app_links: ^7.2.2
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -31,3 +30,23 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/Phosphor-LICENSE.txt
+
+  # Inter 4 (SIL OFL 1.1), static cuts, and Phosphor fill icons (MIT,
+  # bundled directly: phosphor_flutter 2.1.0 does not compile on Flutter
+  # 3.50). Licences registered in main.dart.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf

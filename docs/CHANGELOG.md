@@ -2,6 +2,22 @@
 
 What was built and tested, by date. Newest first. Decision numbers refer to [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md).
 
+## 2026-12-12
+
+**Design basics in the app (UI redesign, step 1 of 5).**
+- The app's shared colours, type and theme now follow the approved prototypes: BOTA violet `#914DE6`, ink `#222222` and white only. Red is kept for errors and destructive actions. The names stay the same, so the screens built before the redesign pick up the new look without being rewritten.
+- Inter is now bundled (four weights, SIL OFL 1.1). Before this the app fell back to Roboto.
+- Buttons are 52 px pills. Fields have a 14 px radius and a 2 px ink focus ring. Selected chips turn ink. Bottom sheets have a 28 px radius.
+- New building blocks in `app/lib/design_system/widgets/`:
+  - `BotaButton`, with a spring press, a light sweep when it becomes ready, loading dots and a grey disabled state;
+  - `GroupedFields`, the Airbnb-style stacked fields;
+  - `GlassSurface`, with a no-blur "lite" mode for budget phones;
+  - `BotaGlassIcon`, the twelve category glass icons.
+- Phosphor fill icons (MIT) are bundled directly, because `phosphor_flutter` 2.1.0 does not compile on Flutter 3.50.
+- Reduce motion turns off the press scale and the sweep.
+- Design kit to try on a phone: `flutter run -t lib/design_kit_main.dart`.
+- App: 180 tests.
+
 ## 2026-12-11
 
 **Real SMS (Phase 3, decision 30).**

@@ -403,6 +403,18 @@ Returning people skip step 3, and everyone lands back on the business page they 
 
 Demo: board "Sign-in, Airbnb style" on the canvas.
 
+### In the app (Flutter, 2026-12-12)
+
+The tokens above now live in `app/lib/design_system/`:
+- `AppColors`: violet, ink and white. Success and info fold into violet; warning is grey.
+- `AppTypography`: Inter, with the new roles `hero` 34, `screenTitle` 30, `sectionTitle` 22 and `button` 16.
+- `AppMotion`: the emDec, emAcc and std curves, plus the snappy (0.5 s, bounce 0.15) and bouncy (0.4 s, bounce 0.3) springs.
+- `AppTheme`: the Material theme built from these tokens.
+
+Shared widgets live in `widgets/`: `BotaButton`, `GroupedFields`, `GlassSurface` and `BotaGlassIcon`.
+
+The pen-line loader comes with the booking flow, where it is first used.
+
 ## Experience rules
 
 These apply to every screen.

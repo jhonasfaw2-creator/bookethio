@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Motion tokens for Ethio Booking.
+/// Motion tokens for BOTA.
 ///
 /// One duration and one curve set for the whole app so transitions read as a
 /// single product rather than a pile of per-screen choices. Everything that
@@ -25,6 +25,35 @@ final class AppMotion {
 
   /// Symmetric easing for elements that move within a screen.
   static const Curve emphasized = Curves.easeInOutCubic;
+
+  // ── BOTA curves (same cubic-béziers as the HTML prototypes) ─────────────
+  /// Emphasized decelerate: things arriving on screen. M3 "emphasized
+  /// decelerate" (m3.material.io/styles/motion/easing-and-duration).
+  static const Curve emDec = Cubic(0.05, 0.7, 0.1, 1);
+
+  /// Emphasized accelerate: things leaving the screen.
+  static const Curve emAcc = Cubic(0.3, 0, 0.8, 0.15);
+
+  /// Standard: moves within a screen.
+  static const Curve std = Cubic(0.2, 0, 0, 1);
+
+  // ── Springs (SwiftUI-style duration + bounce) ───────────────────────────
+  /// Snappy, low bounce: presses, toggles, chips. Like SwiftUI `.snappy`.
+  static final SpringDescription springSnappy =
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 500),
+        bounce: 0.15,
+      );
+
+  /// Livelier: sheets, selected rings, the success tick.
+  static final SpringDescription springBouncy =
+      SpringDescription.withDurationAndBounce(
+        duration: const Duration(milliseconds: 400),
+        bounce: 0.3,
+      );
+
+  /// Under Reduce motion every move becomes a short fade (≤150 ms).
+  static const Duration reducedFade = Duration(milliseconds: 150);
 
   /// True when the platform asks for reduced motion.
   static bool reduceMotionOf(BuildContext context) =>

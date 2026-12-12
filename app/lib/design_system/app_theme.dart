@@ -58,7 +58,8 @@ final class AppTheme {
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       textTheme: textTheme,
-      iconTheme: const IconThemeData(size: 24, color: AppColors.textSecondary),
+      fontFamily: AppTypography.fontFamily,
+      iconTheme: const IconThemeData(size: 24, color: AppColors.textPrimary),
 
       // ── AppBar ──────────────────────────────────────────────────────────
       appBarTheme: const AppBarTheme(
@@ -71,55 +72,48 @@ final class AppTheme {
         iconTheme: IconThemeData(size: 24, color: AppColors.textPrimary),
       ),
 
-      // ── Cards: white surface, subtle border, no resting shadow (§10) ────
+      // ── Cards: white, hairline border, no resting shadow ────────────────
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
 
-      // ── Buttons: radius 12, 48px standard height, no shadows (§8) ───────
+      // ── Buttons: 52 px pills, like the prototypes' .pri and .ghost ──────
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.surfaceAlt,
-          disabledForegroundColor: AppColors.textSecondary,
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: AppTypography.labelLarge,
+          disabledBackgroundColor: AppColors.disabledFill,
+          disabledForegroundColor: AppColors.textPlaceholder,
+          minimumSize: const Size(64, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          shape: const StadiumBorder(),
+          textStyle: AppTypography.button,
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: AppColors.borderStrong),
-          ),
-          textStyle: AppTypography.labelLarge,
-          side: const BorderSide(color: AppColors.borderStrong),
+          foregroundColor: AppColors.textPrimary,
+          minimumSize: const Size(64, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          shape: const StadiumBorder(),
+          textStyle: AppTypography.button,
+          side: const BorderSide(color: AppColors.textPrimary),
           elevation: 0,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.primaryHover,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: AppTypography.labelLarge,
         ),
       ),
@@ -129,10 +123,10 @@ final class AppTheme {
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+          horizontal: 14,
+          vertical: 18,
         ),
-        hintStyle: AppTypography.bodyMedium.copyWith(
+        hintStyle: AppTypography.bodyLarge.copyWith(
           color: AppColors.textPlaceholder,
         ),
         labelStyle: AppTypography.labelSmall.copyWith(
@@ -142,27 +136,41 @@ final class AppTheme {
         errorStyle: AppTypography.labelSmall.copyWith(color: AppColors.error),
         border: _inputBorder(AppColors.borderStrong),
         enabledBorder: _inputBorder(AppColors.borderStrong),
-        focusedBorder: _inputBorder(AppColors.primary, width: 2),
+        focusedBorder: _inputBorder(AppColors.textPrimary, width: 2),
         errorBorder: _inputBorder(AppColors.error),
         focusedErrorBorder: _inputBorder(AppColors.error, width: 2),
         disabledBorder: _inputBorder(AppColors.border),
       ),
 
-      // ── Chips: stadium radius (§11) ─────────────────────────────────────
+      // ── Chips: 42 px pills; selected turns ink, like the area chips ─────
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surface,
+        color: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.textPrimary
+              : AppColors.surface,
+        ),
         surfaceTintColor: Colors.transparent,
-        selectedColor: AppColors.primarySoft,
-        checkmarkColor: AppColors.primary,
+        checkmarkColor: Colors.white,
+        // A WidgetStateColor inside labelStyle is how RawChip switches the
+        // label colour on selection (flutter/lib/src/material/chip.dart).
         labelStyle: AppTypography.labelLarge.copyWith(
-          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+          fontSize: 15,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : AppColors.textPrimary,
+          ),
         ),
-        secondaryLabelStyle: AppTypography.labelLarge.copyWith(
-          color: AppColors.primary,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.textPrimary
+                : const Color(0xFFDDDDDD),
+          ),
         ),
-        side: const BorderSide(color: AppColors.borderStrong),
         shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       ),
 
       // ── Bottom navigation (§13) ─────────────────────────────────────────
@@ -170,13 +178,13 @@ final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.primarySoft,
-        height: 64,
+        height: 68,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final bool selected = states.contains(WidgetState.selected);
           return AppTypography.labelSmall.copyWith(
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
+            color: selected ? AppColors.primaryHover : AppColors.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -192,45 +200,65 @@ final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        titleTextStyle: AppTypography.titleLarge,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: AppTypography.sectionTitle,
         contentTextStyle: AppTypography.bodyLarge.copyWith(
           color: AppColors.textSecondary,
         ),
         elevation: 8,
-        shadowColor: const Color(0x24111827),
+        shadowColor: const Color(0x241E0A3C),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         modalBarrierColor: AppColors.backdrop,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: true,
-        dragHandleColor: AppColors.borderStrong,
-        dragHandleSize: Size(32, 4),
+        dragHandleColor: Color(0xFFDDDDDD),
+        dragHandleSize: Size(36, 5),
       ),
 
       // ── Snackbars (§18.4) ───────────────────────────────────────────────
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.textPrimary,
+        backgroundColor: const Color(0xEB1C1C22),
         contentTextStyle: AppTypography.bodyMedium.copyWith(
           color: Colors.white,
+          fontWeight: FontWeight.w500,
         ),
-        actionTextColor: const Color(0xFFA5B4FC),
+        actionTextColor: const Color(0xFFD9C4F7),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
 
       // ── Tabs (§12) ──────────────────────────────────────────────────────
       tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.primary,
+        labelColor: AppColors.textPrimary,
+        indicatorColor: AppColors.textPrimary,
         unselectedLabelColor: AppColors.textSecondary,
         labelStyle: AppTypography.labelLarge,
         unselectedLabelStyle: AppTypography.labelLarge,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
+      ),
+
+      // ── Switches, progress ──────────────────────────────────────────────
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll<Color>(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : const Color(0xFFDDDDDD),
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll<Color>(
+          Colors.transparent,
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.primary,
+        linearTrackColor: AppColors.primaryMuted,
       ),
 
       // ── Dividers ────────────────────────────────────────────────────────
@@ -244,7 +272,7 @@ final class AppTheme {
 
   static OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: color, width: width),
       );
 }

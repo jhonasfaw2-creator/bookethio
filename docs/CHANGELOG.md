@@ -6,6 +6,7 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 **Home header: tried an Airbnb-style top, went back to the soft glow (B).**
 - The Airbnb-style top (search pill and category strip) was built and tried on the phone; the owner chose B instead, so Home is back to the white page with a soft violet glow.
+- Then, at the owner's request: the Ribbon B is gone; the top is a soft lavender panel with large rounded bottom corners, ending halfway down the search, with three faint rings in the corner. Category icons are smaller (50 instead of 64) with tighter rows.
 - Kept from the try: wide cards show the review count and a "Loved by customers" tag (4.8+ stars, 10+ reviews).
 - App: 183 tests.
 

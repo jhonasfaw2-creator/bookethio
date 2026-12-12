@@ -9,7 +9,6 @@ import '../design_system/app_typography.dart';
 import '../design_system/bota_icons.dart';
 import '../design_system/widgets/glass_icon.dart';
 import '../design_system/widgets/glass_surface.dart';
-import '../design_system/widgets/ribbon_b.dart';
 import '../models/booking_models.dart';
 import '../models/category_model.dart';
 import '../models/service_provider_model.dart';
@@ -348,7 +347,27 @@ class _HomeScreenState extends State<HomeScreen> {
 DateTime _at(CustomerBookingModel b) =>
     DateTime(b.date.year, b.date.month, b.date.day, b.slot.hour, b.slot.minute);
 
-// ── The header: white, a soft violet glow, folds into a docked search ─────
+// ── The header: a soft violet panel, folds into a docked search ───────────
+
+/// Two faint concentric rings in the panel's top-right corner.
+class _RingsPainter extends CustomPainter {
+  const _RingsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width - 6, 30);
+    final Paint p = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = AppColors.primary.withValues(alpha: 0.10);
+    canvas
+      ..drawCircle(c, 44, p..strokeWidth = 16)
+      ..drawCircle(c, 82, p..strokeWidth = 9)
+      ..drawCircle(c, 112, p..strokeWidth = 4);
+  }
+
+  @override
+  bool shouldRepaint(_RingsPainter old) => false;
+}
 
 class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   _HeaderDelegate({
@@ -407,38 +426,29 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
       child: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
-          // White page with a soft violet glow from the top right.
-          Positioned.fill(
+          // A light violet panel with big rounded bottom corners. It ends
+          // halfway down the search, so the search sits on its edge. Two
+          // faint rings in the corner give it some depth.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: _search / 2 + 14,
             child: Opacity(
               opacity: 1 - dock,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(0.85, -1.1),
-                    radius: 1.25,
-                    colors: <Color>[
-                      Color(0xFFEADDFB),
-                      AppColors.primarySoft,
-                      Colors.white,
-                    ],
-                    stops: <double>[0, 0.45, 0.85],
-                  ),
+              child: const ClipRRect(
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(36),
                 ),
-              ),
-            ),
-          ),
-          // The Ribbon B, very faint, behind the greeting.
-          Positioned(
-            right: -64,
-            top: topPadding + 4 - shrinkOffset * 0.3,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.07 * fade,
-                child: const RibbonB(
-                  size: 270,
-                  front: AppColors.primary,
-                  loop: AppColors.primary,
-                  fold: AppColors.primary,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[Color(0xFFEDE1FC), Color(0xFFF6F1FD)],
+                    ),
+                  ),
+                  child: CustomPaint(painter: _RingsPainter()),
                 ),
               ),
             ),
@@ -980,7 +990,7 @@ class _CategoryGrid extends StatelessWidget {
       builder: (context, box) {
         final double w = box.maxWidth / 4;
         return Wrap(
-          runSpacing: 12,
+          runSpacing: 4,
           children: <Widget>[
             for (final Widget c in cells) SizedBox(width: w, child: c),
           ],
@@ -1025,14 +1035,14 @@ class _CategoryCellState extends State<_CategoryCell> {
           widget.onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
             children: <Widget>[
               AnimatedScale(
                 scale: _down && !reduce ? 0.9 : 1,
                 duration: const Duration(milliseconds: 160),
                 curve: AppMotion.std,
-                child: BotaGlassIcon(widget.kind, size: 64),
+                child: BotaGlassIcon(widget.kind, size: 50),
               ),
               const SizedBox(height: 4),
               // Long names ("Photography") shrink a little instead of
@@ -1069,7 +1079,7 @@ class _CategorySkeleton extends StatelessWidget {
             SizedBox(
               width: box.maxWidth / 4,
               child: Center(
-                child: ShimmerSkeleton(width: 64, height: 54, radius: 18),
+                child: ShimmerSkeleton(width: 50, height: 44, radius: 14),
               ),
             ),
         ],

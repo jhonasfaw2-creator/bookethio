@@ -221,22 +221,29 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
 
-**Layout (follows the owner's reference image, teal replaced by BOTA violet):**
-- A rounded violet header: "Your location: Bole", a glass bell, the avatar, a white search field, and a promo ("Your place, one tap away.", Explore) with an illustrated barber station.
+**Layout (v3, 2026-12-12; the owner's reference image is a starting point, not a copy):**
+- A short violet band: location in a glass pill, a glass bell, the avatar, then a greeting ("Selam, Hana" / "What would you like to book today?").
+- The search field ("Search services, places or areas") sits on the band's bottom edge, half violet, half white.
+- The promo box and its illustration are removed.
 - Your next booking.
-- Service categories as a two-column grid of tiles (icon square, name, chevron).
+- Categories: a 4-column grid of 3D icons with labels, with no tiles or boxes. The grid shows Barber, Beauty, Spa, Clinic, Dental, Fitness, Car care and More; Photo studio and Tutoring are under More.
 - A popular rail, then top-rated cards.
 - A floating glass tab bar where the selected tab is a filled violet pill, plus a round glass search button.
 
-**Glass, in one layer only.** Apple says Liquid Glass belongs to the controls and navigation layer, never the content layer. So glass is used only for:
-- the tab bar and search button;
-- the docked search strip;
-- buttons over photos;
-- menus.
+**Any business that takes appointments**, not only barbers and salons. Later, after the UI: a provider whose type isn't listed picks "Other" and names the business type and what they offer.
 
-**Icons: Phosphor 2.1.1 (MIT).**
-- Tabs swap outline for filled when selected, with a bounce.
-- Category tiles use the duotone style in violet.
+**Less purple.** Violet is used only for the header band, the selected tab and the Book button (plus small state marks). Links, dates and icons are neutral or full colour.
+
+**Glass, still one layer, but wherever something floats over moving content.** Apple says Liquid Glass belongs to the controls and navigation layer, never the content layer. Glass is used for:
+- the tab bar and search button;
+- the docked search strip (white glass; status bar text turns dark);
+- the "Next free" badge and the heart buttons on photos;
+- the business page's title bar (fades in on scroll) and its floating Book bar;
+- the toast (dark glass) and menus.
+
+**Icons:**
+- Categories and photo placeholders use Microsoft Fluent Emoji 3D (MIT, github.com/microsoft/fluentui-emoji). This is the same 3D direction as Airbnb's 2025 icons, whose own set isn't open.
+- Interface glyphs stay Phosphor 2.1.1 (MIT). Tabs swap outline for filled when selected, with a bounce.
 
 **The owner's ideas, checked:**
 
@@ -387,6 +394,7 @@ These apply to every screen.
 - [Apple HIG: context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
 - [Apple HIG: materials (Liquid Glass)](https://developer.apple.com/design/human-interface-guidelines/materials)
 - [Phosphor icons core (MIT)](https://github.com/phosphor-icons/core)
+- [Microsoft Fluent Emoji, 3D set (MIT)](https://github.com/microsoft/fluentui-emoji)
 - [pub.dev: quick_actions](https://pub.dev/packages/quick_actions), [animations](https://pub.dev/packages/animations)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)

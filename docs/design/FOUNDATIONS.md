@@ -226,7 +226,7 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - The search field ("Search services, places or areas") sits on the band's bottom edge, half violet, half white.
 - The promo box and its illustration are removed.
 - Your next booking.
-- Categories: a 4-column grid of 3D icons with labels, with no tiles or boxes. The grid shows Barber, Beauty, Spa, Clinic, Dental, Fitness, Car care and More; Photo studio and Tutoring are under More.
+- Categories: a 4-column grid of glass icons with labels, with no tiles or boxes. The grid shows Barber, Beauty, Spa, Clinic, Dental, Fitness, Car care and More; Photo studio and Tutoring are under More.
 - A popular rail, then top-rated cards.
 - A floating glass tab bar with a glass lens on the selected tab, plus a round glass search button.
 
@@ -241,9 +241,12 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - the business page's title bar (fades in on scroll) and its floating Book bar;
 - the toast (dark glass) and menus.
 
-**Icons:**
-- Categories and photo placeholders use Microsoft Fluent Emoji 3D (MIT, github.com/microsoft/fluentui-emoji). This is the same 3D direction as Airbnb's 2025 icons, whose own set isn't open.
-- Tab bar: the selected tab sits in a brighter glass lens instead of a violet pill. Home and Bookings use 3D icons (house, spiral calendar) that turn from grey to full colour when selected, with a bounce. You is the user's avatar.
+**Icons: a layered glass set drawn for BOTA** (the owner rejected flat Phosphor, then 3D emoji as "looking like emoji"):
+- Each icon has three layers: a colour shape behind (rotated 14 degrees), a frosted glass pane in front that shows the shape blurred through it, and a solid glyph on the pane in the colour's deep shade.
+- One colour per kind of business: barber slate, beauty pink, spa green, clinic blue, dental cyan, fitness orange, car care indigo, photo red, tutoring amber, More violet.
+- Used for the categories, the search Browse grid and photo placeholders. Glyph shapes come from Phosphor fill (MIT).
+- In Flutter, export each icon once as an SVG asset with the blur baked in, drawn with `flutter_svg`, so there is no live blur cost.
+- Tab bar: the selected tab sits in a brighter glass lens instead of a violet pill. Home and Bookings are solid glyphs filled with their colour gradient (violet, blue), grey when not selected, with a bounce on selection. You is the user's avatar.
 - Small glyphs (bell, back, share) stay Phosphor 2.1.1 (MIT).
 
 **The owner's ideas, checked:**
@@ -395,7 +398,6 @@ These apply to every screen.
 - [Apple HIG: context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
 - [Apple HIG: materials (Liquid Glass)](https://developer.apple.com/design/human-interface-guidelines/materials)
 - [Phosphor icons core (MIT)](https://github.com/phosphor-icons/core)
-- [Microsoft Fluent Emoji, 3D set (MIT)](https://github.com/microsoft/fluentui-emoji)
 - [pub.dev: quick_actions](https://pub.dev/packages/quick_actions), [animations](https://pub.dev/packages/animations)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)

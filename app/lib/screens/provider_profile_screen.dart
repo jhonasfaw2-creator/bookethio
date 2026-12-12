@@ -1,49 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/app_motion.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
+import '../design_system/widgets/glass_icon.dart';
+import '../design_system/widgets/glass_surface.dart';
 import '../models/availability_models.dart';
-import '../services/links.dart';
-import '../services/api_client.dart';
-import '../services/customer_api.dart';
-import '../services/favorite_storage.dart';
 import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
-import '../widgets/cancellation_policy_section.dart';
-import '../widgets/gallery_strip.dart';
+import '../services/api_client.dart';
+import '../services/customer_api.dart';
+import '../services/favorite_storage.dart';
+import '../services/links.dart';
 import '../widgets/availability_section.dart';
+import '../widgets/cancellation_policy_section.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/section_empty_widget.dart';
 import '../widgets/section_error_widget.dart';
-import '../widgets/section_header.dart';
 import '../widgets/shimmer_skeleton.dart';
 import '../widgets/verified_badge.dart';
 
 /// Data-load state of the profile screen. Loading and error render
-/// screen-level variants (§16, §18.2); empty is the no-services dead end.
+/// screen-level variants; empty is the no-services dead end.
 enum ProfileLoadState { loading, loaded, empty, error }
 
-/// Customer-facing provider profile (§19.3).
+/// The business page, as in the approved booking prototype (FOUNDATIONS,
+/// "Business page and booking flow"):
+/// - a swipeable photo gallery with a counter, under glass Back, Share and
+///   Save buttons;
+/// - a white sheet that overlaps the photos, with the profile photo on its
+///   edge, the name, rating, area and today's hours;
+/// - Call, Directions, Share and Save;
+/// - services, each with a "+" that turns into a check and starts booking;
+/// - free times today, the deposit and cancelling rule, and reviews;
+/// - a floating glass bar with the lowest price and Book.
 ///
-/// Scrolling layout: cover + profile header (identity, rating, status,
-/// Available-today pill) → About → Contact & location → **Availability**
-/// (day strip + slot chips) → **Services** → **Reviews**. A sticky bottom
-/// "Book a Service" bar completes the booking path; back and favorite
-/// float over the cover image. Favorites are stored locally until the backend
-/// provides a customer favorites endpoint.
-///
-/// Business and service content comes from the public customer API. The API
-/// does not currently expose availability or reviews, so those sections
-/// receive empty lists rather than generated demo content.
-///
-/// Implementation note (§19.3.5): the header deliberately does **not** use a
-/// `SliverAppBar` + `SliverToBoxAdapter` pair. A viewport paints its first
-/// sliver on top (`SliverPaintOrder.decreasing`), which would hide the
-/// identity card's overlap onto the cover. Siblings inside a `Column` paint
-/// first→last instead, so a plain `SingleChildScrollView` + `Column` renders
-/// the straddling avatar correctly while back/favorite stay visible in a
-/// floating overlay bar.
+/// The page is a plain `SingleChildScrollView` + `Column`, not slivers: a
+/// viewport paints its first sliver on top, which would hide the profile
+/// photo where it overlaps the gallery.
 class ProviderProfileScreen extends StatefulWidget {
   const ProviderProfileScreen({
     super.key,
@@ -64,21 +63,19 @@ class ProviderProfileScreen extends StatefulWidget {
   /// Service menu supplied by the public provider detail endpoint.
   final List<ServiceModel>? services;
 
-  /// Week-ahead availability, if supplied by a future customer API.
+  /// The coming days' free times for the first service.
   final ProviderAvailabilityModel? availability;
 
-  /// Verified-customer reviews, if supplied by a future customer API.
+  /// Verified-customer reviews.
   final List<ReviewModel>? reviews;
 
   /// Data-load state of the screen content.
   final ProfileLoadState state;
 
-  /// Starts the booking flow for a service. Demo snackbar in production
-  /// stub until Prompt 4.
+  /// Starts the booking flow for a service.
   final ValueChanged<ServiceModel>? onBook;
 
-  /// Observes slot selection (analytics / booking-payload wiring). The
-  /// screen owns selection state internally.
+  /// Told when a free time is tapped, so booking can start with it chosen.
   final ValueChanged<TimeSlotModel>? onSlotSelected;
 
   /// Invoked by the error state's Retry button.
@@ -90,25 +87,22 @@ class ProviderProfileScreen extends StatefulWidget {
 }
 
 class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
-  /// Cover height minus the overlay bar's extent — past this offset the
-  /// floating bar gains a solid surface so its controls stay legible.
-  static const double _barBackgroundThreshold = 200;
+  /// Gallery height. Past this scroll offset the glass title bar shows.
+  static const double _galleryHeight = 340;
 
   bool _isFavorite = false;
-  bool _showBarBackground = false;
-  String? _selectedSlotId;
+  bool _showTitleBar = false;
+  String? _addedServiceId;
+  String? _pickedSlotId;
 
   late final ScrollController _scrollController;
 
-  // API-loaded services (falls back to widget.services / mock when null).
   List<ServiceModel>? _apiServices;
   bool _loadingServices = false;
   String? _servicesError;
 
-  /// Small translation helper while `.arb` localization hasn't landed yet.
   bool get _isAmharic => Localizations.localeOf(context).languageCode == 'am';
 
-  /// Resolved data with deterministic defaults.
   ProviderAvailabilityModel get _availability =>
       widget.availability ?? const ProviderAvailabilityModel(days: []);
 
@@ -126,10 +120,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
         setState(() => _isFavorite = ids.contains(widget.provider.id));
       }
     });
-    // Load real services from the API when the caller didn't provide any.
-    if (widget.services == null) {
-      _loadServices();
-    }
+    if (widget.services == null) _loadServices();
   }
 
   Future<void> _loadServices() async {
@@ -162,293 +153,1153 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   }
 
   void _onScroll() {
+    final double top = MediaQuery.paddingOf(context).top;
     final bool show =
         _scrollController.hasClients &&
-        _scrollController.offset > _barBackgroundThreshold;
-    if (show != _showBarBackground) {
-      setState(() => _showBarBackground = show);
-    }
+        _scrollController.offset > _galleryHeight - top - 76;
+    if (show != _showTitleBar) setState(() => _showTitleBar = show);
   }
 
-  @override
-  void didUpdateWidget(covariant ProviderProfileScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Clear a stale selection when the availability data changes identity —
-    // the previously picked slot may no longer exist or be bookable.
-    if (!identical(oldWidget.availability, widget.availability) &&
-        _selectedSlotId != null) {
-      final bool stillExists = _availability.days.any(
-        (DayAvailabilityModel day) =>
-            day.slots.any((TimeSlotModel slot) => slot.id == _selectedSlotId),
-      );
-      if (!stillExists) setState(() => _selectedSlotId = null);
-    }
+  Future<void> _toggleFavorite() async {
+    HapticFeedback.selectionClick();
+    final ids = await FavoriteStorage.instance.toggle(widget.provider.id);
+    if (!mounted) return;
+    setState(() => _isFavorite = ids.contains(widget.provider.id));
+    widget.onFavoriteChanged?.call(_isFavorite);
   }
 
-  // ── Status predicates driving the sticky CTA and banner ─────────────────
-
-  bool get _closedToday => !(_availability.today?.isOpen ?? false);
-
-  bool get _fullyBookedToday => (_availability.today?.isFullyBooked ?? false);
-
-  /// Selected slot model, when the id still resolves to an available slot.
-  TimeSlotModel? get _selectedSlot {
-    if (_selectedSlotId == null) return null;
-    for (final DayAvailabilityModel day in _availability.days) {
-      for (final TimeSlotModel slot in day.slots) {
-        if (slot.id == _selectedSlotId) return slot;
-      }
-    }
-    return null;
+  Future<void> _share() async {
+    final ServiceProviderModel p = widget.provider;
+    await SharePlus.instance.share(
+      ShareParams(text: '${p.name}, ${p.location}. Book it on BOTA.'),
+    );
   }
 
-  /// Label + enabled state for the sticky booking bar (§19.3.7).
-  (String label, bool enabled)? get _bookBar {
-    switch (widget.state) {
-      case ProfileLoadState.loading:
-      case ProfileLoadState.error:
-        return null; // bar hidden while the content isn't bookable
-      case ProfileLoadState.empty:
-        return null; // §17: empty replaces the booking path entirely
-      case ProfileLoadState.loaded:
-        if (_closedToday && !_availability.hasAnyAvailability) {
-          return ('Closed today', false);
-        }
-        if (_fullyBookedToday && _selectedSlot == null) {
-          return ('Fully booked today', false);
-        }
-        final TimeSlotModel? slot = _selectedSlot;
-        final String timeSuffix = slot == null
-            ? ''
-            : ' · ${slot.formattedTime}';
-        return ('Book a Service$timeSuffix', true);
-    }
-  }
-
-  void _handleSlotSelected(TimeSlotModel slot) {
-    setState(() => _selectedSlotId = slot.id);
-    widget.onSlotSelected?.call(slot);
-  }
-
-  void _handleBook() {
-    final TimeSlotModel? slot = _selectedSlot;
+  /// Booking always starts from a concrete service. Book on the bar starts
+  /// with the first one; the time sheet lets the person change it.
+  void _book([ServiceModel? service]) {
     final List<ServiceModel> services = _services;
-
-    // Booking always starts from a concrete service; without a picked
-    // service we route to the first listed one — the screen's own CTA is
-    // the entry point, the Services section is the chooser.
     if (services.isEmpty) return;
+    widget.onBook?.call(service ?? services.first);
+  }
 
-    final ServiceModel service = services.first;
-    final ValueChanged<ServiceModel>? handler = widget.onBook;
-    if (handler != null) {
-      handler(service);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            slot == null
-                ? 'Booking ${service.name} at ${widget.provider.name}'
-                : 'Booking ${service.name} · ${slot.formattedTime}',
-          ),
-        ),
-      );
-    }
+  /// The "+" turns into a check, then booking starts with that service.
+  void _addService(ServiceModel service) {
+    HapticFeedback.selectionClick();
+    setState(() => _addedServiceId = service.id);
+    final bool reduce = AppMotion.reduceMotionOf(context);
+    Future<void>.delayed(Duration(milliseconds: reduce ? 0 : 220), () {
+      if (!mounted) return;
+      _book(service);
+      // Back on this page, the row shows "+" again.
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() => _addedServiceId = null);
+      });
+    });
+  }
+
+  void _pickTime(TimeSlotModel slot) {
+    HapticFeedback.selectionClick();
+    setState(() => _pickedSlotId = slot.id);
+    widget.onSlotSelected?.call(slot);
+    _book();
   }
 
   @override
   Widget build(BuildContext context) {
     final ServiceProviderModel provider = widget.provider;
+    final bool bookable =
+        widget.state == ProfileLoadState.loaded && _services.isNotEmpty;
 
-    final (String label, bool enabled)? bookBar = _bookBar;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      // Sticky bottom booking bar (§19.3.7) — SafeArea-wrapped by Scaffold.
-      bottomNavigationBar: bookBar == null
-          ? null
-          : _BookingBar(
-              label: bookBar.$1,
-              enabled: bookBar.$2,
-              onPressed: _handleBook,
-            ),
-      body: Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: switch (widget.state) {
-              ProfileLoadState.loading => const _LoadingBody(),
-              ProfileLoadState.error => _ErrorBody(
-                isAmharic: _isAmharic,
-                onRetry:
-                    widget.onRetry ??
-                    () {}, // screen-owned retry is a no-op stub
-              ),
-              ProfileLoadState.empty => _EmptyBody(isAmharic: _isAmharic),
-              ProfileLoadState.loaded => _LoadedBody(
-                key: ValueKey<String>('profile-${provider.id}'),
-                controller: _scrollController,
-                provider: provider,
-                availability: _availability,
-                reviews: _reviews,
-                services: _services,
-                servicesLoading: _loadingServices,
-                servicesError: _servicesError,
-                onServicesRetry: _loadServices,
-                selectedSlotId: _selectedSlotId,
-                onSlotSelected: _handleSlotSelected,
-                onBookService: _handleBookService,
-              ),
-            },
-          ),
-          // Floating top bar: back + favorite over the cover, gaining a
-          // solid surface once the cover scrolls away.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _TopBar(
-              showBackground: _showBarBackground,
-              title: provider.name,
-              isFavorite: _isFavorite,
-              isAmharic: _isAmharic,
-              onBack: () => Navigator.of(context).maybePop(),
-              onToggleFavorite: () async {
-                final ids = await FavoriteStorage.instance.toggle(provider.id);
-                if (mounted) {
-                  setState(() => _isFavorite = ids.contains(provider.id));
-                  widget.onFavoriteChanged?.call(_isFavorite);
-                }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Color(0x00000000),
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: switch (widget.state) {
+                ProfileLoadState.loading => const _LoadingBody(),
+                ProfileLoadState.error => _ErrorBody(
+                  isAmharic: _isAmharic,
+                  onRetry: widget.onRetry ?? () {},
+                ),
+                ProfileLoadState.empty => _EmptyBody(isAmharic: _isAmharic),
+                ProfileLoadState.loaded => SingleChildScrollView(
+                  key: ValueKey<String>('profile-${provider.id}'),
+                  controller: _scrollController,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _Gallery(provider: provider, height: _galleryHeight),
+                      _Sheet(
+                        provider: provider,
+                        services: _services,
+                        servicesLoading: _loadingServices,
+                        servicesError: _servicesError,
+                        onServicesRetry: _loadServices,
+                        availability: _availability,
+                        reviews: _reviews,
+                        isFavorite: _isFavorite,
+                        addedServiceId: _addedServiceId,
+                        pickedSlotId: _pickedSlotId,
+                        onAddService: _addService,
+                        onPickTime: _pickTime,
+                        onShare: _share,
+                        onToggleFavorite: _toggleFavorite,
+                      ),
+                    ],
+                  ),
+                ),
               },
             ),
-          ),
-        ],
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: _TopControls(
+                title: provider.name,
+                showTitle: _showTitleBar,
+                isFavorite: _isFavorite,
+                onBack: () => Navigator.of(context).maybePop(),
+                onShare: _share,
+                onToggleFavorite: _toggleFavorite,
+              ),
+            ),
+            if (bookable)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: MediaQuery.paddingOf(context).bottom + 14,
+                child: _BookBar(
+                  fromPrice: _lowestPrice(_services),
+                  hasDeposit: _services.any(
+                    (ServiceModel s) => (s.depositETB ?? 0) > 0,
+                  ),
+                  onBook: () => _book(),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
-
-  void _handleBookService(ServiceModel service) {
-    final ValueChanged<ServiceModel>? handler = widget.onBook;
-    if (handler != null) {
-      handler(service);
-    } else {
-      final TimeSlotModel? slot = _selectedSlot;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            slot == null
-                ? 'Booking ${service.name} at ${widget.provider.name}'
-                : 'Booking ${service.name} · ${slot.formattedTime}',
-          ),
-        ),
-      );
-    }
-  }
 }
 
-// ── Screen bodies ────────────────────────────────────────────────────────────
+String _lowestPrice(List<ServiceModel> services) {
+  final ServiceModel cheapest = services.reduce(
+    (ServiceModel a, ServiceModel b) => a.priceETB <= b.priceETB ? a : b,
+  );
+  return cheapest.formattedPrice;
+}
 
-/// Loaded content: cover → header → about → contact → availability →
-/// services → reviews. The closed/fully-booked banner sits right under the
-/// header so the status is impossible to miss.
-class _LoadedBody extends StatelessWidget {
-  const _LoadedBody({
-    super.key,
-    required this.controller,
-    required this.provider,
-    required this.availability,
-    required this.reviews,
-    required this.services,
-    required this.selectedSlotId,
-    required this.onSlotSelected,
-    required this.onBookService,
-    this.servicesLoading = false,
-    this.servicesError,
-    this.onServicesRetry,
-  });
+// ── Gallery ──────────────────────────────────────────────────────────────────
 
-  /// Scroll controller owned by the screen — drives the top-bar background.
-  final ScrollController controller;
+/// The cover photo and the business's other photos, swiped sideways, with a
+/// "1 / 5" counter. With no photos, the category's soft tint and glass icon
+/// stand in, as on the Home cards.
+class _Gallery extends StatefulWidget {
+  const _Gallery({required this.provider, required this.height});
 
   final ServiceProviderModel provider;
-  final ProviderAvailabilityModel availability;
-  final List<ReviewModel> reviews;
-  final List<ServiceModel> services;
-  final String? selectedSlotId;
-  final ValueChanged<TimeSlotModel> onSlotSelected;
-  final ValueChanged<ServiceModel> onBookService;
+  final double height;
 
-  /// True while services are being fetched — shows a small inline spinner.
-  final bool servicesLoading;
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
 
-  /// Error message from the services fetch; null when OK.
-  final String? servicesError;
+class _GalleryState extends State<_Gallery> {
+  int _page = 0;
 
-  /// Retry handler for the services fetch error.
-  final VoidCallback? onServicesRetry;
+  List<String> get _photos => <String>[
+    if (widget.provider.imageUrl case final String url when url.isNotEmpty) url,
+    ...widget.provider.gallery.where((String u) => u.isNotEmpty),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-    final bool closedToday = !(availability.today?.isOpen ?? false);
-    final bool fullyBookedToday = availability.today?.isFullyBooked ?? false;
+    final GlassKind kind = glassKindFor(widget.provider.category.titleEn);
+    final Widget placeholder = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            kind.light.withValues(alpha: 0.20),
+            kind.light.withValues(alpha: 0.48),
+          ],
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0.55, 0.1),
+        child: BotaGlassIcon(kind, size: 128),
+      ),
+    );
+    final List<String> photos = _photos;
 
-    return SingleChildScrollView(
-      controller: controller,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SizedBox(
+      height: widget.height,
+      child: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          _CoverImage(height: 260, imageUrl: provider.imageUrl),
-          _ProfileHeader(
-            provider: provider,
-            availableToday: availability.hasSlotsToday,
-          ),
-          // Closed / fully-booked banner (§19.3.3) — friendly, never red.
-          if (closedToday || fullyBookedToday) ...<Widget>[
-            Transform.translate(
-              offset: const Offset(0, -12),
-              child: _ClosedBanner(isClosed: closedToday, isAmharic: isAmharic),
+          if (photos.isEmpty)
+            placeholder
+          else
+            PageView.builder(
+              itemCount: photos.length,
+              onPageChanged: (int i) => setState(() => _page = i),
+              itemBuilder: (BuildContext context, int i) => Image.network(
+                photos[i],
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
             ),
-          ] else
-            const SizedBox(height: 10),
-          if (provider.description != null) ...<Widget>[
-            _AboutSection(description: provider.description!),
-            const SizedBox(height: 24),
-          ],
-          if (provider.gallery.isNotEmpty) ...<Widget>[
-            GalleryStrip(photos: provider.gallery),
-            const SizedBox(height: 24),
-          ],
-          _ContactCard(provider: provider),
-          const SizedBox(height: 24),
-          AvailabilitySection(
-            availability: availability,
-            selectedSlotId: selectedSlotId,
-            onSlotSelected: onSlotSelected,
-          ),
-          const SizedBox(height: 24),
-          _ServicesSection(
-            services: services,
-            loading: servicesLoading,
-            error: servicesError,
-            onRetry: onServicesRetry,
-            onBook: onBookService,
-          ),
-          const SizedBox(height: 24),
-          CancellationPolicySection(
-            businessPolicy: provider.cancellationPolicy,
-          ),
-          const SizedBox(height: 24),
-          ReviewsSection(
-            rating: provider.rating,
-            reviewCount: provider.reviewCount,
-            reviews: reviews,
-          ),
-          const SizedBox(height: 32),
+          if (photos.length > 1)
+            Positioned(
+              right: 16,
+              bottom: 40,
+              child: Semantics(
+                label: 'Photo ${_page + 1} of ${photos.length}',
+                excludeSemantics: true,
+                child: Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0x6B141418),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    transitionBuilder: (Widget child, Animation<double> a) =>
+                        FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.4),
+                              end: Offset.zero,
+                            ).animate(a),
+                            child: child,
+                          ),
+                        ),
+                    child: Text(
+                      '${_page + 1} / ${photos.length}',
+                      key: ValueKey<int>(_page),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
+
+// ── The white sheet ──────────────────────────────────────────────────────────
+
+class _Sheet extends StatelessWidget {
+  const _Sheet({
+    required this.provider,
+    required this.services,
+    required this.servicesLoading,
+    required this.servicesError,
+    required this.onServicesRetry,
+    required this.availability,
+    required this.reviews,
+    required this.isFavorite,
+    required this.addedServiceId,
+    required this.pickedSlotId,
+    required this.onAddService,
+    required this.onPickTime,
+    required this.onShare,
+    required this.onToggleFavorite,
+  });
+
+  final ServiceProviderModel provider;
+  final List<ServiceModel> services;
+  final bool servicesLoading;
+  final String? servicesError;
+  final VoidCallback onServicesRetry;
+  final ProviderAvailabilityModel availability;
+  final List<ReviewModel> reviews;
+  final bool isFavorite;
+  final String? addedServiceId;
+  final String? pickedSlotId;
+  final ValueChanged<ServiceModel> onAddService;
+  final ValueChanged<TimeSlotModel> onPickTime;
+  final VoidCallback onShare;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> sub = <String>[
+      if (!provider.isNew)
+        '★ ${provider.ratingText} · ${provider.reviewCount} '
+            '${provider.reviewCount == 1 ? 'review' : 'reviews'}'
+      else
+        'New on BOTA',
+      provider.location,
+      if (provider.distanceKm != null)
+        '${provider.distanceKm!.toStringAsFixed(1)} km',
+    ];
+    final bool hasHours =
+        provider.openTime != null && provider.closeTime != null;
+
+    return Transform.translate(
+      // The sheet overlaps the gallery by 24, as in the prototype.
+      offset: const Offset(0, -24),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 48, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              provider.name,
+                              style: AppTypography.titleLarge.copyWith(
+                                fontSize: 26,
+                                height: 32 / 26,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                          ),
+                          if (provider.isVerified) ...<Widget>[
+                            const SizedBox(width: 6),
+                            const VerifiedBadge(size: 22),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        sub.join(' · '),
+                        style: AppTypography.bodyMedium.copyWith(
+                          fontSize: 15,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      if (hasHours) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              BotaIcons.clock,
+                              size: 16,
+                              color: provider.isOpenNow
+                                  ? AppColors.primaryHover
+                                  : AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              provider.formattedHours,
+                              style: AppTypography.labelMedium.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: provider.isOpenNow
+                                    ? AppColors.primaryHover
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      _Actions(
+                        provider: provider,
+                        isFavorite: isFavorite,
+                        onShare: onShare,
+                        onToggleFavorite: onToggleFavorite,
+                      ),
+                      const _Rule(),
+                      const _H3('Services'),
+                      _ServicesList(
+                        services: services,
+                        loading: servicesLoading,
+                        error: servicesError,
+                        onRetry: onServicesRetry,
+                        addedServiceId: addedServiceId,
+                        onAdd: onAddService,
+                      ),
+                      const _Rule(),
+                      const _H3('Free times today'),
+                      _FreeTimesToday(
+                        availability: availability,
+                        pickedSlotId: pickedSlotId,
+                        onPick: onPickTime,
+                      ),
+                      const _Rule(),
+                      const _H3('Deposit and cancelling'),
+                      Text(
+                        _depositRule(services, provider),
+                        style: AppTypography.bodyMedium.copyWith(
+                          fontSize: 15,
+                          height: 23 / 15,
+                          color: const Color(0xFF4F4F4F),
+                        ),
+                      ),
+                      const _Rule(),
+                    ],
+                  ),
+                ),
+                // The reviews block brings its own 16 px side padding.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ReviewsSection(
+                    rating: provider.rating,
+                    reviewCount: provider.reviewCount,
+                    reviews: reviews,
+                  ),
+                ),
+                const SizedBox(height: 150),
+              ],
+            ),
+            Positioned(
+              left: 20,
+              top: -36,
+              child: _ProfilePhoto(provider: provider),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The deposit and cancelling rule in plain words. It uses the server's
+/// rule (free to cancel or move before the visit) and adds the business's
+/// own note when it has one.
+String _depositRule(List<ServiceModel> services, ServiceProviderModel p) {
+  final bool deposit = services.any(
+    (ServiceModel s) => (s.depositETB ?? 0) > 0,
+  );
+  final StringBuffer b = StringBuffer();
+  if (deposit) {
+    b.write(
+      'A deposit holds your time; you pay the rest at the business. '
+      "If you don't come, the deposit goes to the business. ",
+    );
+  }
+  b.write(freeCancellationRule);
+  final String? own = p.cancellationPolicy?.trim();
+  if (own != null && own.isNotEmpty) b.write('\n\nFrom the business: $own');
+  return b.toString();
+}
+
+class _H3 extends StatelessWidget {
+  const _H3(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: AppTypography.titleMedium.copyWith(
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 22),
+    child: Divider(height: 1, thickness: 1, color: Color(0xFFEBEBEB)),
+  );
+}
+
+/// 72 px round profile photo on the sheet's top edge. Without a photo it
+/// shows the business's first letter on its category colour.
+class _ProfilePhoto extends StatelessWidget {
+  const _ProfilePhoto({required this.provider});
+
+  final ServiceProviderModel provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final GlassKind kind = glassKindFor(provider.category.titleEn);
+    final String letter = provider.name.trim().isEmpty
+        ? '?'
+        : provider.name.trim().characters.first.toUpperCase();
+    final Widget fallback = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[kind.light, kind.mid],
+        ),
+      ),
+      child: Center(
+        child: Text(
+          letter,
+          style: AppTypography.titleLarge.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    final String? url = provider.imageUrl;
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x1F281450),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: url == null || url.isEmpty
+            ? fallback
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
+}
+
+// ── Call, Directions, Share, Save ────────────────────────────────────────────
+
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.provider,
+    required this.isFavorite,
+    required this.onShare,
+    required this.onToggleFavorite,
+  });
+
+  final ServiceProviderModel provider;
+  final bool isFavorite;
+  final VoidCallback onShare;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? phone = provider.phone;
+    final String where = provider.fullAddress ?? provider.location;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _ActionTile(
+            icon: BotaIcons.phoneFill,
+            label: 'Call',
+            onTap: phone == null
+                ? null
+                : () => openLink(context, phoneUri(phone)),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _ActionTile(
+            icon: BotaIcons.navigationArrowFill,
+            label: 'Directions',
+            onTap: () => openLink(context, mapsUri('${provider.name}, $where')),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _ActionTile(
+            icon: BotaIcons.shareNetworkFill,
+            label: 'Share',
+            onTap: onShare,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _ActionTile(
+            icon: isFavorite ? BotaIcons.heartFill : BotaIcons.heart,
+            label: isFavorite ? 'Saved' : 'Save',
+            onTap: onToggleFavorite,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A soft grey tile with a violet gradient glyph. The glyph pops when
+/// tapped; a tile with nothing to do (no phone number) is dimmed.
+class _ActionTile extends StatefulWidget {
+  const _ActionTile({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  State<_ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<_ActionTile> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = widget.onTap != null;
+    final bool reduce = AppMotion.reduceMotionOf(context);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.45,
+          child: Container(
+            height: 76,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F7F7),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                AnimatedScale(
+                  scale: _down && !reduce ? 0.8 : 1,
+                  duration: const Duration(milliseconds: 160),
+                  curve: AppMotion.std,
+                  child: ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (Rect r) => const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[
+                        Color(0xFFB98CF0),
+                        AppColors.primaryHover,
+                      ],
+                    ).createShader(r),
+                    child: Icon(widget.icon, size: 24, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    style: AppTypography.labelMedium.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Services ─────────────────────────────────────────────────────────────────
+
+class _ServicesList extends StatelessWidget {
+  const _ServicesList({
+    required this.services,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.addedServiceId,
+    required this.onAdd,
+  });
+
+  final List<ServiceModel> services;
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+  final String? addedServiceId;
+  final ValueChanged<ServiceModel> onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return Column(
+        children: <Widget>[
+          for (int i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        ShimmerSkeleton.line(width: 150, height: 16),
+                        const SizedBox(height: 8),
+                        ShimmerSkeleton.line(width: 110, height: 12),
+                      ],
+                    ),
+                  ),
+                  ShimmerSkeleton.circle(size: 36),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    if (error != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            error!,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      );
+    }
+    if (services.isEmpty) {
+      return Text(
+        'No services listed yet.',
+        style: AppTypography.bodyMedium.copyWith(
+          color: AppColors.textSecondary,
+        ),
+      );
+    }
+    return Column(
+      children: <Widget>[
+        for (int i = 0; i < services.length; i++)
+          _ServiceRow(
+            service: services[i],
+            first: i == 0,
+            added: services[i].id == addedServiceId,
+            onAdd: () => onAdd(services[i]),
+          ),
+      ],
+    );
+  }
+}
+
+class _ServiceRow extends StatelessWidget {
+  const _ServiceRow({
+    required this.service,
+    required this.first,
+    required this.added,
+    required this.onAdd,
+  });
+
+  final ServiceModel service;
+  final bool first;
+  final bool added;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduce = AppMotion.reduceMotionOf(context);
+    final String meta = <String>[
+      service.formattedDuration,
+      service.formattedPrice,
+      if (service.formattedDeposit != null)
+        '${service.formattedDeposit} to book',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: 'Book ${service.name}, $meta',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onAdd,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            border: first
+                ? null
+                : const Border(top: BorderSide(color: Color(0xFFEFEFEF))),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      service.name,
+                      style: AppTypography.titleSmall.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    if (service.description case final String d
+                        when d.trim().isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        d,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              AnimatedContainer(
+                duration: Duration(milliseconds: reduce ? 0 : 200),
+                curve: AppMotion.std,
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: added ? AppColors.textPrimary : Colors.transparent,
+                  border: Border.all(
+                    color: added
+                        ? AppColors.textPrimary
+                        : const Color(0xFFDDDDDD),
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  transitionBuilder: (Widget c, Animation<double> a) =>
+                      ScaleTransition(scale: a, child: c),
+                  child: Icon(
+                    added ? BotaIcons.check : BotaIcons.plus,
+                    key: ValueKey<bool>(added),
+                    size: 16,
+                    color: added ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Free times today ─────────────────────────────────────────────────────────
+
+class _FreeTimesToday extends StatelessWidget {
+  const _FreeTimesToday({
+    required this.availability,
+    required this.pickedSlotId,
+    required this.onPick,
+  });
+
+  final ProviderAvailabilityModel availability;
+  final String? pickedSlotId;
+  final ValueChanged<TimeSlotModel> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final DayAvailabilityModel? today = availability.today;
+    final List<TimeSlotModel> free = today == null
+        ? const <TimeSlotModel>[]
+        : today.sortedSlots.where((TimeSlotModel s) => s.isAvailable).toList();
+    if (free.isEmpty) {
+      final String why = today == null || today.isClosed
+          ? 'Closed today.'
+          : 'Fully booked today.';
+      return Text(
+        '$why Tap Book to see the next free times.',
+        style: AppTypography.bodyMedium.copyWith(
+          fontSize: 15,
+          color: AppColors.textSecondary,
+        ),
+      );
+    }
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: free.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (BuildContext context, int i) {
+          final TimeSlotModel slot = free[i];
+          final bool on = slot.id == pickedSlotId;
+          return Semantics(
+            button: true,
+            selected: on,
+            label: 'Book today at ${slot.formattedTime}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => onPick(slot),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? AppColors.textPrimary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: on ? AppColors.textPrimary : const Color(0xFFDDDDDD),
+                  ),
+                ),
+                child: Text(
+                  slot.formattedTime,
+                  style: AppTypography.titleSmall.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: on ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ── Floating controls and the Book bar ──────────────────────────────────────
+
+/// Glass Back, Share and Save over the photos. Once the photos scroll away
+/// a glass title bar with the business name fades in behind them.
+class _TopControls extends StatelessWidget {
+  const _TopControls({
+    required this.title,
+    required this.showTitle,
+    required this.isFavorite,
+    required this.onBack,
+    required this.onShare,
+    required this.onToggleFavorite,
+  });
+
+  final String title;
+  final bool showTitle;
+  final bool isFavorite;
+  final VoidCallback onBack;
+  final VoidCallback onShare;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final double top = MediaQuery.paddingOf(context).top;
+    return SizedBox(
+      height: top + 64,
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: showTitle ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const GlassSurface(
+                  borderRadius: BorderRadius.zero,
+                  shadow: false,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: top + 10,
+            height: 44,
+            child: Row(
+              children: <Widget>[
+                const SizedBox(width: 16),
+                _GlassCircle(
+                  icon: BotaIcons.caretLeft,
+                  label: 'Back',
+                  onTap: onBack,
+                ),
+                Expanded(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: showTitle ? 1 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.titleSmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                _GlassCircle(
+                  icon: BotaIcons.shareNetwork,
+                  label: 'Share',
+                  onTap: onShare,
+                ),
+                const SizedBox(width: 8),
+                _GlassCircle(
+                  icon: isFavorite ? BotaIcons.heartFill : BotaIcons.heart,
+                  label: isFavorite ? 'Saved' : 'Save',
+                  color: isFavorite ? AppColors.primary : null,
+                  onTap: onToggleFavorite,
+                ),
+                const SizedBox(width: 16),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassCircle extends StatelessWidget {
+  const _GlassCircle({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: GlassSurface(
+            borderRadius: BorderRadius.circular(22),
+            child: Center(
+              child: Icon(
+                icon,
+                size: 20,
+                color: color ?? AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookBar extends StatelessWidget {
+  const _BookBar({
+    required this.fromPrice,
+    required this.hasDeposit,
+    required this.onBook,
+  });
+
+  final String fromPrice;
+  final bool hasDeposit;
+  final VoidCallback onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 76,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(28),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'From $fromPrice',
+                      style: AppTypography.titleSmall.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      hasDeposit
+                          ? 'A deposit holds your time'
+                          : 'Pay at the business',
+                      style: AppTypography.labelMedium.copyWith(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              BotaButton(label: 'Book', onPressed: onBook, expand: false),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Loading, empty and error bodies ──────────────────────────────────────────
 
 /// Loading body (§16): cover-sized shimmer block plus skeleton replicas of
 /// every section, so content doesn't jump when data lands.
@@ -601,832 +1452,6 @@ class _ErrorBody extends StatelessWidget {
             : 'Check your connection and try again — the business page '
                   'will be right here.',
         onRetry: onRetry,
-      ),
-    );
-  }
-}
-
-/// Friendly closed / fully-booked banner under the profile header.
-class _ClosedBanner extends StatelessWidget {
-  const _ClosedBanner({required this.isClosed, required this.isAmharic});
-
-  final bool isClosed;
-  final bool isAmharic;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.warningSoft,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: <Widget>[
-            const Icon(
-              Icons.info_outline,
-              size: 20,
-              color: AppColors.onWarningSoft,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isClosed
-                    ? (isAmharic
-                          ? 'ዛሬ አይከፍትም — የሚቀጥለውን ቀን ይመልከቱ።'
-                          : 'Closed today — check the next open day below.')
-                    : (isAmharic
-                          ? 'ዛሬ ሁሉም ሰዓቶች ተይዘዋል — ከነገ ይምረጡ።'
-                          : 'Fully booked today — pick a slot from another day.'),
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.onWarningSoft,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Sticky bottom booking bar ────────────────────────────────────────────────
-
-/// Sticky "Book a Service" CTA (§19.3.7): 56px-tall indigo fill, always
-/// docked above the safe area. Disabled (surfaceAlt) in closed /
-/// fully-booked / empty situations, with honest label copy.
-class _BookingBar extends StatelessWidget {
-  const _BookingBar({
-    required this.label,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return BottomAppBar(
-      color: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: SizedBox(
-        height: 48,
-        child: FilledButton(
-          onPressed: enabled ? onPressed : null,
-          style: FilledButton.styleFrom(
-            // Full-width, 48px — the screen's dominant action.
-            minimumSize: const Size.fromHeight(48),
-            textStyle: AppTypography.labelLarge.copyWith(fontSize: 16),
-          ),
-          child: Text(label),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Top bar overlay ──────────────────────────────────────────────────────────
-
-/// Floating top-bar overlay (§19.3): a scroll-aware solid surface plus a
-/// controls row of 44px circular back and favorite buttons.
-///
-/// The surface layer and the scrolled title live under [IgnorePointer] so
-/// drags starting on the bar still reach the scroll view beneath; only the
-/// two buttons claim hits. The title only enters the tree once the cover
-/// has scrolled away, so the business name stays unique for finders and
-/// screen readers while the full header card is visible.
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.showBackground,
-    required this.title,
-    required this.isFavorite,
-    required this.isAmharic,
-    required this.onBack,
-    required this.onToggleFavorite,
-  });
-
-  final bool showBackground;
-  final String title;
-  final bool isFavorite;
-  final bool isAmharic;
-  final VoidCallback onBack;
-  final VoidCallback onToggleFavorite;
-
-  /// Controls row height: 44px buttons + 2×8px padding.
-  static const double _barHeight = 60;
-
-  @override
-  Widget build(BuildContext context) {
-    final double topInset = MediaQuery.paddingOf(context).top;
-
-    // A Stack with only Positioned children collapses to zero height when it
-    // receives a loose height constraint (as it does from the outer
-    // `Positioned(top: 0, left: 0, right: 0)`). Sizing the bar explicitly
-    // keeps the hit-test region non-empty so the circular buttons receive
-    // taps instead of throwing "Cannot hit test a render box with no size".
-    return SizedBox(
-      height: topInset + _barHeight,
-      child: Stack(
-        children: <Widget>[
-          // Solid surface once the cover scrolls away. Pointer-transparent —
-          // tight top/side constraints, loose bottom, so [height] applies.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                height: topInset + _barHeight,
-                color: showBackground ? AppColors.surface : Colors.transparent,
-              ),
-            ),
-          ),
-          // Controls row — only the circular buttons claim hits.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: SizedBox(
-                height: _barHeight,
-                child: Row(
-                  children: <Widget>[
-                    _CircleIconButton(
-                      icon: Icons.arrow_back,
-                      tooltip: 'Back',
-                      onTap: onBack,
-                    ),
-                    Expanded(
-                      child: IgnorePointer(
-                        child: showBackground
-                            ? Text(
-                                title,
-                                style: AppTypography.titleSmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                              )
-                            : null,
-                      ),
-                    ),
-                    _CircleIconButton(
-                      icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-                      tooltip: isAmharic ? 'ተወዳጅ' : 'Favorite',
-                      iconColor: isFavorite ? AppColors.error : null,
-                      onTap: onToggleFavorite,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 44px frosted circular control that floats over the cover image —
-/// back and favorite (§19.3).
-class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final Color? iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Material(
-        color: AppColors.surface,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Tooltip(
-            message: tooltip,
-            triggerMode: TooltipTriggerMode.longPress,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(
-                icon,
-                size: 22,
-                color: iconColor ?? AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Cover & identity header ──────────────────────────────────────────────────
-
-/// Cover photo area at the top of the scroll view. Renders a `surfaceAlt`
-/// block with a neutral placeholder when the URL is null or fails (§10.1) —
-/// same rule as the provider cards.
-class _CoverImage extends StatelessWidget {
-  const _CoverImage({required this.imageUrl, this.height = 260});
-
-  final String? imageUrl;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Container(
-        color: AppColors.surfaceAlt,
-        child: (imageUrl == null || imageUrl!.isEmpty)
-            ? const Center(
-                child: Icon(
-                  Icons.storefront_outlined,
-                  size: 48,
-                  color: AppColors.textPlaceholder,
-                ),
-              )
-            : Image.network(
-                imageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Center(
-                  child: Icon(
-                    Icons.storefront_outlined,
-                    size: 48,
-                    color: AppColors.textPlaceholder,
-                  ),
-                ),
-              ),
-      ),
-    );
-  }
-}
-
-/// White identity card overlapping the cover: avatar, name + verified
-/// badge, rating + review count, the open/closed status row, and the
-/// "Available today" pill when slots remain (§19.3.3).
-///
-/// The card is painted 28px above its layout slot so the 64px avatar
-/// straddles the cover's bottom edge. This relies on box-child paint order
-/// (cover before card), which the Column guarantees.
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.provider, this.availableToday = false});
-
-  final ServiceProviderModel provider;
-
-  /// Whether the business has bookable slots remaining today — shows the
-  /// green "Available today" pill.
-  final bool availableToday;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-    final bool hasHours =
-        provider.openTime != null && provider.closeTime != null;
-
-    return Transform.translate(
-      // Half the avatar's exposed height so the circle straddles the cover.
-      offset: const Offset(0, -28),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                // Avatar top sits at the card's top edge; the card itself is
-                // translated up 28px, so the avatar straddles the cover.
-                _ProfileAvatar(provider: provider),
-                const SizedBox(width: 12),
-                // Nested Expanded: outer shares row space, inner ellipsizes
-                // long business names on small phones.
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            provider.name,
-                            style: AppTypography.titleLarge,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (provider.isVerified) ...<Widget>[
-                          const SizedBox(width: 6),
-                          const VerifiedBadge(size: 22),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Rating row.
-            Row(
-              children: <Widget>[
-                const Icon(Icons.star_rounded, size: 18, color: AppColors.star),
-                const SizedBox(width: 4),
-                Text(provider.ratingText, style: AppTypography.titleSmall),
-                const SizedBox(width: 4),
-                Text(provider.reviewCountText, style: AppTypography.bodySmall),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Status row: colored dot + Open/Closed copy, or a plain location
-            // line when the business has no opening hours on file.
-            Row(
-              children: <Widget>[
-                if (hasHours) ...<Widget>[
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: provider.isOpenNow
-                          ? AppColors.success
-                          : AppColors.error,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      provider.formattedHours,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: provider.isOpenNow
-                            ? AppColors.success
-                            : AppColors.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ] else ...<Widget>[
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      provider.location,
-                      style: AppTypography.bodySmall,
-                    ),
-                  ),
-                ],
-                if (availableToday) ...<Widget>[
-                  const SizedBox(width: 8),
-                  _HeaderAvailablePill(
-                    label: isAmharic ? 'ዛሬ ክፍት ነው' : 'Available today',
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Success-tinted "Available today" pill in the header status row.
-class _HeaderAvailablePill extends StatelessWidget {
-  const _HeaderAvailablePill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.successSoft,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.labelSmall.copyWith(
-          color: AppColors.onSuccessSoft,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// 64px circular profile photo overlapping the cover image, with the
-/// category icon as the null/failed-URL fallback (§10.1 placeholder rule).
-class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({required this.provider});
-
-  final ServiceProviderModel provider;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool hasImage =
-        provider.imageUrl != null && provider.imageUrl!.isNotEmpty;
-
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border, width: 2),
-      ),
-      child: ClipOval(
-        child: hasImage
-            ? Image.network(
-                provider.imageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  provider.category.icon,
-                  size: 28,
-                  color: AppColors.primary,
-                ),
-              )
-            : Icon(provider.category.icon, size: 28, color: AppColors.primary),
-      ),
-    );
-  }
-}
-
-// ── About & contact ──────────────────────────────────────────────────────────
-
-/// "About" block — short business description (§19.3).
-class _AboutSection extends StatelessWidget {
-  const _AboutSection({required this.description});
-
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SectionHeader(title: isAmharic ? 'ስለ ንግዱ' : 'About'),
-          const SizedBox(height: 8),
-          Text(
-            description,
-            style: AppTypography.bodyLarge.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Contact & location card: phone, full address, area, hours.
-/// Rows hide when the provider has no data for them.
-class _ContactCard extends StatelessWidget {
-  const _ContactCard({required this.provider});
-
-  final ServiceProviderModel provider;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SectionHeader(
-            title: isAmharic ? 'እውቂያ እና አድራሻ' : 'Contact & Location',
-          ),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: <Widget>[
-                if (provider.phone != null)
-                  _ContactRow(
-                    icon: Icons.phone_outlined,
-                    title: isAmharic ? 'ስልክ' : 'Phone',
-                    value: provider.phone!,
-                    onTap: () => openLink(context, phoneUri(provider.phone!)),
-                  ),
-                if (provider.fullAddress != null) ...<Widget>[
-                  if (provider.phone != null)
-                    const Divider(height: 1, thickness: 1, indent: 56),
-                  _ContactRow(
-                    icon: Icons.location_on_outlined,
-                    title: isAmharic ? 'አድራሻ' : 'Address',
-                    value: provider.fullAddress!,
-                    onTap: () =>
-                        openLink(context, mapsUri(provider.fullAddress!)),
-                  ),
-                ],
-                if (provider.openTime != null &&
-                    provider.closeTime != null) ...<Widget>[
-                  const Divider(height: 1, thickness: 1, indent: 56),
-                  _ContactRow(
-                    icon: Icons.access_time_outlined,
-                    title: isAmharic ? 'ሰዓታት' : 'Hours',
-                    value: '${provider.formattedHours} · ${provider.location}',
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One tappable row inside [_ContactCard].
-class _ContactRow extends StatelessWidget {
-  const _ContactRow({
-    required this.icon,
-    required this.title,
-    required this.value,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 20, color: AppColors.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(title, style: AppTypography.labelSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: AppTypography.bodyMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            if (onTap != null)
-              const Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: AppColors.textPlaceholder,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Services ─────────────────────────────────────────────────────────────────
-
-/// "Services" section — one white card per service with name, duration
-/// chip, ETB price, one-line description, and an explicit Book button.
-class _ServicesSection extends StatelessWidget {
-  const _ServicesSection({
-    required this.services,
-    required this.onBook,
-    this.loading = false,
-    this.error,
-    this.onRetry,
-  });
-
-  final List<ServiceModel> services;
-  final ValueChanged<ServiceModel> onBook;
-  final bool loading;
-  final String? error;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SectionHeader(title: isAmharic ? 'አገልግሎቶች' : 'Services'),
-          const SizedBox(height: 12),
-          if (loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            )
-          else if (error != null)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  error!,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: Text(isAmharic ? 'እንደገና ሞክር' : 'Retry'),
-                ),
-              ],
-            )
-          else if (services.isEmpty)
-            Text(
-              isAmharic ? 'እስካሁን አገልግሎቶች የሉም።' : 'No services listed yet.',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            )
-          else
-            Column(
-              children: <Widget>[
-                for (int i = 0; i < services.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(height: 12),
-                  _ServiceCard(
-                    service: services[i],
-                    onBook: () => onBook(services[i]),
-                  ),
-                ],
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One bookable service row per §19.3.4.
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.service, required this.onBook});
-
-  final ServiceModel service;
-  final VoidCallback onBook;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Name + duration chip row.
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  service.name,
-                  style: AppTypography.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const Icon(
-                      Icons.schedule,
-                      size: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      service.formattedDuration,
-                      style: AppTypography.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (service.description != null) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              service.description!,
-              style: AppTypography.bodySmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-          const SizedBox(height: 12),
-          // Price + Book action row.
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      service.formattedPrice,
-                      style: AppTypography.titleSmall.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    if (service.formattedDeposit != null)
-                      Text(
-                        '${service.formattedDeposit} deposit to book',
-                        style: AppTypography.bodySmall,
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 40,
-                child: FilledButton(
-                  onPressed: onBook,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    Localizations.localeOf(context).languageCode == 'am'
-                        ? 'አስይዝ'
-                        : 'Book',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -223,6 +223,15 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
 
+**Header changed after seeing it on a phone (owner, 2026-12-12).** The violet band filled the status bar and felt boxy and flat, and the avatar repeated the You tab. The owner left the choice of three options to Claude, which built **B, "soft glow"**:
+- the page is white under the status bar;
+- a faint violet glow in the top right, with a large Ribbon B at 7 % behind the greeting;
+- the location (violet pin) and a round bell, with no avatar;
+- "Selam, Hana" over "What can we **book** for you today?", with "book" in violet;
+- a white search field with a hairline border.
+
+The rejected options were A (a violet card with the logo) and C (floating glass icons). The rest of the layout below still applies.
+
 **Layout (v3, 2026-12-12; the owner's reference image is a starting point, not a copy):**
 - A short violet band: location in a glass pill, a glass bell, the avatar, then a one-line greeting ("Selam, Hana. What can we book?"). The band was shortened by a third so the next booking and all categories fit on the first screen.
 - The search field ("Search services, places or areas") sits on the band's bottom edge, half violet, half white.

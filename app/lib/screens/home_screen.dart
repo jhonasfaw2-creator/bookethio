@@ -9,6 +9,7 @@ import '../design_system/app_typography.dart';
 import '../design_system/bota_icons.dart';
 import '../design_system/widgets/glass_icon.dart';
 import '../design_system/widgets/glass_surface.dart';
+import '../design_system/widgets/ribbon_b.dart';
 import '../models/booking_models.dart';
 import '../models/category_model.dart';
 import '../models/service_provider_model.dart';
@@ -230,20 +231,16 @@ class _HomeScreenState extends State<HomeScreen> {
           slivers: <Widget>[
             SliverPersistentHeader(
               pinned: true,
-              delegate: _BandDelegate(
+              delegate: _HeaderDelegate(
                 topPadding: mq.padding.top,
                 textScale: mq.textScaler.scale(1),
                 areaName: _area.id == DeliveryArea.all.id
                     ? 'Addis Ababa'
                     : _area.name,
-                greeting: first.isEmpty
-                    ? 'Selam. What can we book?'
-                    : 'Selam, $first. What can we book?',
-                initials: _initials(widget.userName),
+                hello: first.isEmpty ? 'Selam' : 'Selam, $first',
                 unread: widget.unreadNotifications,
                 onArea: _pickArea,
                 onBell: widget.onOpenNotifications,
-                onAvatar: widget.onOpenProfile,
                 onSearch: widget.onOpenSearch,
               ),
             ),
@@ -351,89 +348,102 @@ class _HomeScreenState extends State<HomeScreen> {
 DateTime _at(CustomerBookingModel b) =>
     DateTime(b.date.year, b.date.month, b.date.day, b.slot.hour, b.slot.minute);
 
-String _initials(String name) {
-  final List<String> parts = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
-      .toList();
-  if (parts.isEmpty) return '';
-  final String a = parts.first.characters.first;
-  final String b = parts.length > 1 ? parts.last.characters.first : '';
-  return (a + b).toUpperCase();
-}
+// ── The header: white, a soft violet glow, folds into a docked search ─────
 
-// ── The violet band that folds into a docked search strip ─────────────────
-
-class _BandDelegate extends SliverPersistentHeaderDelegate {
-  _BandDelegate({
+class _HeaderDelegate extends SliverPersistentHeaderDelegate {
+  _HeaderDelegate({
     required this.topPadding,
     required this.textScale,
     required this.areaName,
-    required this.greeting,
-    required this.initials,
+    required this.hello,
     required this.unread,
     required this.onArea,
     required this.onBell,
-    required this.onAvatar,
     required this.onSearch,
   });
 
   final double topPadding;
   final double textScale;
   final String areaName;
-  final String greeting;
-  final String initials;
+  final String hello;
   final int unread;
   final VoidCallback onArea;
   final VoidCallback? onBell;
-  final VoidCallback? onAvatar;
   final VoidCallback onSearch;
 
   static const double _search = 52;
-  double get _greetH => 30 * math.max(1, textScale);
+  double get _ts => math.max(1, math.min(textScale, 1.3));
+  double get _textH => (22 + 6 + 72) * _ts;
 
   @override
-  double get maxExtent =>
-      topPadding + 10 + 48 + 14 + _greetH + 18 + _search + 14;
+  double get maxExtent => topPadding + 8 + 48 + 22 + _textH + 20 + _search + 14;
 
   @override
   double get minExtent => topPadding + 8 + _search + 8;
 
   @override
-  bool shouldRebuild(_BandDelegate old) =>
+  bool shouldRebuild(_HeaderDelegate old) =>
       old.topPadding != topPadding ||
       old.textScale != textScale ||
       old.areaName != areaName ||
-      old.greeting != greeting ||
-      old.initials != initials ||
+      old.hello != hello ||
       old.unread != unread;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
     final double range = maxExtent - minExtent;
     final double t = (shrinkOffset / range).clamp(0.0, 1.0);
-    final double height = maxExtent - shrinkOffset.clamp(0.0, range);
-    // Violet runs to the middle of the search field, so it sits half on.
-    final double violetBottom = height - 14 * (1 - t) - _search / 2;
     final double fade = (1 - t * 1.8).clamp(0.0, 1.0);
     final double dock = Curves.easeOut.transform(
       ((t - 0.55) / 0.45).clamp(0.0, 1.0),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: const Color(0x00000000),
-        // Light icons on violet, dark once the white strip docks.
-        statusBarIconBrightness: dock > 0.5
-            ? Brightness.dark
-            : Brightness.light,
-        statusBarBrightness: dock > 0.5 ? Brightness.light : Brightness.dark,
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Color(0x00000000),
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
-          // White glass strip once docked.
+          // White page with a soft violet glow from the top right.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 1 - dock,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.85, -1.1),
+                    radius: 1.25,
+                    colors: <Color>[
+                      Color(0xFFEADDFB),
+                      AppColors.primarySoft,
+                      Colors.white,
+                    ],
+                    stops: <double>[0, 0.45, 0.85],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // The Ribbon B, very faint, behind the greeting.
+          Positioned(
+            right: -64,
+            top: topPadding + 4 - shrinkOffset * 0.3,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.07 * fade,
+                child: const RibbonB(
+                  size: 270,
+                  front: AppColors.primary,
+                  loop: AppColors.primary,
+                  fold: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+          // White glass strip once the search docks.
           Positioned.fill(
             child: Opacity(
               opacity: dock,
@@ -449,29 +459,11 @@ class _BandDelegate extends SliverPersistentHeaderDelegate {
               ),
             ),
           ),
-          // The band.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: math.max(0, violetBottom),
-            child: Opacity(
-              opacity: 1 - dock,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Location, bell, avatar, greeting: they fold up and fade.
+          // Location, bell and greeting fold up and fade.
           Positioned(
             left: 20,
             right: 20,
-            top: topPadding + 10 - shrinkOffset * 0.6,
+            top: topPadding + 8 - shrinkOffset * 0.6,
             child: IgnorePointer(
               ignoring: fade < 0.3,
               child: Opacity(
@@ -481,34 +473,43 @@ class _BandDelegate extends SliverPersistentHeaderDelegate {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        _LocationPill(areaName: areaName, onTap: onArea),
+                        _LocationButton(areaName: areaName, onTap: onArea),
                         const Spacer(),
                         _BellButton(unread: unread, onTap: onBell),
-                        const SizedBox(width: 10),
-                        _Avatar(initials: initials, onTap: onAvatar),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: _greetH,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          greeting,
-                          maxLines: 1,
-                          style: AppTypography.sectionTitle.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
+                    const SizedBox(height: 22),
+                    Text(
+                      hello,
+                      maxLines: 1,
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          const TextSpan(text: 'What can we '),
+                          TextSpan(
+                            text: 'book',
+                            style: AppTypography.screenTitle.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const TextSpan(text: '\nfor you today?'),
+                        ],
+                      ),
+                      maxLines: 2,
+                      style: AppTypography.screenTitle,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          // Search: on the band's edge, then docked.
+          // Search: under the greeting, then docked at the top.
           Positioned(
             left: 20,
             right: 20,
@@ -541,12 +542,19 @@ class _SearchField extends StatelessWidget {
           decoration: BoxDecoration(
             color: Color.lerp(Colors.white, const Color(0xFFEFEFF2), docked),
             borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: Color.lerp(
+                const Color(0xFFE4E4E8),
+                const Color(0x00E4E4E8),
+                docked,
+              )!,
+            ),
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: const Color(
                   0xFF1E0A3C,
-                ).withValues(alpha: 0.09 * (1 - docked)),
-                blurRadius: 20,
+                ).withValues(alpha: 0.06 * (1 - docked)),
+                blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
             ],
@@ -577,12 +585,8 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// Translucent white on violet: the band's "glass".
-const Color _onBand = Color(0x33FFFFFF);
-const Color _onBandEdge = Color(0x40FFFFFF);
-
-class _LocationPill extends StatelessWidget {
-  const _LocationPill({required this.areaName, required this.onTap});
+class _LocationButton extends StatelessWidget {
+  const _LocationButton({required this.areaName, required this.onTap});
 
   final String areaName;
   final VoidCallback onTap;
@@ -594,19 +598,18 @@ class _LocationPill extends StatelessWidget {
       label: 'Your location, $areaName. Change',
       excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
-          decoration: BoxDecoration(
-            color: _onBand,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _onBandEdge),
-          ),
+        child: SizedBox(
+          height: 48,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(BotaIcons.mapPinFill, size: 20, color: Colors.white),
+              const Icon(
+                BotaIcons.mapPinFill,
+                size: 24,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -614,33 +617,27 @@ class _LocationPill extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'Your location',
-                    style: AppTypography.labelSmall.copyWith(
-                      fontSize: 11,
-                      height: 1.2,
-                      color: const Color(0xCCFFFFFF),
-                    ),
+                    style: AppTypography.labelSmall.copyWith(height: 1.2),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
+                        constraints: const BoxConstraints(maxWidth: 180),
                         child: Text(
                           areaName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.titleSmall.copyWith(
-                            fontSize: 16,
                             height: 1.25,
-                            color: Colors.white,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: 4),
                       const Icon(
                         BotaIcons.caretDown,
                         size: 14,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ],
                   ),
@@ -669,75 +666,37 @@ class _BellButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 44,
-          height: 44,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            color: _onBand,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _onBandEdge),
+            color: const Color(0xB3FFFFFF),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFE4E4E8)),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: <Widget>[
-              const Icon(BotaIcons.bell, size: 22, color: Colors.white),
+              const Icon(
+                BotaIcons.bell,
+                size: 22,
+                color: AppColors.textPrimary,
+              ),
               if (unread > 0)
                 Positioned(
-                  right: 11,
-                  top: 10,
+                  right: 12,
+                  top: 11,
                   child: Container(
-                    width: 8,
-                    height: 8,
+                    width: 9,
+                    height: 9,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.primary,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primary, width: 1.5),
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
                   ),
                 ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials, this.onTap});
-
-  final String initials;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Your account',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 48,
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE9DCFB),
-            shape: BoxShape.circle,
-            border: Border.all(color: _onBandEdge, width: 2),
-          ),
-          child: initials.isEmpty
-              ? const Icon(
-                  BotaIcons.userFill,
-                  size: 22,
-                  color: AppColors.primaryHover,
-                )
-              : Text(
-                  initials,
-                  style: AppTypography.titleSmall.copyWith(
-                    fontSize: 16,
-                    color: AppColors.primaryHover,
-                  ),
-                ),
         ),
       ),
     );

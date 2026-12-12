@@ -80,7 +80,11 @@ void main() {
     int searches = 0;
     await _pumpHome(tester, client: _server, onSearch: () => searches++);
 
-    expect(find.text('Selam. What can we book?'), findsOneWidget);
+    expect(find.text('Selam'), findsOneWidget);
+    expect(
+      find.textContaining('for you today?', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Barber'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.text('Popular near you'), findsOneWidget);

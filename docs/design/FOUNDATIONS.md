@@ -217,6 +217,45 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 
 **Prototype:** [BOTA first launch: motion prototype](https://claude.ai/artifact/XMEkD4bsxWgkNomXNqMYKs), with play, scrub, 0.25× speed, returning-user mode and reduce motion. Source: `docs/design/prototypes/first-launch.html` (GSAP 3.13).
 
+### Home (proposed 2026-12-12)
+
+Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
+
+**Layout:**
+- Logo row with area and notifications.
+- A raised search bar.
+- Category row: For you, Barber, Hair, Nails, Spa, Clinic.
+- Feed: your next booking, top rated near you, a popular rail, open late.
+- A floating glass tab bar (Home, Bookings, You) with search as its own round button.
+
+**The owner's ideas, checked:**
+
+| Idea | Verdict | How, and the source |
+|---|---|---|
+| Floating pill tab bar | Used | Glass pill above the content, as in iOS 26 |
+| Search by the tab bar | Used | Its own round button on the trailing side, as iOS 26 places a search tab |
+| Animated icons | Used, once each | One short move when chosen; nothing loops |
+| Shrinks as you scroll | Used | iOS 26 `tabBarMinimizeBehavior(.onScrollDown)` |
+| Collapsing title | Used | Home: logo row folds, search docks. Bookings and You: large title into the bar |
+| Swipe to switch tabs | Not used | Material: swiping the content doesn't move between bottom tabs. It would also fight the card rails and swipe-back. Tabs cross-fade instead |
+| Long-press shortcuts | Used twice | Card preview menu (Apple context menus, three groups at most); app icon quick actions (`quick_actions` 1.1.0) |
+| Bar becomes a menu | Used | Search button and bar grow into the search screen (Material container transform) |
+| Side menu | Not used | Nielsen Norman Group: hidden navigation cuts how often people find it almost in half |
+| Swipe back anywhere | Used | On pushed pages, as in iOS 26; not on the sideways row of times |
+
+**Also added:**
+- Pull to refresh draws the Ribbon B.
+- Saving pops the heart with Undo.
+- Your next booking sits at the top of Home.
+
+**Built with:**
+- `CustomScrollView` and a pinned `SliverPersistentHeader`.
+- `UserScrollNotification` for the tab bar.
+- `OpenContainer` and `FadeThroughTransition` from the `animations` package (2.1.1).
+- `CupertinoContextMenu` or our own version of it.
+- Our own full-width back gesture, because Flutter's built-in back swipe starts at the left edge.
+- The Ribbon B painter for refresh.
+
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
 It replaces the old phone, code and profile screens.
@@ -330,6 +369,13 @@ These apply to every screen.
 - [Flutter: SpringDescription.withDurationAndBounce](https://api.flutter.dev/flutter/physics/SpringDescription/SpringDescription.withDurationAndBounce.html)
 - [WWDC23: Animate with springs](https://developer.apple.com/videos/play/wwdc2023/10158/)
 - [GSAP is now free, including all plugins (Webflow, 2025)](https://webflow.com/blog/gsap-becomes-free)
+- [Donny Wals: tab bars on iOS 26 with Liquid Glass](https://www.donnywals.com/exploring-tab-bars-on-ios-26-with-liquid-glass/)
+- [Material: bottom navigation](https://material.io/components/bottom-navigation)
+- [Material: motion, container transform](https://material.io/develop/android/theming/motion)
+- [NN/g: hidden navigation on mobile](https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/)
+- [MacRumors: iOS 26 swipe-back from anywhere](https://www.macrumors.com/2025/06/10/ios-26-tweaks-swipe-back-gesture/)
+- [Apple HIG: context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
+- [pub.dev: quick_actions](https://pub.dev/packages/quick_actions), [animations](https://pub.dev/packages/animations)
 - [Inter (Google Fonts)](https://fonts.google.com/specimen/Inter)
 - [What font does Uber use? (WeFonts)](https://www.wefonts.net/what-font-does-uber-use/)
 - [Apple HIG: layout and hit targets](https://developer.apple.com/design/human-interface-guidelines/layout)

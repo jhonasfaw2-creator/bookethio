@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOTA Home: interaction prototype</title>
+<meta name="claude:search" content="An interactive phone prototype of a booking app's Home screen for barbers, salons, spas and clinics. You can scroll, tap, long-press and swipe it: the header collapses into a docked search bar, a floating pill tab bar shrinks while scrolling, the search button grows into a search screen, cards open into a business page that can be swiped back from anywhere, and pull-to-refresh draws the logo. A side panel runs guided demos and explains which navigation patterns were used or rejected, with sources. Also called a mobile home feed spec, tab bar motion study or gesture handoff.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ECECEF,#101012);--card:light-dark(#FFFFFF,#1B1B1F);--ink:light-dark(#222222,#F2F2F2);--mut:light-dark(#5E5E5E,#A9A9AF);--line:light-dark(#DDDDDD,#2E2E34);--v:#914DE6;--vp:light-dark(#7A30CA,#B48BF2);--tint:light-dark(#F5F1FC,#2A2238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+.top{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
+.top p{margin:0;color:var(--mut);max-width:72ch}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 20px 48px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.devbox{position:sticky;top:12px;justify-self:center}
+@media(max-width:900px){.devbox{position:relative;top:0}}
+.phone{position:absolute;left:0;top:0;width:406px;height:860px;border-radius:56px;background:#0B0B0C;padding:8px;transform-origin:0 0;box-shadow:0 30px 60px rgba(0,0,0,.18)}
+.panel{display:flex;flex-direction:column;gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.panel button.pri{background:var(--v);border-color:var(--v);color:#fff}
+.panel button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}
+label.chk input{width:20px;height:20px;accent-color:var(--v)}
+h2{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+.tries{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.tries li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px}
+.tries li.on{background:var(--tint)}
+.tries b{display:block;font-size:15px}
+.tries p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.tries .h{font-size:13px;color:var(--ink)}
+.tries button{min-height:40px;padding:0 14px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);border-top:0}
+.tag{display:inline-block;font:600 12px/20px Inter;padding:0 8px;border-radius:10px;white-space:nowrap}
+.tag.yes{background:var(--tint);color:var(--vp)}
+.tag.no{background:light-dark(#F1F1F1,#2A2A2E);color:var(--mut)}
+code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.panel a{color:var(--vp)}
+.qa{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:6px}
+.qa .ic{width:64px;height:64px;border-radius:15px;background:#914DE6;display:grid;place-items:center;flex:none}
+.qa ul{list-style:none;margin:0;padding:6px;border-radius:14px;background:light-dark(#F4F4F5,#26262B);min-width:240px;flex:1}
+.qa li{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;font-size:14px;border-top:1px solid var(--line)}
+.qa li:first-child{border-top:0}
+.qa li span{color:var(--mut)}
+
+/* ---------- the phone screen ---------- */
+#scr{position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;background:#fff;font-family:Inter,sans-serif;color:#222;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;isolation:isolate}
+:where(#scr) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#scr svg{display:block}
+.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#status{position:absolute;left:0;right:0;top:0;height:50px;background:#fff;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 36px;font:600 16px Inter;letter-spacing:-.2px;pointer-events:none}
+#status.clear{background:transparent}
+#status .r{display:flex;gap:6px;align-items:center}
+#hbar{position:absolute;left:128px;bottom:8px;width:134px;height:5px;border-radius:3px;background:#111;z-index:60;pointer-events:none}
+#app{position:absolute;inset:0;transform-origin:50% 50%}
+.page{position:absolute;inset:0;background:#fff}
+.scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.scroller::-webkit-scrollbar{display:none}
+
+/* header */
+#hdr{position:absolute;left:0;right:0;top:0;height:236px;z-index:10;pointer-events:none;will-change:transform}
+#hbg{position:absolute;left:0;right:0;top:0;height:236px;background:#fff}
+#hline{position:absolute;left:0;right:0;top:236px;height:1px;background:#EBEBEB;opacity:0}
+#hdr>*{pointer-events:auto}
+#brand{position:absolute;left:20px;right:20px;top:54px;height:40px;display:flex;align-items:center;gap:8px}
+#brand .wm{font:700 24px/1 Sora;letter-spacing:-1px}
+#brand .sp{flex:1}
+.areaBtn{display:flex;align-items:center;gap:4px;height:36px;padding:0 10px 0 8px;border-radius:18px;background:#F7F7F7;font:600 14px Inter}
+.bell{position:relative;width:40px;height:40px;border-radius:20px;display:grid;place-items:center}
+.bell i{position:absolute;right:8px;top:7px;width:9px;height:9px;border-radius:5px;background:#914DE6;border:2px solid #fff}
+#sPill{position:absolute;left:20px;right:20px;top:104px;height:56px;border-radius:28px;background:#fff;box-shadow:0 0 0 1px #E8E8E8,0 6px 16px rgba(0,0,0,.10);display:flex;align-items:center;gap:12px;padding:0 20px;text-align:left;transform-origin:50% 0}
+#sPill .t{font:600 15px/20px Inter}
+#sPill .s{font:400 13px/16px Inter;color:#6A6A6A}
+#cats{position:absolute;left:0;right:0;top:172px;height:64px;overflow-x:auto;scrollbar-width:none;display:flex;gap:10px;padding:0 12px}
+#cats::-webkit-scrollbar{display:none}
+.cat{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 8px 0;height:64px;color:#6A6A6A;transition:color .2s}
+.cat.on{color:#222}
+.cat span{font:600 12px/16px Inter;white-space:nowrap}
+.cat svg{overflow:visible}
+#catInd{position:absolute;left:0;bottom:0;height:2px;border-radius:1px;background:#222;width:40px}
+
+/* feed */
+#feed{padding:248px 0 140px;will-change:transform}
+.sec{padding:8px 20px 4px}
+.sec h3{font:600 20px/26px Inter;letter-spacing:-.3px;margin:14px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h3 small{font:600 14px Inter;color:#222;text-decoration:underline;text-underline-offset:3px}
+.next{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid #E6E6E6;margin-top:4px;width:100%;text-align:left}
+.next .d{width:52px;height:56px;border-radius:12px;background:#F5F1FC;color:#7A30CA;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.next .d b{font:700 20px/22px Inter}.next .d small{font:700 11px/14px Inter;letter-spacing:.4px}
+.next .m{flex:1}
+.next .m b{display:block;font:600 16px/22px Inter}
+.next .m span{display:block;font:400 14px/20px Inter;color:#6A6A6A}
+.next .m .ok{display:inline-flex;color:#087E8B;font:600 13px/18px Inter;margin-top:2px}
+.ok{display:inline-flex;align-items:center;gap:4px;font:600 13px/18px Inter;color:#087E8B}
+.bcard{display:block;width:100%;text-align:left;margin-bottom:22px;border-radius:16px;touch-action:pan-y}
+.ph{position:relative;height:224px;border-radius:16px;overflow:hidden}
+.ph .art{position:absolute;right:-14px;bottom:-22px;width:150px;height:150px;opacity:.42}
+.ph .art.i{stroke-width:1}
+.ph .badge{position:absolute;left:12px;top:12px;height:28px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.94);font:600 13px/28px Inter;color:#222;display:flex;gap:5px;align-items:center}
+.heart{position:absolute;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center;color:#fff}
+.heart svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.heart .i{stroke-width:2;fill:rgba(0,0,0,.28)}
+.heart.on .i{fill:#914DE6;stroke:#fff}
+.heart .dot{position:absolute;left:19px;top:19px;width:6px;height:6px;border-radius:3px;background:#914DE6;opacity:0}
+.meta{padding:10px 2px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
+.meta b{font:600 16px/22px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .rt{font:500 14px/22px Inter;display:flex;gap:3px;align-items:center}
+.meta span:not(.rt){grid-column:1/3;font:400 14px/20px Inter;color:#6A6A6A}
+.meta em{grid-column:1/3;font:600 14px/20px Inter;font-style:normal;margin-top:2px}
+.rail{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:0 20px 6px;scroll-snap-type:x mandatory;scroll-padding:0 20px;touch-action:pan-x pan-y}
+.rail::-webkit-scrollbar{display:none}
+.rail .bcard{flex:none;width:236px;margin:0;scroll-snap-align:start}
+.rail .ph{height:156px}
+.rail .ph .art{width:112px;height:112px;right:-12px;bottom:-16px}
+.sk{background:linear-gradient(90deg,#F2F2F2 0,#E9E9E9 40%,#F2F2F2 80%);background-size:300% 100%;animation:sh 1.2s linear infinite;border-radius:12px}
+@keyframes sh{from{background-position:100% 0}to{background-position:-200% 0}}
+#skel{position:absolute;left:0;right:0;top:248px;padding:0 20px;pointer-events:none;opacity:0}
+
+/* pull to refresh */
+#ptr{position:absolute;left:175px;top:246px;width:40px;height:40px;z-index:5;opacity:0;pointer-events:none}
+
+/* tab bar */
+#tb{position:absolute;left:0;right:0;bottom:26px;height:60px;z-index:20;pointer-events:none}
+#tpill{position:absolute;left:16px;top:0;height:60px;width:248px;border-radius:30px;background:rgba(255,255,255,.94);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.12);pointer-events:auto;overflow:hidden}
+#tind{position:absolute;top:6px;height:48px;border-radius:24px;background:#F5F1FC;left:6px;width:100px}
+.tab{position:absolute;top:6px;height:48px;left:6px;width:56px;display:block;color:#222}
+.tab svg{position:absolute;left:16px;top:12px;overflow:visible}
+.tab .lb{position:absolute;left:46px;top:14px;font:600 14px/20px Inter;color:#7A30CA;white-space:nowrap;opacity:0}
+.tab.on{color:#7A30CA}
+#tsearch{position:absolute;right:16px;top:0;width:60px;height:60px;border-radius:30px;background:rgba(255,255,255,.94);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.12);display:grid;place-items:center;pointer-events:auto}
+
+/* toast */
+#toast{position:absolute;left:20px;right:20px;bottom:100px;z-index:40;height:52px;border-radius:14px;background:#222;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;font:500 14px Inter;opacity:0;pointer-events:none}
+#toast button{color:#D9C4F7;font-weight:600;height:44px;padding:0 10px}
+#toast.show{pointer-events:auto}
+
+/* context menu */
+#dim{position:absolute;inset:0;z-index:44;background:rgba(20,20,24,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none}
+#ctx{position:absolute;inset:0;z-index:45;pointer-events:none}
+#ctx .clone{position:absolute;margin:0;text-align:left;background:#fff;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:0 0 12px;overflow:hidden}
+#ctx .clone .meta{padding:10px 12px 0}
+#ctx .menu{position:absolute;width:250px;border-radius:14px;background:rgba(250,250,250,.98);box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden;pointer-events:auto}
+#ctx .menu button{display:flex;width:100%;justify-content:space-between;align-items:center;height:46px;padding:0 16px;font:400 16px Inter;color:#222;border-top:1px solid #E7E7E7}
+#ctx .menu button:first-child{border-top:0}
+#ctx .menu .gap{height:8px;background:#EFEFF1}
+#ctx .menu .gap+button{border-top:0}
+
+/* search screen */
+#srch{position:absolute;inset:0;z-index:35;background:#fff;visibility:hidden}
+#srch .in{position:absolute;inset:0;opacity:0}
+#srch .bar{position:absolute;left:12px;right:20px;top:56px;height:52px;display:flex;align-items:center;gap:6px}
+#srch .back{width:44px;height:44px;display:grid;place-items:center}
+#srch .field{flex:1;height:48px;border-radius:24px;background:#F7F7F7;display:flex;align-items:center;gap:10px;padding:0 16px;border:2px solid #222}
+#srch input{flex:1;border:0;background:none;font:400 16px Inter;color:#222;outline:none;min-width:0}
+#srch .body{position:absolute;left:0;right:0;top:116px;bottom:0;overflow-y:auto;padding:4px 20px 40px;scrollbar-width:none}
+#srch h4{font:600 13px/18px Inter;color:#6A6A6A;margin:18px 0 6px;letter-spacing:.2px}
+#srch .chips{display:flex;gap:8px;flex-wrap:wrap}
+#srch .chips button{height:36px;padding:0 14px;border-radius:18px;border:1px solid #DDDDDD;font:500 14px Inter}
+#srch .row{display:flex;gap:14px;align-items:center;width:100%;height:56px;text-align:left;font:400 16px Inter}
+#srch .row .ic{width:40px;height:40px;border-radius:10px;background:#F7F7F7;display:grid;place-items:center;flex:none}
+#srch .row small{display:block;font:400 13px Inter;color:#6A6A6A}
+#srch .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#srch .grid button{height:72px;border-radius:14px;border:1px solid #E6E6E6;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 14px;text-align:left;font:600 14px Inter}
+
+/* business page */
+#biz{position:absolute;inset:0;z-index:36;visibility:hidden;will-change:transform}
+#bizIn{position:absolute;inset:0;background:#fff;overflow:hidden}
+#bizScroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;opacity:0}
+#bizScroll::-webkit-scrollbar{display:none}
+#bizHero{position:relative;height:310px;border-radius:0}
+#bizHero .art{width:210px;height:210px;right:-20px;bottom:-10px}
+.bsheet{position:relative;margin-top:-24px;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 140px}
+.bsheet h2{font:700 26px/32px Inter;letter-spacing:-.5px;margin:0}
+.bsheet .sub{font:400 15px/22px Inter;color:#6A6A6A;margin-top:4px}
+.bsheet hr{border:0;border-top:1px solid #EBEBEB;margin:20px 0}
+.bsheet h3{font:600 20px/26px Inter;letter-spacing:-.3px;margin:0 0 12px}
+.times{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;touch-action:pan-x}
+.times::-webkit-scrollbar{display:none}
+.times button{flex:none;height:44px;padding:0 16px;border-radius:8px;border:1px solid #DDDDDD;font:600 15px Inter}
+.svc{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid #EBEBEB}
+.svc:first-of-type{border-top:0}
+.svc b{display:block;font:600 16px/22px Inter}.svc span{font:400 14px/20px Inter;color:#6A6A6A}
+.svc em{font:600 15px Inter;font-style:normal}
+.circ{position:absolute;top:54px;width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#bizBar{position:absolute;left:0;right:0;bottom:0;height:104px;background:#fff;border-top:1px solid #EBEBEB;display:flex;align-items:flex-start;justify-content:space-between;padding:14px 20px 0;opacity:0}
+#bizBar b{display:block;font:600 16px/22px Inter}
+#bizBar span{font:400 13px/18px Inter;color:#6A6A6A}
+#bizBar .book{height:48px;padding:0 28px;border-radius:12px;background:#914DE6;color:#fff;font:600 16px Inter}
+#bizClone{position:absolute;margin:0;pointer-events:none}
+#edgeShade{position:absolute;inset:0;z-index:35;background:#000;opacity:0;pointer-events:none}
+
+/* other tabs */
+.navbar{position:absolute;left:0;right:0;top:0;height:96px;background:rgba(255,255,255,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:10;pointer-events:none}
+.navbar .st{position:absolute;left:0;right:0;top:56px;text-align:center;font:600 17px/24px Inter;opacity:0}
+.navbar .ln{position:absolute;left:0;right:0;bottom:0;height:1px;background:#EBEBEB;opacity:0}
+.lt{font:700 32px/40px Inter;letter-spacing:-.8px;margin:0;padding:58px 20px 6px;transform-origin:0 50%}
+.seg{position:relative;display:flex;margin:8px 20px 16px;height:40px;border-radius:20px;background:#F2F2F2;padding:3px}
+.seg i{position:absolute;top:3px;left:3px;height:34px;width:calc(50% - 3px);border-radius:17px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg button{position:relative;flex:1;font:600 14px Inter!important}
+.ticket{margin:0 20px;border-radius:20px;border:1px solid #E6E6E6;overflow:hidden}
+.ticket .tp{display:flex;gap:14px;align-items:center;padding:16px}
+.ticket .tp .ph{width:72px;height:72px;border-radius:14px;flex:none}
+.ticket .tp .ph .art{width:70px;height:70px;right:-10px;bottom:-12px}
+.ticket .rows{border-top:1px dashed #DDDDDD;padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;font:400 14px/20px Inter;color:#6A6A6A}
+.ticket .rows b{display:block;color:#222;font:600 15px/22px Inter}
+.ticket .acts{display:flex;gap:10px;padding:0 16px 16px}
+.ticket .acts button{flex:1;height:44px;border-radius:12px;border:1px solid #222!important;font:600 15px Inter!important}
+.lrow{display:flex;align-items:center;gap:14px;padding:12px 20px;width:100%;text-align:left}
+.lrow .ph{width:56px;height:56px;border-radius:12px;flex:none}
+.lrow .ph .art{width:56px;height:56px;right:-8px;bottom:-10px}
+.lrow div.m{flex:1}
+.lrow b{display:block;font:600 15px/22px Inter}.lrow span{font:400 13px/18px Inter;color:#6A6A6A}
+.lrow .again{height:36px;padding:0 14px;border-radius:18px;border:1px solid #DDDDDD!important;font:600 13px Inter!important}
+.grp{margin:8px 20px 18px;border-radius:16px;border:1px solid #E6E6E6;overflow:hidden}
+.grp button{display:flex;width:100%;align-items:center;gap:14px;height:56px;padding:0 16px;border-top:1px solid #EFEFEF!important;font:400 16px Inter!important;text-align:left}
+.grp button:first-child{border-top:0!important}
+.grp button span{flex:1}
+.grp button small{color:#6A6A6A;font-size:14px}
+.prof{display:flex;align-items:center;gap:14px;margin:4px 20px 18px}
+.prof .av{width:64px;height:64px;border-radius:32px;background:#F5F1FC;color:#7A30CA;display:grid;place-items:center;font:700 22px Inter}
+.prof b{display:block;font:600 18px/24px Inter}.prof span{font:400 14px Inter;color:#6A6A6A}
+.promo{margin:0 20px 18px;padding:16px;border-radius:16px;background:#F5F1FC;display:flex;gap:12px;align-items:center;width:calc(100% - 40px);text-align:left}
+.promo b{display:block;font:600 15px/22px Inter}.promo span{font:400 13px/18px Inter;color:#4F4F4F}
+
+#finger{position:absolute;z-index:70;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:22px;background:rgba(34,34,34,.22);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.2);opacity:0;pointer-events:none;left:195px;top:600px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>BOTA Home: feel it, don't read it</h1>
+ <p>A working prototype of the Home screen. Scroll it, tap it, press and hold a card, swipe back from anywhere on a business page, pull down to refresh. Or run a guided demo on the right. It picks up exactly where the first-launch film ends.</p>
+</header>
+<main class="wrap">
+<div class="devbox" id="devbox">
+<div class="phone" id="phone">
+<div id="scr" aria-label="Phone prototype">
+ <div id="status"><span>9:41</span><span class="r" aria-hidden="true">
+  <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#222"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#222"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#222"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#222"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.2 6.6a6.8 6.8 0 0 1 9.6 0l-1.4 1.4a4.8 4.8 0 0 0-6.8 0zM.8 4.2a10.2 10.2 0 0 1 14.4 0l-1.4 1.4a8.2 8.2 0 0 0-11.6 0z" fill="#222"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#222" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#222"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="#222" opacity=".4"/></svg>
+ </span></div>
+
+ <div id="app">
+  <!-- HOME -->
+  <section class="page" id="pHome" aria-label="Home">
+   <div class="scroller" id="hs">
+    <div id="feed"></div>
+   </div>
+   <div id="skel" aria-hidden="true"></div>
+   <svg id="ptr" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><clipPath id="pcl"><rect x="36.5" y="0" width="70" height="100"/></clipPath><clipPath id="pca"><rect x="24.8" y="0" width="80" height="100"/></clipPath><clipPath id="pcb"><rect x="24.8" y="0" width="11.8" height="100"/></clipPath></defs>
+    <g clip-path="url(#pcl)"><g id="pLoop"><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D2BDF6" stroke-width="11"/></g></g>
+    <path id="pStem" pathLength="1" d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#914DE6" stroke-width="11.8" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+    <g id="pFold" opacity="0"><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#pca)" fill="none" stroke="#914DE6" stroke-width="11.8"/><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#pcb)" fill="none" stroke="#8442DD" stroke-width="11.8"/></g>
+   </svg>
+   <div id="hdr">
+    <div id="hbg"></div><div id="hline"></div>
+    <div id="brand">
+     <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><clipPath id="hcl"><rect x="36.5" y="0" width="70" height="100"/></clipPath><clipPath id="hca"><rect x="24.8" y="0" width="80" height="100"/></clipPath><clipPath id="hcb"><rect x="24.8" y="0" width="11.8" height="100"/></clipPath></defs>
+      <rect width="100" height="100" rx="24" fill="#914DE6"/>
+      <g clip-path="url(#hcl)"><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/></g>
+      <path d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round"/>
+      <path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#hca)" fill="none" stroke="#fff" stroke-width="11.8"/><path d="M52.75 51.3H46C39 51.3 31 54.5 23 61" clip-path="url(#hcb)" fill="none" stroke="#EBE1FB" stroke-width="11.8"/>
+     </svg>
+     <span class="wm">Bota</span><span class="sp"></span>
+     <button class="areaBtn" id="areaBtn" aria-label="Area: Bole. Change area"><svg class="i" width="18" height="18" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Bole<svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+     <button class="bell" id="bellBtn" aria-label="Notifications, 2 unread"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i></i></button>
+    </div>
+    <button id="sPill" aria-label="Search barbers, salons, spas">
+     <svg class="i" width="22" height="22" viewBox="0 0 24 24" style="stroke-width:2.2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+     <span><span class="t" style="display:block">Search barbers, salons, spas</span><span class="s" id="pSub" style="display:block">Bole · Any time</span></span>
+    </button>
+    <div id="cats" role="tablist" aria-label="Categories"></div>
+   </div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section class="page" id="pBook" aria-label="Bookings" style="visibility:hidden;opacity:0">
+   <div class="navbar"><div class="st">Bookings</div><div class="ln"></div></div>
+   <div class="scroller" id="bs">
+    <h2 class="lt">Bookings</h2>
+    <div class="seg" id="seg"><i></i><button data-s="0">Upcoming</button><button data-s="1">Past</button></div>
+    <div id="segUp">
+     <div class="ticket">
+      <div class="tp"><div class="ph" data-art="hair"></div><div><b style="font:600 17px/24px Inter;display:block">Lulit Beauty Salon</b><span style="font:400 14px/20px Inter;color:#6A6A6A">Hair styling · 60 min</span><div class="ok" style="margin-top:4px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Confirmed</div></div></div>
+      <div class="rows"><div>Date<b>Fri 12 Dec</b></div><div>Time<b>10:30</b></div><div>Deposit<b>ETB 150 paid</b></div><div>At the salon<b>ETB 250</b></div></div>
+      <div class="acts"><button>Directions</button><button>Change</button></div>
+     </div>
+     <p style="margin:18px 20px 6px;font:600 20px/26px Inter;letter-spacing:-.3px">Book again</p>
+    </div>
+    <div id="pastList"></div>
+    <div style="height:140px"></div>
+   </div>
+  </section>
+
+  <!-- YOU -->
+  <section class="page" id="pYou" aria-label="You" style="visibility:hidden;opacity:0">
+   <div class="navbar"><div class="st">You</div><div class="ln"></div></div>
+   <div class="scroller" id="ys">
+    <h2 class="lt">You</h2>
+    <div class="prof"><div class="av">HT</div><div><b>Hana Tesfaye</b><span>Member since 2026</span></div></div>
+    <button class="promo"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#914DE6"/><path d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round"/><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/></svg><span style="flex:1"><b>Own a salon or barbershop?</b><span>List it on BOTA and take bookings with deposits.</span></span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="grp"><button><span>Saved</span><small>3</small></button><button><span>Payment methods</span><small>telebirr</small></button><button><span>Notifications</span></button></div>
+    <div class="grp"><button><span>Language</span><small>English</small></button><button><span>Help</span></button><button><span>Privacy</span></button></div>
+    <div class="grp"><button><span>Log out</span></button></div>
+    <div style="height:140px"></div>
+   </div>
+  </section>
+ </div>
+
+ <!-- tab bar -->
+ <nav id="tb" aria-label="Main">
+  <div id="tpill">
+   <div id="tind"></div>
+   <button class="tab" data-tab="home" aria-label="Home">
+    <svg class="i" width="24" height="24" viewBox="0 0 24 24"><path class="roof" pathLength="1" d="M3.5 11.2 12 4l8.5 7.2"/><path class="body" d="M5.5 9.8V20h13V9.8"/><path class="door" d="M10 20v-5.2h4V20"/></svg><span class="lb">Home</span></button>
+   <button class="tab" data-tab="book" aria-label="Bookings">
+    <svg class="i" width="24" height="24" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path class="rings" d="M8 3.5v4M16 3.5v4"/><path d="M3.5 10h17"/><path class="chk" pathLength="1" d="M9 15.2l2.2 2.2 4-4.2"/></svg><span class="lb">Bookings</span></button>
+   <button class="tab" data-tab="you" aria-label="You">
+    <svg class="i" width="24" height="24" viewBox="0 0 24 24"><circle class="head" cx="12" cy="8.5" r="3.8"/><path class="sh" pathLength="1" d="M4.5 20.2c1.2-3.6 4.1-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="lb">You</span></button>
+  </div>
+  <button id="tsearch" aria-label="Search"><svg class="i" width="24" height="24" viewBox="0 0 24 24" style="stroke-width:2.2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg></button>
+ </nav>
+
+ <div id="edgeShade"></div>
+ <!-- business page -->
+ <div id="biz" role="dialog" aria-label="Business page">
+  <div id="bizIn">
+   <div id="bizScroll">
+    <div id="bizHero" class="ph"></div>
+    <div class="bsheet">
+     <h2 id="bzName">Lulit Beauty Salon</h2>
+     <div class="sub" id="bzSub">★ 4.9 · 528 reviews · Kazanchis</div>
+     <div class="ok" style="margin-top:8px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>Open now · until 8 pm</div>
+     <hr>
+     <h3>Free times today</h3>
+     <div class="times hx" id="bzTimes"></div>
+     <hr>
+     <h3>Services</h3>
+     <div id="bzSvc"></div>
+     <hr>
+     <h3>About</h3>
+     <p style="font:400 15px/24px Inter;color:#4F4F4F;margin:0">Booking holds your time with a small deposit. The rest is paid at the business. Cancel up to 3 hours before and the deposit comes back.</p>
+    </div>
+   </div>
+   <div id="bizBar"><div><b id="bzFrom">From ETB 400</b><span>Deposit ETB 150 holds your time</span></div><button class="book" id="bzBook">Book</button></div>
+   <button class="circ" id="bzBack" style="left:16px" aria-label="Back"><svg class="i" width="20" height="20" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <button class="circ" id="bzShare" style="right:64px" aria-label="Share"><svg class="i" width="18" height="18" viewBox="0 0 24 24" style="stroke-width:2"><path d="M12 4v11M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg></button>
+   <button class="circ" id="bzHeart" style="right:16px" aria-label="Save"><svg class="i" width="18" height="18" viewBox="0 0 24 24" style="stroke-width:2"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg></button>
+  </div>
+ </div>
+
+ <!-- search screen -->
+ <div id="srch" role="dialog" aria-label="Search">
+  <div class="in">
+   <div class="bar"><button class="back" id="sBack" aria-label="Close search"><svg class="i" width="22" height="22" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <label class="field"><svg class="i" width="20" height="20" viewBox="0 0 24 24" style="stroke-width:2.2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg><input id="sIn" placeholder="Search barbers, salons, spas" aria-label="Search" autocomplete="off"></label></div>
+   <div class="body" id="sBody"></div>
+  </div>
+ </div>
+
+ <div id="dim"></div>
+ <div id="ctx" aria-live="polite"></div>
+ <div id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>
+ <div id="finger" aria-hidden="true"></div>
+ <div id="hbar"></div>
+</div>
+</div>
+</div>
+
+<div class="panel">
+ <section class="box" aria-label="Controls">
+  <div class="ctrl">
+   <button class="pri" id="tour">Play the full tour</button>
+   <button id="reset">Reset</button>
+   <label class="chk"><input type="checkbox" id="rm"> Reduce motion</label>
+  </div>
+  <p class="note">The phone is live: use your mouse or finger on it. "Show me" runs one move with a finger dot so you can watch it.</p>
+ </section>
+
+ <section class="box">
+  <h2>Try it</h2>
+  <ul class="tries" id="tries"></ul>
+ </section>
+
+ <section class="box">
+  <h2>Your ideas, checked against real sources</h2>
+  <table>
+   <thead><tr><th style="width:24%">Idea</th><th style="width:15%">Verdict</th><th>How it is done here, and why</th></tr></thead>
+   <tbody>
+    <tr><td>Floating pill</td><td><span class="tag yes">Used</span></td><td>The tab bar floats above the content as a glass pill, as in iOS 26. It was already in the foundations.</td></tr>
+    <tr><td>Search by your tab</td><td><span class="tag yes">Used</span></td><td>Search is its own round button beside the pill. This is how iOS 26 places a search tab: separated, on the trailing side, opening a full screen.</td></tr>
+    <tr><td>Animated icons</td><td><span class="tag yes">Used, once each</span></td><td>Each tab and category icon plays one short move when you choose it: the roof draws, the check ticks, the scissors snip. Nothing loops, so the screen stays calm.</td></tr>
+    <tr><td>Shrinks as you scroll</td><td><span class="tag yes">Used</span></td><td>Scroll down and the pill shrinks to the current tab; scroll up and it comes back. This is the iOS 26 behaviour SwiftUI calls <code>tabBarMinimizeBehavior(.onScrollDown)</code>.</td></tr>
+    <tr><td>Collapsing title</td><td><span class="tag yes">Used</span></td><td>On Home, the logo row folds away and the search bar docks at the top. Bookings and You get the large title that shrinks into the bar.</td></tr>
+    <tr><td>Swipe to switch tabs</td><td><span class="tag no">Not used</span></td><td>Material says swiping the content should not move between bottom tabs, and keeps sideways motion for moving between pages of the same level. Here it would also fight the sideways card rails and swipe-back. Tabs cross-fade instead, as Material recommends.</td></tr>
+    <tr><td>Long-press shortcuts</td><td><span class="tag yes">Used twice</span></td><td>Press and hold a card for a preview with Book, Save, Share and Directions in three groups at most, as Apple's context menu guidance asks. Press and hold the app icon for Book again, Bookings and Search (Flutter <code>quick_actions</code> 1.1.0).</td></tr>
+    <tr><td>Bar becomes a menu</td><td><span class="tag yes">Used</span></td><td>The search button and the search bar grow into the search screen. Material calls this a container transform and gives the search bar as its example.</td></tr>
+    <tr><td>Side menu</td><td><span class="tag no">Not used</span></td><td>Nielsen Norman Group found that hiding navigation behind a menu cuts how often people find it almost in half. Everything a side menu would hold lives in the You tab.</td></tr>
+    <tr><td>Swipe back anywhere</td><td><span class="tag yes">Used</span></td><td>On a business page you can swipe right from anywhere, as in iOS 26, except on the sideways row of times. Apple's version also does not start on controls.</td></tr>
+   </tbody>
+  </table>
+  <p class="note">Added as well: pull to refresh draws the Ribbon B logo; saving a place pops the heart, with Undo; your next booking sits at the top of Home.</p>
+ </section>
+
+ <section class="box">
+  <h2>Long press on the app icon</h2>
+  <div class="qa">
+   <div class="ic"><svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><path d="M36 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#D9C4F7" stroke-width="11"/><path d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="11.8" stroke-linejoin="round"/></svg></div>
+   <ul><li>Book again <span>Lulit Beauty Salon</span></li><li>My bookings <span>Fri 10:30</span></li><li>Search</li></ul>
+  </div>
+  <p class="note">"Book again" changes to the last place you booked. Shown as a still here; the phone draws this menu itself.</p>
+ </section>
+
+ <section class="box">
+  <h2>Motion tokens</h2>
+  <table>
+   <thead><tr><th>Move</th><th>Timing</th><th>Haptic</th></tr></thead>
+   <tbody>
+    <tr><td>Header folds, search docks</td><td>Follows the finger 1:1 over the first 56 pt of scroll</td><td>None</td></tr>
+    <tr><td>Tab bar shrinks or grows</td><td>Spring 500 ms, bounce 0.15, after 24 pt of scroll in one direction</td><td>None</td></tr>
+    <tr><td>Switch tab</td><td>Indicator spring 400 ms, bounce 0.15; pages cross-fade 200 ms</td><td>Selection click</td></tr>
+    <tr><td>Choose a category</td><td>Underline spring 400 ms; cards fade through (out 90 ms, in 210 ms from 92% scale)</td><td>Selection click</td></tr>
+    <tr><td>Press a card</td><td>Scale to 0.97 in 100 ms</td><td>None</td></tr>
+    <tr><td>Press and hold</td><td>After 450 ms the card lifts (spring 400 ms) and the menu grows from it</td><td>Medium impact</td></tr>
+    <tr><td>Card into business page</td><td>Container transform, 500 ms, emphasized</td><td>None</td></tr>
+    <tr><td>Swipe back</td><td>Follows the finger; lets go past 35% of the width or a fast flick, spring 350 ms</td><td>None</td></tr>
+    <tr><td>Search opens</td><td>Container transform from the button, 450 ms, emphasized</td><td>None</td></tr>
+    <tr><td>Save</td><td>Heart springs 400 ms, bounce 0.3, six dots burst</td><td>Light impact</td></tr>
+    <tr><td>Pull to refresh</td><td>The logo draws with the pull; at 72 pt it completes, then the loop slides while loading</td><td>Light impact at 72 pt</td></tr>
+    <tr><td>Reduce motion on</td><td>Every move becomes a 150 ms fade</td><td>Kept</td></tr>
+   </tbody>
+  </table>
+  <p class="note">Curves are Material 3's (Flutter <code>material/motion.dart</code>); springs use duration and bounce, the same on iOS (SwiftUI) and in Flutter (<code>SpringDescription.withDurationAndBounce</code>).</p>
+ </section>
+
+ <section class="box">
+  <h2>How it gets built in the app</h2>
+  <ul style="margin:0;padding-left:20px;font-size:15px">
+   <li>Home is one <code>CustomScrollView</code> with a pinned <code>SliverPersistentHeader</code> for the folding header.</li>
+   <li>Scroll direction from <code>UserScrollNotification</code> shrinks or grows the tab bar.</li>
+   <li>Card into page and search button into search screen: <code>OpenContainer</code> from Flutter's <code>animations</code> package (2.1.1). Category change: its <code>FadeThroughTransition</code>.</li>
+   <li>Press and hold: <code>CupertinoContextMenu</code> or our own version of it, with <code>HapticFeedback</code>.</li>
+   <li>Swipe back anywhere: our own gesture on the page route. Flutter's built-in back swipe only starts at the left edge.</li>
+   <li>Pull to refresh: our own indicator that paints the Ribbon B with <code>PathMetric.extractPath</code>, like the splash.</li>
+   <li>App icon shortcuts: <code>quick_actions</code> 1.1.0.</li>
+  </ul>
+  <p class="note">Businesses, prices and times are sample content. Photo areas are placeholders for the business's own photos.</p>
+ </section>
+
+ <section class="box">
+  <h2>Sources</h2>
+  <ul style="margin:0;padding-left:20px;font-size:14px">
+   <li><a href="https://www.donnywals.com/exploring-tab-bars-on-ios-26-with-liquid-glass/">Donny Wals: tab bars on iOS 26 (search tab, minimise on scroll)</a></li>
+   <li><a href="https://developer.apple.com/tutorials/data/documentation/swiftui/view/tabbarminimizebehavior(_:).md">Apple: tabBarMinimizeBehavior</a></li>
+   <li><a href="https://material.io/components/bottom-navigation">Material: bottom navigation (no swipe, cross-fade)</a></li>
+   <li><a href="https://material.io/develop/android/theming/motion">Material: motion, container transform</a></li>
+   <li><a href="https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/">Nielsen Norman Group: hidden navigation</a></li>
+   <li><a href="https://www.macrumors.com/2025/06/10/ios-26-tweaks-swipe-back-gesture/">MacRumors: iOS 26 swipe back from anywhere</a></li>
+   <li><a href="https://developer.apple.com/design/human-interface-guidelines/context-menus">Apple HIG: context menus</a></li>
+   <li><a href="https://pub.dev/packages/quick_actions">pub.dev: quick_actions</a> and <a href="https://pub.dev/packages/animations">animations</a></li>
+  </ul>
+ </section>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+CustomEase.create('emDec','M0,0 C0.05,0.7 0.1,1 1,1');
+CustomEase.create('emAcc','M0,0 C0.3,0 0.8,0.15 1,1');
+CustomEase.create('std','M0,0 C0.2,0 0,1 1,1');
+CustomEase.create('emph','M0,0 C0.05,0 0.133,0.06 0.166,0.4 0.208,0.82 0.25,1 1,1');
+// Spring with duration and bounce: the definition SwiftUI and Flutter share.
+function spring(d,b){const w=2*Math.PI/d,z=b>0?1-b:1/(b+1),T=Math.min(6.9/(z*w),d*3),wd=w*Math.sqrt(Math.max(1-z*z,1e-6));
+ const f=t=>z<1?1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t)):1-Math.exp(-w*t)*(1+w*t);return{ease:p=>p>=1?1:f(p*T),duration:T};}
+const S15=spring(.5,.15),SSel=spring(.4,.15),S30=spring(.4,.3),SBack=spring(.35,0);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let RM=false, SC=1;
+function T(t,v,sp){ // tween with an optional spring; reduce motion turns it into a short fade or a jump
+ if(sp){v={...v,ease:sp.ease,duration:sp.duration};}
+ if(RM){v={...v,duration:Math.min(v.duration??.3,.15),ease:'none'};}
+ return gsap.to(t,v);
+}
+const sleep=ms=>new Promise(r=>gsap.delayedCall(ms/1000,r));
+
+/* ---------- icons ---------- */
+const IC={
+ foryou:'<path class="a" d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path class="b" d="M18.5 16.5v3M17 18h3"/>',
+ barber:'<g class="a"><circle cx="6.5" cy="17.5" r="2.8"/><path d="M8.4 15.4 18 4.5"/></g><g class="b"><circle cx="17.5" cy="17.5" r="2.8"/><path d="M15.6 15.4 6 4.5"/></g>',
+ hair:'<g class="a"><rect x="3.5" y="6.5" width="17" height="4.5" rx="1.5"/><path d="M6 11v5.5M9 11v6.5M12 11v5.5M15 11v6.5M18 11v5.5"/></g>',
+ nails:'<g class="a"><path d="M10 3.5h4v5h-4z"/><path d="M7.5 11a2.5 2.5 0 0 1 2.5-2.5h4a2.5 2.5 0 0 1 2.5 2.5v7.5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2z"/><path d="M10 14h4"/></g>',
+ spa:'<g class="a"><path d="M5 19C5 10 11 5 19.5 4.5 19.5 13 14 19 5 19z"/><path d="M5 19l8-8"/></g>',
+ clinic:'<g class="a"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/></g>',
+ heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
+ star:'<path d="M12 3.8l2.5 5.3 5.7.7-4.2 3.9 1.1 5.7-5.1-2.8-5.1 2.8 1.1-5.7-4.2-3.9 5.7-.7z" fill="#222" stroke="none"/>',
+ clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>',
+ cal:'<rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M8 3.5v4M16 3.5v4M3.5 10h17"/>',
+ share:'<path d="M12 4v11M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>',
+ pin:'<path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/>'
+};
+const svg=(k,s=24,cls='i',st='')=>`<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" ${st}>${IC[k]}</svg>`;
+const ART={barber:['#EFE6FB','#DFCDF7','#7A30CA'],hair:['#E4F3F4','#CFE7E9','#087E8B'],nails:['#FBEAF0','#F4D6E1','#A8365F'],spa:['#F8EFE0','#EEDDC2','#8A5A12'],clinic:['#E7EEFB','#D3E1F7','#2F5FB3']};
+function paint(el,cat){const a=ART[cat];el.style.background=`radial-gradient(120% 90% at 18% 12%,rgba(255,255,255,.75),rgba(255,255,255,0) 55%),linear-gradient(150deg,${a[0]},${a[1]})`;
+ el.insertAdjacentHTML('afterbegin',`<svg class="art i" viewBox="0 0 24 24" style="color:${a[2]}">${IC[cat]}</svg>`);}
+
+/* ---------- data (sample) ---------- */
+const BIZ=[
+ {id:'abebe',n:'Abebe Barbershop',c:'barber',k:'Barbershop',a:'Bole',km:'1.2',r:'4.8',rv:312,p:250,nx:'10:30',top:1},
+ {id:'lulit',n:'Lulit Beauty Salon',c:'hair',k:'Hair salon',a:'Kazanchis',km:'2.0',r:'4.9',rv:528,p:400,nx:'11:00',top:1},
+ {id:'kidist',n:'Kidist Nail Studio',c:'nails',k:'Nail studio',a:'Bole',km:'0.8',r:'4.9',rv:244,p:350,nx:'9:30',top:1},
+ {id:'selam',n:'Selam Spa',c:'spa',k:'Day spa',a:'CMC',km:'3.4',r:'4.7',rv:190,p:900,nx:'14:00',top:1},
+ {id:'hiwot',n:'Hiwot Dental Clinic',c:'clinic',k:'Dental clinic',a:'Sarbet',km:'4.1',r:'4.6',rv:88,p:600,nx:'15:30',top:1},
+ {id:'yonas',n:'Yonas Barber Lounge',c:'barber',k:'Barbershop',a:'Piassa',km:'5.2',r:'4.7',rv:156,p:200,nx:'12:15'},
+ {id:'meron',n:'Meron Hair Studio',c:'hair',k:'Hair salon',a:'Megenagna',km:'3.9',r:'4.8',rv:301,p:500,nx:'16:00'},
+ {id:'addis',n:'Addis Wellness Spa',c:'spa',k:'Day spa',a:'Bole',km:'2.6',r:'4.6',rv:142,p:1200,nx:'17:00'},
+ {id:'tsion',n:'Tsion Nails & Beauty',c:'nails',k:'Nail studio',a:'Kazanchis',km:'2.3',r:'4.7',rv:97,p:300,nx:'13:00'},
+ {id:'bethel',n:'Bethel Eye Clinic',c:'clinic',k:'Eye clinic',a:'Bole',km:'1.9',r:'4.8',rv:73,p:500,nx:'10:00'}
+];
+const byId=id=>BIZ.find(b=>b.id===id);
+const CATS=[['foryou','For you'],['barber','Barber'],['hair','Hair'],['nails','Nails'],['spa','Spa'],['clinic','Clinic']];
+const SVCS={barber:[['Haircut',45,250],['Haircut and beard',60,350],['Kids haircut',30,150],['Hot towel shave',30,200]],hair:[['Hair styling',60,400],['Braids',120,900],['Wash and blow-dry',45,300],['Hair colour',90,1200]],nails:[['Manicure',45,350],['Pedicure',60,450],['Gel nails',75,700],['Nail art',30,250]],spa:[['Massage, 60 min',60,900],['Facial',50,800],['Steam and scrub',45,700],['Couples massage',60,1600]],clinic:[['Consultation',30,600],['Cleaning',45,900],['Check-up',30,500],['Follow-up visit',20,300]]};
+const saved=new Set();
+
+/* ---------- build Home ---------- */
+function card(b,rail){return `<button class="bcard" data-id="${b.id}" aria-label="${b.n}, ${b.k} in ${b.a}, rated ${b.r}. Next free ${b.nx}">
+ <div class="ph" data-art="${b.c}"><span class="badge">${svg('clock',14,'i','style="stroke-width:2.2"')}Next free ${b.nx}</span>
+ <span class="heart${saved.has(b.id)?' on':''}" role="button" tabindex="0" aria-label="Save ${b.n}" aria-pressed="${saved.has(b.id)}">${'<i class="dot"></i>'.repeat(6)}${svg('heart',24)}</span></div>
+ <div class="meta"><b>${b.n}</b><span class="rt">${svg('star',13,'')}${b.r}</span><span>${b.k} · ${b.a} · ${b.km} km</span>${rail?'':`<em>From ETB ${b.p.toLocaleString()}</em>`}</div></button>`;}
+let curCat='foryou';
+function feedHTML(cat){
+ const list=cat==='foryou'?BIZ:BIZ.filter(b=>b.c===cat);
+ const top=cat==='foryou'?list.filter(b=>b.top):list.slice(0,3), pop=cat==='foryou'?list.filter(b=>!b.top):list.slice(3).concat(BIZ.filter(b=>b.c!==cat).slice(0,3));
+ const label=cat==='foryou'?'near you':CATS.find(c=>c[0]===cat)[1].toLowerCase()+' near you';
+ return `${cat==='foryou'?`<div class="sec"><h3 style="margin-top:6px">Your next booking</h3>
+  <button class="next" id="nextB"><span class="d"><small>FRI</small><b>12</b></span><span class="m"><b>Lulit Beauty Salon</b><span>Hair styling · 10:30 · in 2 days</span><span class="ok">${svg('clock',0)}<svg class="i" width="15" height="15" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Confirmed</span></span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`:''}
+ <div class="sec"><h3>Top rated ${label}<small>See all</small></h3>${top.map(b=>card(b)).join('')}</div>
+ <div class="sec" style="padding-bottom:0"><h3>Popular ${label}</h3></div><div class="rail hx">${pop.map(b=>card(b,1)).join('')}</div>
+ <div class="sec"><h3>Open late in Bole</h3>${BIZ.filter(b=>b.a==='Bole').slice(0,2).map(b=>card(b)).join('')}</div>`;
+}
+function renderFeed(cat){const f=$('#feed');f.innerHTML=feedHTML(cat);$$('#feed .ph[data-art]').forEach(p=>paint(p,p.dataset.art));$$('#feed .ok svg[width="0"]').forEach(s=>s.remove());bindCards(f);}
+$('#cats').innerHTML=CATS.map(([k,l])=>`<button class="cat${k===curCat?' on':''}" role="tab" data-cat="${k}" aria-selected="${k===curCat}">${svg(k,24)}<span>${l}</span></button>`).join('')+'<i id="catInd"></i>';
+renderFeed(curCat);
+$('#skel').innerHTML=`<div class="sk" style="height:84px;margin:16px 0 26px;border-radius:16px"></div><div class="sk" style="width:180px;height:22px;margin-bottom:14px"></div><div class="sk" style="height:224px;border-radius:16px"></div><div class="sk" style="width:220px;height:18px;margin-top:12px"></div><div class="sk" style="width:160px;height:16px;margin-top:8px"></div>`;
+// Bookings + You lists
+$('#pastList').innerHTML=['abebe','kidist','selam','yonas','meron','hiwot','addis','tsion'].map((id,i)=>{const b=byId(id);return `<div class="lrow"><div class="ph" data-art="${b.c}" style="position:relative;overflow:hidden"></div><div class="m"><b>${b.n}</b><span>${['Nov 28','Nov 14','Oct 30','Oct 12','Sep 27','Sep 9','Aug 22','Aug 3'][i]} · ${SVCS[b.c][0][0]}</span></div><button class="again">Book again</button></div>`;}).join('');
+$$('#pBook .ph[data-art]').forEach(p=>paint(p,p.dataset.art));
+
+/* ---------- scroll: header folds, tab bar shrinks ---------- */
+const hs=$('#hs'); let lastSeen=-1, lastY=0, anchor=0, dir=0, mini=false;
+function onScroll(){
+ const y=Math.max(0,hs.scrollTop), c=Math.min(1,y/56);
+ gsap.set('#hdr',{y:-48*c}); gsap.set('#brand',{opacity:Math.max(0,1-c*1.8),scale:1-.04*c,transformOrigin:'0 50%'});
+ gsap.set('#sPill',{height:56-8*c}); gsap.set('#pSub',{opacity:Math.max(0,1-c*2.2),height:16*(1-c)});
+ gsap.set('#cats',{y:-8*c}); gsap.set('#hbg',{height:236-8*c}); gsap.set('#hline',{y:-8*c,opacity:c>=1?1:0});
+ const d=y>lastY?1:y<lastY?-1:0; if(d&&d!==dir){dir=d;anchor=lastY;} lastY=y;
+ if(curTab==='home'){ if(dir>0&&y-anchor>24&&y>120&&!mini) setMini(true); else if(dir<0&&anchor-y>24&&mini) setMini(false); }
+}
+hs.addEventListener('scroll',onScroll,{passive:true});
+
+/* ---------- tab bar ---------- */
+let curTab='home'; const TABS=['home','book','you']; const labW={};
+function layoutTabs(animate){
+ const pad=6; let x=pad; const pos={};
+ TABS.forEach(t=>{ if(mini){pos[t]={x:pad,w:48};return;} const w=t===curTab?16+24+6+labW[t]+16:56; pos[t]={x,w}; x+=w; });
+ const W=mini?60:x+pad, sp=animate?S15:null;
+ const go=(el,v)=>animate?T(el,v,sp):gsap.set(el,v);
+ go('#tpill',{width:W}); go('#tind',{x:pos[curTab].x-6,width:pos[curTab].w});
+ TABS.forEach(t=>{const el=$(`.tab[data-tab="${t}"]`); const on=t===curTab;
+  go(el,{x:pos[t].x-6,width:pos[t].w,opacity:mini&&!on?0:1});
+  go(el.querySelector('svg'),{x:mini?-4:0});
+  animate?T(el.querySelector('.lb'),{opacity:on&&!mini?1:0,duration:on?.2:.1,delay:on?.08:0,ease:'none'}):gsap.set(el.querySelector('.lb'),{opacity:on&&!mini?1:0});
+  el.classList.toggle('on',on); el.setAttribute('aria-current',on?'page':'false'); el.style.pointerEvents=mini&&!on?'none':'auto';});
+}
+function setMini(m){ if(mini===m) return; mini=m; layoutTabs(true); }
+function iconPlay(t){ if(RM) return; const s=$(`.tab[data-tab="${t}"] svg`);
+ if(t==='home'){ gsap.fromTo(s.querySelector('.roof'),{strokeDasharray:'1 1',strokeDashoffset:1},{strokeDashoffset:0,duration:.4,ease:'emDec'}); gsap.fromTo(s.querySelector('.door'),{y:4,opacity:0},{y:0,opacity:1,duration:.4,delay:.12,ease:S30.ease}); }
+ if(t==='book'){ gsap.fromTo(s.querySelector('.rings'),{y:-2},{y:0,...SSel}); gsap.fromTo(s.querySelector('.chk'),{strokeDasharray:'1 1',strokeDashoffset:1},{strokeDashoffset:0,duration:.35,delay:.1,ease:'emDec'}); }
+ if(t==='you'){ gsap.fromTo(s.querySelector('.head'),{y:-3},{y:0,...S30}); gsap.fromTo(s.querySelector('.sh'),{strokeDasharray:'1 1',strokeDashoffset:1},{strokeDashoffset:0,duration:.4,ease:'emDec'}); }
+}
+function goTab(t){
+ if(t===curTab){ if(mini) setMini(false); else { const sc={home:'#hs',book:'#bs',you:'#ys'}[t]; gsap.to($(sc),{scrollTop:0,duration:.45,ease:'std'}); } return; }
+ const from={home:'#pHome',book:'#pBook',you:'#pYou'}[curTab], to={home:'#pHome',book:'#pBook',you:'#pYou'}[t];
+ curTab=t; mini=false; layoutTabs(true); iconPlay(t);
+ gsap.set(to,{visibility:'visible'}); T(from,{opacity:0,duration:.09,ease:'none',onComplete:()=>gsap.set(from,{visibility:'hidden'})}); T(to,{opacity:1,duration:.2,delay:.06,ease:'none'});
+}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
+
+/* large titles that collapse into the bar */
+const LT=[]; [['#bs','#pBook'],['#ys','#pYou']].forEach(([s,p])=>{const el=$(s),pg=$(p);const h=()=>{const y=el.scrollTop;
+ gsap.set(pg.querySelector('.navbar .st'),{opacity:gsap.utils.clamp(0,1,(y-30)/16)}); gsap.set(pg.querySelector('.navbar .ln'),{opacity:y>46?1:0});
+ gsap.set(pg.querySelector('.lt'),{scale:y<0?1-y/400:1});}; el.addEventListener('scroll',h,{passive:true}); LT.push([el,h,-1]);});
+// also follow scroll positions every frame, so the header never misses a change
+gsap.ticker.add(()=>{ if(hs.scrollTop!==lastSeen){lastSeen=hs.scrollTop;onScroll();} LT.forEach(t=>{if(t[0].scrollTop!==t[2]){t[2]=t[0].scrollTop;t[1]();}}); });
+// segmented control
+$$('#seg button').forEach(b=>b.addEventListener('click',()=>{const s=+b.dataset.s;T('#seg i',{xPercent:s*100},SSel);
+ T('#segUp',{opacity:s?0:1,height:s?0:'auto',duration:.2,ease:'std'});}));
+
+/* ---------- categories ---------- */
+function moveInd(animate){const b=$(`.cat[data-cat="${curCat}"]`),sp=b.querySelector('span');const x=b.offsetLeft+sp.offsetLeft,w=sp.offsetWidth;
+ animate?T('#catInd',{x,width:w},SSel):gsap.set('#catInd',{x,width:w});}
+function catPlay(k){ if(RM) return; const s=$(`.cat[data-cat="${k}"] svg`),a=s.querySelector('.a'),b=s.querySelector('.b');
+ const o={transformOrigin:'50% 50%'};
+ if(k==='barber'){ gsap.timeline().to(a,{rotation:-12,svgOrigin:'12 11',duration:.09}).to(b,{rotation:12,svgOrigin:'12 11',duration:.09},0).to([a,b],{rotation:0,svgOrigin:'12 11',...SSel}); }
+ if(k==='hair'){ gsap.fromTo(a,{x:-3},{x:0,...S30}); }
+ if(k==='nails'){ gsap.fromTo(a,{rotation:-16,svgOrigin:'12 20'},{rotation:0,svgOrigin:'12 20',...S30}); }
+ if(k==='spa'){ gsap.fromTo(a,{rotation:-12,svgOrigin:'5 19'},{rotation:0,svgOrigin:'5 19',...spring(.6,.35)}); }
+ if(k==='clinic'){ gsap.fromTo(a,{scale:.8,...o},{scale:1,...S30}); }
+ if(k==='foryou'){ gsap.fromTo(a,{rotation:-30,scale:.7,svgOrigin:'12 10.5'},{rotation:0,scale:1,svgOrigin:'12 10.5',...S30}); gsap.fromTo(b,{opacity:0},{opacity:1,duration:.2,delay:.15}); }
+}
+function pickCat(k){
+ if(k===curCat) return; $(`.cat[data-cat="${curCat}"]`).classList.remove('on'); $(`.cat[data-cat="${curCat}"]`).setAttribute('aria-selected','false');
+ curCat=k; const b=$(`.cat[data-cat="${k}"]`); b.classList.add('on'); b.setAttribute('aria-selected','true'); moveInd(true); catPlay(k);
+ const cs=$('#cats'), want=b.offsetLeft-(390-b.offsetWidth)/2; gsap.to(cs,{scrollLeft:Math.max(0,want),duration:.35,ease:'std'});
+ // fade through: out 90 ms, in 210 ms from 92%
+ const keepTop=Math.min(hs.scrollTop,56);
+ T('#feed',{opacity:0,duration:.09,ease:'emAcc',onComplete:()=>{renderFeed(k); hs.scrollTop=keepTop;
+  gsap.fromTo('#feed',{opacity:0,scale:RM?1:.92,transformOrigin:'50% 300px'},{opacity:1,scale:1,duration:RM?.15:.21,ease:'emDec'});}});
+}
+$$('.cat').forEach(b=>b.addEventListener('click',()=>pickCat(b.dataset.cat)));
+
+/* ---------- toast ---------- */
+let toastTO;
+function toast(msg,undo){ $('#toastT').textContent=msg; $('#toastU').style.display=undo?'block':'none'; $('#toastU').onclick=()=>{undo&&undo();hideToast();};
+ $('#toast').classList.add('show'); gsap.killTweensOf('#toast'); gsap.fromTo('#toast',{opacity:0,y:RM?0:16},{opacity:1,y:0,...(RM?{duration:.15}:S15)});
+ clearTimeout(toastTO); toastTO=setTimeout(hideToast,2600); }
+function hideToast(){ $('#toast').classList.remove('show'); T('#toast',{opacity:0,y:8,duration:.2,ease:'emAcc'}); }
+
+/* ---------- save (heart) ---------- */
+function setSaved(id,on,src){
+ on?saved.add(id):saved.delete(id);
+ $$(`.bcard[data-id="${id}"] .heart`).forEach(h=>{h.classList.toggle('on',on);h.setAttribute('aria-pressed',on);});
+ if(on&&!RM&&src){ const sv=src.querySelector('svg'); gsap.fromTo(sv,{scale:.6},{scale:1,...S30});
+  src.querySelectorAll('.dot').forEach((d,i)=>{const a=i/6*Math.PI*2-Math.PI/2;gsap.fromTo(d,{x:0,y:0,opacity:1,scale:1},{x:Math.cos(a)*20,y:Math.sin(a)*20,opacity:0,scale:.4,duration:.45,ease:'emDec'});}); }
+ if(on) toast(`Saved ${byId(id).n}`,()=>setSaved(id,false)); else toast('Removed from saved');
+}
+
+/* ---------- cards: press, long press, open ---------- */
+let pressT=null, pressCard=null, pressXY=null, longFired=false;
+function bindCards(root){
+ root.querySelectorAll('.bcard').forEach(c=>{
+  c.addEventListener('pointerdown',e=>{ if(e.button>0) return; longFired=false; pressCard=c; pressXY=[e.clientX,e.clientY];
+   if(e.target.closest('.heart')) return;
+   T(c,{scale:.97,duration:.1,ease:'std'});
+   pressT=setTimeout(()=>{longFired=true; openCtx(c);},450); });
+  c.addEventListener('pointermove',e=>{ if(pressT&&pressXY&&Math.hypot(e.clientX-pressXY[0],e.clientY-pressXY[1])>8){clearTimeout(pressT);pressT=null;T(c,{scale:1,duration:.15});} });
+  const up=()=>{clearTimeout(pressT);pressT=null; if(!longFired) T(c,{scale:1,...SSel});};
+  c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); c.addEventListener('pointerleave',up);
+  c.addEventListener('contextmenu',e=>e.preventDefault());
+  c.addEventListener('click',e=>{ if(longFired){e.preventDefault();return;} const h=e.target.closest('.heart');
+   if(h){e.stopPropagation();setSaved(c.dataset.id,!saved.has(c.dataset.id),h);return;} openBiz(c); });
+ });
+ const nb=root.querySelector('#nextB'); if(nb) nb.addEventListener('click',()=>goTab('book'));
+}
+function rectIn(el){const s=$('#scr').getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-s.left)/SC,y:(r.top-s.top)/SC,w:r.width/SC,h:r.height/SC};}
+
+/* context menu */
+let ctxCard=null;
+function openCtx(c){
+ ctxCard=c; const r=rectIn(c); gsap.set(c,{scale:1}); const b=byId(c.dataset.id);
+ const clone=c.cloneNode(true); clone.className='clone'; clone.removeAttribute('data-id'); clone.querySelectorAll('.heart').forEach(h=>h.remove());
+ const ctx=$('#ctx'); ctx.innerHTML=''; ctx.appendChild(clone);
+ const menuH=46*4+16, cardH=r.h+12; let top=r.y; const maxTop=844-40-menuH-12-cardH; if(top>maxTop) top=Math.max(60,maxTop); if(top<60) top=60;
+ Object.assign(clone.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px'});
+ const m=document.createElement('div'); m.className='menu'; m.setAttribute('role','menu');
+ m.innerHTML=`<button role="menuitem" data-a="book">Book a time${svg('cal',20)}</button><div class="gap"></div><button role="menuitem" data-a="save">${saved.has(b.id)?'Remove from saved':'Save'}${svg('heart',20)}</button><button role="menuitem" data-a="share">Share${svg('share',20)}</button><div class="gap"></div><button role="menuitem" data-a="dir">Get directions${svg('pin',20)}</button>`;
+ const mx=Math.min(Math.max(r.x,16),390-16-250); Object.assign(m.style,{left:mx+'px',top:(top+cardH+12)+'px'}); ctx.appendChild(m);
+ gsap.set('#dim',{pointerEvents:'auto'}); T('#dim',{opacity:1,duration:.2,ease:'none'});
+ gsap.set(c,{opacity:0});
+ T(clone,{top,scale:1.03,transformOrigin:'50% 50%',paddingBottom:12},SSel);
+ gsap.fromTo(m,{opacity:0,scale:RM?1:.6,transformOrigin:`${Math.min(40,r.w/2)}px 0`},{opacity:1,scale:1,...(RM?{duration:.15}:SSel),delay:RM?0:.05});
+ m.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const a=x.dataset.a; closeCtx(()=>{
+  if(a==='book') openBiz(c); if(a==='save') setSaved(b.id,!saved.has(b.id),c.querySelector('.heart')); if(a==='share') toast('The share sheet opens here'); if(a==='dir') toast('Opens in your maps app');});}));
+}
+function closeCtx(after){
+ if(!ctxCard) return; const c=ctxCard; ctxCard=null; const r=rectIn(c), clone=$('#ctx .clone'), m=$('#ctx .menu');
+ T(m,{opacity:0,scale:.8,duration:.15,ease:'emAcc'}); T('#dim',{opacity:0,duration:.2,ease:'none'}); gsap.set('#dim',{pointerEvents:'none'});
+ T(clone,{top:r.y,scale:1,duration:.3,ease:'std',onComplete:()=>{gsap.set(c,{opacity:1});$('#ctx').innerHTML='';after&&after();}});
+ if(RM){gsap.set(c,{opacity:1});$('#ctx').innerHTML='';after&&after();}
+}
+$('#dim').addEventListener('click',()=>closeCtx());
+
+/* ---------- business page: container transform + swipe back ---------- */
+let bizSrc=null; const bz={t:0,r:0,b:0,l:0,rad:48};
+function clipBiz(){ $('#bizIn').style.clipPath=`inset(${bz.t}px ${bz.r}px ${bz.b}px ${bz.l}px round ${bz.rad}px)`; }
+function fillBiz(b){
+ $('#bzName').textContent=b.n; $('#bzSub').textContent=`★ ${b.r} · ${b.rv} reviews · ${b.a} · ${b.km} km`;
+ const h=$('#bizHero'); h.innerHTML=''; h.style.background=''; paint(h,b.c);
+ const base=b.nx.split(':').map(Number); const ts=[0,30,90,150,210,270].map(m=>{const t=base[0]*60+base[1]+m;return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;});
+ $('#bzTimes').innerHTML=ts.map((t,i)=>`<button${i===0?' style="border-color:#914DE6;background:#F5F1FC;color:#7A30CA"':''}>${t}</button>`).join('');
+ $('#bzSvc').innerHTML=SVCS[b.c].map(s=>`<div class="svc"><div><b>${s[0]}</b><span>${s[1]} min</span></div><em>ETB ${s[2].toLocaleString()}</em></div>`).join('');
+ $('#bzFrom').textContent=`From ETB ${Math.min(...SVCS[b.c].map(s=>s[2])).toLocaleString()}`;
+ $('#bzHeart').onclick=()=>setSaved(b.id,!saved.has(b.id));
+}
+function openBiz(c){
+ const b=byId(c.dataset.id); bizSrc=c; fillBiz(b); $('#bizScroll').scrollTop=0;
+ const r=rectIn(c.querySelector('.ph')); Object.assign(bz,{t:r.y,l:r.x,r:390-r.x-r.w,b:844-r.y-r.h,rad:16}); clipBiz();
+ gsap.set('#biz',{visibility:'visible',x:0}); gsap.set('#bizScroll',{opacity:0,y:0}); gsap.set('#bizBar',{opacity:0,y:20}); gsap.set('.circ',{opacity:0});
+ gsap.set('#status',{className:'clear'});
+ // the card's photo stretches to the page's hero while the page fades in
+ const cl=c.querySelector('.ph').cloneNode(true); cl.id='bizClone'; cl.querySelector('.heart')?.remove(); cl.querySelector('.badge')?.remove();
+ $('#bizClone')?.remove(); $('#bizIn').appendChild(cl); Object.assign(cl.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
+ if(RM){ Object.assign(bz,{t:0,l:0,r:0,b:0,rad:48}); clipBiz(); cl.remove(); gsap.fromTo('#bizIn',{opacity:0},{opacity:1,duration:.15}); gsap.set(['#bizScroll','#bizBar','.circ'],{opacity:1,y:0}); return; }
+ gsap.set('#bizIn',{opacity:1});
+ gsap.to(bz,{t:0,l:0,r:0,b:0,rad:48,duration:.5,ease:'emph',onUpdate:clipBiz});
+ gsap.to(cl,{left:0,top:0,width:390,height:310,borderRadius:0,duration:.5,ease:'emph'});
+ gsap.to('#bizScroll',{opacity:1,duration:.25,delay:.2,ease:'none',onComplete:()=>cl.remove()});
+ gsap.to('#bizBar',{opacity:1,y:0,duration:.35,delay:.3,ease:'emDec'}); gsap.to('.circ',{opacity:1,duration:.2,delay:.35});
+ T('#app',{scale:.97,duration:.5,ease:'emph'}); T('#edgeShade',{opacity:.12,duration:.5,ease:'emph'});
+}
+function closeBiz(viaSwipe){
+ if(!bizSrc) return; const c=bizSrc; bizSrc=null; gsap.set('#status',{className:''});
+ const done=()=>{gsap.set('#biz',{visibility:'hidden',x:0});gsap.set('#edgeShade',{opacity:0});};
+ if(viaSwipe||RM||!document.body.contains(c)){ T('#biz',{x:390,...SBack,onComplete:done}); T('#app',{scale:1,x:0,...SBack}); T('#edgeShade',{opacity:0,duration:.3}); return; }
+ const r=rectIn(c.querySelector('.ph'));
+ gsap.to('#bizScroll',{opacity:0,duration:.15,ease:'none'}); gsap.to(['#bizBar','.circ'],{opacity:0,duration:.12});
+ const cl=c.querySelector('.ph').cloneNode(true); cl.id='bizClone'; $('#bizClone')?.remove(); $('#bizIn').appendChild(cl);
+ Object.assign(cl.style,{left:'0px',top:-$('#bizScroll').scrollTop+'px',width:'390px',height:'310px',borderRadius:'0'}); gsap.fromTo(cl,{opacity:0},{opacity:1,duration:.12});
+ gsap.to(cl,{left:r.x,top:r.y,width:r.w,height:r.h,borderRadius:16,duration:.42,ease:'std'});
+ gsap.to(bz,{t:r.y,l:r.x,r:390-r.x-r.w,b:844-r.y-r.h,rad:16,duration:.42,ease:'std',onUpdate:clipBiz,onComplete:()=>{cl.remove();done();}});
+ T('#app',{scale:1,duration:.42,ease:'std'}); T('#edgeShade',{opacity:0,duration:.42,ease:'std'});
+}
+$('#bzBack').addEventListener('click',()=>closeBiz());
+$('#bzBook').addEventListener('click',()=>toast('Booking flow: designed next'));
+$('#bzShare').addEventListener('click',()=>toast('The share sheet opens here'));
+// swipe back from anywhere (not on the sideways row of times)
+let sw=null;
+function swipeTo(p){ p=Math.max(0,p); gsap.set('#biz',{x:p*390}); gsap.set('#app',{scale:.97+.03*p,x:0}); gsap.set('#edgeShade',{opacity:.12*(1-p)}); }
+$('#biz').addEventListener('pointerdown',e=>{ if(!bizSrc||e.target.closest('.hx')) return; sw={x:e.clientX,y:e.clientY,t:performance.now(),on:false,id:e.pointerId,lx:e.clientX,lt:performance.now(),v:0}; });
+$('#biz').addEventListener('pointermove',e=>{ if(!sw) return; const dx=(e.clientX-sw.x)/SC, dy=(e.clientY-sw.y)/SC;
+ if(!sw.on){ if(dx>10&&Math.abs(dx)>Math.abs(dy)*1.2){sw.on=true; try{$('#biz').setPointerCapture(sw.id);}catch(_){}} else if(Math.abs(dy)>10){sw=null;return;} else return; }
+ const now=performance.now(); sw.v=((e.clientX-sw.lx)/SC)/Math.max(1,now-sw.lt); sw.lx=e.clientX; sw.lt=now; swipeTo(dx/390); e.preventDefault(); });
+const swEnd=e=>{ if(!sw) return; const was=sw.on, dx=(e.clientX-sw.x)/SC, v=sw.v; sw=null; if(!was) return;
+ if(dx/390>.35||v>.5) closeBiz(true); else { T('#biz',{x:0,...SBack}); T('#app',{scale:.97,...SBack}); T('#edgeShade',{opacity:.12,...SBack}); } };
+$('#biz').addEventListener('pointerup',swEnd); $('#biz').addEventListener('pointercancel',swEnd);
+$('#biz').addEventListener('click',e=>{ if(Math.abs(gsap.getProperty('#biz','x'))>4) e.stopPropagation(); },true);
+
+/* ---------- search: the button grows into the screen ---------- */
+let sSrc=null; const sc={t:0,r:0,b:0,l:0,rad:30};
+function clipS(){ $('#srch').style.clipPath=`inset(${sc.t}px ${sc.r}px ${sc.b}px ${sc.l}px round ${sc.rad}px)`; }
+function searchBody(q){
+ q=(q||'').trim().toLowerCase();
+ if(!q) return `<h4>RECENT</h4>${[['Haircut in Bole','clock'],['Lulit Beauty Salon','clock'],['Nails, Kazanchis','clock']].map(([t,i])=>`<button class="row"><span class="ic">${svg(i,20)}</span><span>${t}</span></button>`).join('')}
+  <h4>QUICK FILTERS</h4><div class="chips"><button>Open now</button><button>Near me</button><button>Under ETB 500</button><button>Top rated</button></div>
+  <h4>BROWSE</h4><div class="grid">${CATS.slice(1).map(([k,l])=>`<button data-cat="${k}">${svg(k,22)}${l}</button>`).join('')}<button>${svg('search',22)}Everything</button></div>`;
+ const hits=BIZ.filter(b=>(b.n+' '+b.k+' '+b.a).toLowerCase().includes(q));
+ return hits.length?`<h4>${hits.length} RESULT${hits.length>1?'S':''}</h4>`+hits.map(b=>`<button class="row" data-id="${b.id}"><span class="ic" data-art="${b.c}" style="position:relative;overflow:hidden"></span><span>${b.n}<small>${b.k} · ${b.a} · ★ ${b.r}</small></span></button>`).join('')
+  :`<p style="font:400 15px/22px Inter;color:#6A6A6A;margin-top:24px">Nothing matches "${q.replace(/[<>&"]/g,'')}" yet. Try a service, like "haircut", or an area, like "Bole".</p>`;
+}
+function bindSearch(){ $$('#sBody .ic[data-art]').forEach(p=>{p.innerHTML='';paint(p,p.dataset.art);p.querySelector('.art').style.cssText+=';width:40px;height:40px;right:-6px;bottom:-8px';});
+ $$('#sBody [data-cat]').forEach(b=>b.addEventListener('click',()=>{closeSearch();pickCat(b.dataset.cat);}));
+ $$('#sBody .row[data-id]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.id;closeSearch(()=>{const c=$(`#feed .bcard[data-id="${id}"]`)||$('#feed .bcard');if(c) openBiz(c);});})); }
+$('#sIn').addEventListener('input',e=>{ $('#sBody').innerHTML=searchBody(e.target.value); bindSearch(); });
+function openSearch(src){
+ sSrc=src; const r=rectIn(src); Object.assign(sc,{t:r.y,l:r.x,r:390-r.x-r.w,b:844-r.y-r.h,rad:Math.min(r.h/2,30)}); clipS();
+ $('#sIn').value=''; $('#sBody').innerHTML=searchBody(''); bindSearch();
+ gsap.set('#srch',{visibility:'visible'}); gsap.set('#srch .in',{opacity:0,y:RM?0:12});
+ if(RM){Object.assign(sc,{t:0,l:0,r:0,b:0,rad:48});clipS();gsap.fromTo('#srch',{opacity:0},{opacity:1,duration:.15});gsap.set('#srch .in',{opacity:1,y:0});}
+ else{ gsap.set('#srch',{opacity:1}); gsap.to(sc,{t:0,l:0,r:0,b:0,rad:48,duration:.45,ease:'emph',onUpdate:clipS}); gsap.to('#srch .in',{opacity:1,y:0,duration:.3,delay:.15,ease:'emDec'}); }
+ T('#tb',{y:110,duration:.3,ease:'emAcc'});
+ setTimeout(()=>{ try{$('#sIn').focus({preventScroll:true});}catch(_){} },RM?50:420);
+}
+function closeSearch(after){
+ if(!sSrc) return; const r=rectIn(sSrc); sSrc=null; $('#sIn').blur();
+ const done=()=>{gsap.set('#srch',{visibility:'hidden'});after&&after();};
+ T('#tb',{y:0},S15);
+ if(RM){gsap.to('#srch',{opacity:0,duration:.15,onComplete:done});return;}
+ gsap.to('#srch .in',{opacity:0,duration:.12,ease:'none'});
+ gsap.to(sc,{t:r.y,l:r.x,r:390-r.x-r.w,b:844-r.y-r.h,rad:Math.min(r.h/2,30),duration:.38,ease:'std',onUpdate:clipS,onComplete:done});
+}
+$('#tsearch').addEventListener('click',()=>openSearch($('#tsearch')));
+$('#sPill').addEventListener('click',()=>openSearch($('#sPill')));
+$('#sBack').addEventListener('click',()=>closeSearch());
+$('#areaBtn').addEventListener('click',()=>toast('Area sheet: Bole, Kazanchis, CMC, Piassa…'));
+$('#bellBtn').addEventListener('click',()=>toast('Notifications: your booking is on Friday'));
+
+/* ---------- pull to refresh with the logo ---------- */
+let pull=null, refreshing=false;
+const PT=72; function rubber(d){return 110*(1-Math.exp(-d/160));}
+function setPull(d){ const v=rubber(d), p=Math.min(1,v/PT);
+ gsap.set('#feed',{y:v}); gsap.set('#ptr',{opacity:Math.min(1,v/24),y:v*.35,scale:.6+.4*p});
+ gsap.set('#pStem',{strokeDashoffset:1-p}); gsap.set('#pFold',{opacity:p>=1?1:0}); gsap.set('#pLoop',{x:p>=1?0:-40});
+ return v; }
+function startPull(y){ if(refreshing||hs.scrollTop>0||curTab!=='home') return false; pull={y0:y,v:0,armed:false}; return true; }
+function movePull(y){ if(!pull) return; const d=(y-pull.y0)/SC; if(d<=0){setPull(0);return;} pull.v=setPull(d);
+ if(pull.v>=PT&&!pull.armed){pull.armed=true; if(!RM) gsap.fromTo('#pLoop',{x:-40},{x:0,...S15});} }
+async function endPull(){ if(!pull) return; const v=pull.v; pull=null;
+ if(v<PT){ T('#feed',{y:0},S15); T('#ptr',{opacity:0,y:0,duration:.2}); return; }
+ refreshing=true; T('#feed',{y:PT-8},S15); T('#ptr',{y:(PT-8)*.35},S15);
+ const loop=RM?null:gsap.timeline({repeat:-1}).to('#pLoop',{x:-34,duration:.45,ease:'emAcc'}).to('#pLoop',{x:0,duration:.55,ease:S15.ease});
+ await sleep(1400); loop&&loop.kill(); gsap.set('#pLoop',{x:0});
+ T('#ptr',{opacity:0,scale:.6,duration:.2,ease:'emAcc'}); T('#feed',{y:0},S15);
+ const items=$$('#feed .sec,#feed .rail'); gsap.fromTo(items,{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04,delay:.1});
+ refreshing=false; }
+hs.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button===0&&!e.target.closest('.bcard,.rail')) startPull(e.clientY); });
+window.addEventListener('pointermove',e=>{ if(pull&&e.pointerType==='mouse') movePull(e.clientY); });
+window.addEventListener('pointerup',e=>{ if(pull&&e.pointerType==='mouse') endPull(); });
+hs.addEventListener('touchstart',e=>{ startPull(e.touches[0].clientY); },{passive:true});
+hs.addEventListener('touchmove',e=>{ if(!pull) return; if(e.touches[0].clientY>pull.y0&&hs.scrollTop<=0){e.preventDefault();movePull(e.touches[0].clientY);} else if(pull.v<=0){pull=null;} },{passive:false});
+hs.addEventListener('touchend',()=>endPull());
+
+/* ---------- arrival: skeleton, then content ---------- */
+function arrive(){ gsap.set('#feed',{opacity:0}); gsap.set('#skel',{opacity:1});
+ gsap.delayedCall(RM?.2:.7,()=>{ T('#skel',{opacity:0,duration:.2,ease:'none'}); gsap.set('#feed',{opacity:1});
+  gsap.fromTo($$('#feed .sec,#feed .rail'),{opacity:0,y:RM?0:10},{opacity:1,y:0,duration:RM?.15:.35,ease:'emDec',stagger:RM?0:.04}); }); }
+
+/* ---------- guided demos ---------- */
+const F=$('#finger');
+async function fingerTo(el,dx=0,dy=0){const r=typeof el==='string'?rectIn($(el)):rectIn(el);const x=r.x+r.w/2+dx,y=r.y+r.h/2+dy;
+ if(+gsap.getProperty(F,'opacity')<.5){gsap.set(F,{left:x,top:y+40,scale:1});gsap.to(F,{opacity:1,top:y,duration:.35,ease:'std'});await sleep(380);}
+ else{gsap.to(F,{left:x,top:y,duration:.45,ease:'std'});await sleep(480);} return {x,y};}
+async function tapF(){gsap.to(F,{scale:.8,duration:.08,yoyo:true,repeat:1});await sleep(170);}
+function fingerOff(){gsap.to(F,{opacity:0,duration:.25});}
+const D={
+ async scroll(){ await fingerTo('#hs',0,180); gsap.to(F,{top:'-=260',duration:1.6,ease:'power1.inOut'}); await new Promise(r=>gsap.to(hs,{scrollTop:820,duration:1.6,ease:'power1.inOut',onComplete:r})); await sleep(700);
+  gsap.to(F,{top:'+=160',duration:.7,ease:'power1.inOut'}); await new Promise(r=>gsap.to(hs,{scrollTop:620,duration:.7,ease:'power1.inOut',onComplete:r})); await sleep(900);
+  await new Promise(r=>gsap.to(hs,{scrollTop:0,duration:.9,ease:'std',onComplete:r})); fingerOff(); },
+ async category(){ if(hs.scrollTop>0) await new Promise(r=>gsap.to(hs,{scrollTop:0,duration:.4,onComplete:r}));
+  await fingerTo('.cat[data-cat="barber"]'); await tapF(); pickCat('barber'); await sleep(900);
+  await fingerTo('.cat[data-cat="spa"]'); await tapF(); pickCat('spa'); await sleep(900);
+  await fingerTo('.cat[data-cat="foryou"]'); await tapF(); pickCat('foryou'); await sleep(500); fingerOff(); },
+ async save(){ await prepHome(); const h=$('#feed .sec:nth-child(2) .bcard .heart'); await fingerTo(h); await tapF(); setSaved(h.closest('.bcard').dataset.id,true,h); await sleep(1400); fingerOff(); },
+ async hold(){ await prepHome(); const c=$('#feed .sec:nth-child(2) .bcard:nth-of-type(2)')||$('#feed .bcard'); await fingerTo(c.querySelector('.ph'));
+  gsap.to(F,{scale:.85,duration:.1}); T(c,{scale:.97,duration:.1}); await sleep(450); openCtx(c); await sleep(1800); fingerOff(); closeCtx(); await sleep(400); },
+ async open(){ await prepHome(); const c=$('#feed .sec:nth-child(2) .bcard'); await fingerTo(c.querySelector('.ph')); await tapF(); fingerOff(); openBiz(c); await sleep(1300);
+  await new Promise(r=>gsap.to($('#bizScroll'),{scrollTop:260,duration:.9,ease:'std',onComplete:r})); await sleep(500); },
+ async swipe(){ if(!bizSrc) await D.open(); await fingerTo('#bzSvc',-100,0); const o={p:0};
+  gsap.to(F,{left:'+=170',duration:.65,ease:'power1.in'}); await new Promise(r=>gsap.to(o,{p:.42,duration:.65,ease:'power1.in',onUpdate:()=>swipeTo(o.p),onComplete:r})); fingerOff(); closeBiz(true); await sleep(600); },
+ async search(){ if(bizSrc) closeBiz(); await sleep(200); await fingerTo('#tsearch'); await tapF(); fingerOff(); openSearch($('#tsearch')); await sleep(900);
+  for(const ch of 'lulit'){ $('#sIn').value+=ch; $('#sIn').dispatchEvent(new Event('input')); await sleep(140); } await sleep(1200); closeSearch(); await sleep(600); },
+ async tabs(){ await fingerTo('.tab[data-tab="book"]'); await tapF(); goTab('book'); await sleep(700); await fingerTo('#bs',0,120);
+  gsap.to(F,{top:'-=120',duration:.8,ease:'power1.inOut'}); await new Promise(r=>gsap.to($('#bs'),{scrollTop:140,duration:.8,ease:'power1.inOut',onComplete:r})); await sleep(700);
+  await new Promise(r=>gsap.to($('#bs'),{scrollTop:0,duration:.6,ease:'std',onComplete:r}));
+  await fingerTo('.tab[data-tab="home"]'); await tapF(); goTab('home'); await sleep(500); fingerOff(); },
+ async refresh(){ await prepHome(); await fingerTo('#hs',0,-60); startPull(0); const o={d:0};
+  gsap.to(F,{top:'+=170',duration:.8,ease:'power1.out'}); await new Promise(r=>gsap.to(o,{d:230*SC,duration:.8,ease:'power1.out',onUpdate:()=>movePull(o.d),onComplete:r})); fingerOff(); await endPull(); await sleep(300); }
+};
+async function prepHome(){ if(sSrc) closeSearch(); if(bizSrc) closeBiz(); if(ctxCard) closeCtx(); if(curTab!=='home') goTab('home'); if(hs.scrollTop>0) await new Promise(r=>gsap.to(hs,{scrollTop:0,duration:.4,ease:'std',onComplete:r})); await sleep(150); }
+const TRIES=[
+ ['scroll','Scroll the feed','The logo row folds away, search docks at the top, the tab bar shrinks to the current tab. Scroll up a little and it comes back.','Haptic: none'],
+ ['category','Pick a category','The underline springs across, the icon plays once (scissors snip, leaf sways), and the cards fade through.','Haptic: selection click'],
+ ['save','Save a place','Tap the heart: it pops with a small burst, and a toast offers Undo.','Haptic: light impact'],
+ ['hold','Press and hold a card','After 450 ms the card lifts out of a blurred screen with Book, Save, Share and Directions.','Haptic: medium impact'],
+ ['open','Open a business','The photo grows into the business page (container transform). The feed sinks back slightly behind it.','Haptic: none'],
+ ['swipe','Swipe back from anywhere','Drag right anywhere on the page, not only the edge. Let go past a third, or flick, and it slides away; otherwise it springs back.','Haptic: none'],
+ ['search','Search from the tab bar','The round search button grows into the search screen; type and results appear as you go.','Haptic: none'],
+ ['tabs','Switch tabs','The violet indicator springs to the new tab and its icon draws itself. Bookings has a large title that shrinks into the bar.','Haptic: selection click'],
+ ['refresh','Pull to refresh','Pull down at the top: the Ribbon B draws with your finger, completes at the threshold, then its loop slides while loading.','Haptic: light impact at the threshold']
+];
+$('#tries').innerHTML=TRIES.map(([k,n,d,h])=>`<li data-k="${k}"><div><b>${n}</b><p>${d}</p><p class="h">${h}</p></div><button data-k="${k}">Show me</button></li>`).join('');
+let busy=false;
+async function run(keys){ if(busy) return; busy=true; $$('.panel button[data-k],#tour').forEach(b=>b.disabled=true);
+ for(const k of keys){ $$('#tries li').forEach(l=>l.classList.toggle('on',l.dataset.k===k)); await D[k](); await sleep(300); }
+ $$('#tries li').forEach(l=>l.classList.remove('on')); $$('.panel button[data-k],#tour').forEach(b=>b.disabled=false); busy=false; }
+$$('#tries button').forEach(b=>b.addEventListener('click',()=>run([b.dataset.k])));
+$('#tour').addEventListener('click',()=>run(TRIES.map(t=>t[0])));
+function resetAll(){ location.search=''; location.reload(); }
+$('#reset').addEventListener('click',()=>{ if(sSrc) closeSearch(); if(bizSrc) closeBiz(); if(ctxCard) closeCtx(); goTab('home'); hs.scrollTop=0; onScroll(); if(curCat!=='foryou') pickCat('foryou'); arrive(); });
+$('#rm').addEventListener('change',e=>{RM=e.target.checked;});
+
+/* ---------- fit the phone ---------- */
+function fit(){ const box=$('#devbox'), avail=Math.min(box.parentElement.clientWidth,440), h=Math.max(480,innerHeight-40);
+ SC=Math.min(1,avail/406,h/860); $('#phone').style.transform=`scale(${SC})`; box.style.width=406*SC+'px'; box.style.height=860*SC+'px'; }
+new ResizeObserver(fit).observe(document.body); fit();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){RM=true;$('#rm').checked=true;}
+
+document.fonts.ready.then(()=>{
+ const m=document.createElement('canvas').getContext('2d'); m.font='600 14px Inter';
+ TABS.forEach(t=>labW[t]=Math.ceil(m.measureText($(`.tab[data-tab="${t}"] .lb`).textContent).width));
+ layoutTabs(false); moveInd(false); onScroll();
+ const q=new URLSearchParams(location.search);
+ if(q.has('demo')){ gsap.ticker.lagSmoothing(0); setInterval(()=>gsap.ticker.tick(),16); RM=q.has('rm'); const ks=q.get('demo').split(','); run(ks).then(()=>{}); if(q.has('stop')) gsap.delayedCall(+q.get('stop'),()=>{gsap.globalTimeline.pause();}); }
+ else arrive();
+});
+</script>
+</body>
+</html>

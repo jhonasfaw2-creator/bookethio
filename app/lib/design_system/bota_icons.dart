@@ -10,6 +10,24 @@ final class BotaIcons {
   const BotaIcons._();
 
   static const String _fill = 'PhosphorFill';
+  static const String _reg = 'PhosphorRegular';
+
+  // ── Regular (small UI glyphs) ───────────────────────────────────────────
+  static const IconData bell = IconData(0xe0ce, fontFamily: _reg);
+  static const IconData caretDown = IconData(0xe136, fontFamily: _reg);
+  static const IconData caretRight = IconData(0xe13a, fontFamily: _reg);
+  static const IconData magnifyingGlass = IconData(0xe30c, fontFamily: _reg);
+  static const IconData heart = IconData(0xe2a8, fontFamily: _reg);
+  static const IconData clock = IconData(0xe19a, fontFamily: _reg);
+  static const IconData calendarBlank = IconData(0xe10a, fontFamily: _reg);
+  static const IconData warningCircle = IconData(0xe4e2, fontFamily: _reg);
+
+  // ── Fill ────────────────────────────────────────────────────────────────
+  static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
+  static const IconData starFill = IconData(0xe46a, fontFamily: _fill);
+  static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
+  static const IconData heartFill = IconData(0xe2a8, fontFamily: _fill);
+  static const IconData userFill = IconData(0xe4c2, fontFamily: _fill);
 
   static const IconData scissors = IconData(0xeae0, fontFamily: _fill);
   static const IconData hairDryer = IconData(0xea66, fontFamily: _fill);

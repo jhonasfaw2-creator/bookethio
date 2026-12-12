@@ -1,32 +1,37 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import '../services/area_preference.dart';
+import 'package:flutter/services.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/app_motion.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/glass_icon.dart';
+import '../design_system/widgets/glass_surface.dart';
+import '../models/booking_models.dart';
 import '../models/category_model.dart';
-import '../services/api_client.dart';
-import '../services/customer_api.dart';
 import '../models/service_provider_model.dart';
-import '../widgets/animated_swap.dart';
-import '../widgets/app_content.dart';
+import '../services/api_client.dart';
+import '../services/area_preference.dart';
+import '../services/customer_api.dart';
+import '../services/favorite_storage.dart';
+import '../services/sign_in.dart';
+import '../widgets/bota_tab_bar.dart';
+import '../widgets/business_card.dart';
 import '../widgets/location_selector_bar.dart';
-import '../widgets/provider_card_available.dart';
-import '../widgets/provider_card_popular.dart';
-import '../widgets/section_empty_widget.dart';
-import '../widgets/section_error_widget.dart';
-import '../widgets/section_header.dart';
 import '../widgets/shimmer_skeleton.dart';
 
-/// Demo-visible section states for the Home screen content.
-enum HomeState { loaded, loading, empty, error }
+/// Where the Home feed is: still loading, shown, or failed.
+enum HomeState { loading, loaded, error }
 
-/// The customer home screen (§19.1).
+/// BOTA Home (locked prototype v5, docs/design/prototypes/home.html).
 ///
-/// Layout order: greeting header (location + notifications) → search trigger
-/// → horizontally scrollable category row → **Top Rated** priority
-/// section → **Popular Near You** horizontal rail. Every section renders a
-/// skeleton / empty / error variant driven by [state].
+/// A short violet band holds the location, the bell, the avatar and a
+/// one-line greeting; the search field sits on its bottom edge. Scrolling
+/// folds the band away and docks the search on a white strip. Below:
+/// Book again, Your next booking, the glass category grid, the Popular rail
+/// and the Top rated cards.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -35,41 +40,41 @@ class HomeScreen extends StatefulWidget {
     this.onOpenProvider,
     this.onCategorySelected,
     this.onOpenNotifications,
+    this.onOpenProfile,
+    this.onOpenBookings,
     this.userName = '',
     this.unreadNotifications = 0,
+    this.bookingsRevision = 0,
   });
 
-  /// Routed from the search trigger — `/search` in production.
   final VoidCallback onOpenSearch;
-
-  /// Starts the booking flow for a provider.
   final ValueChanged<ServiceProviderModel> onBook;
-
-  /// Opens the provider profile screen. Defaults to a demo snackbar so
-  /// standalone previews keep working before navigation is wired.
   final ValueChanged<ServiceProviderModel>? onOpenProvider;
   final ValueChanged<CategoryModel>? onCategorySelected;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenProfile;
+  final VoidCallback? onOpenBookings;
 
-  /// Display name for the greeting; empty disables personalization.
+  /// First name for the greeting; empty for a guest.
   final String userName;
-
-  /// Unread notification count; 0 hides the badge.
   final int unreadNotifications;
+
+  /// Bumped by the shell when bookings change, so Home reloads its row.
+  final int bookingsRevision;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// Real data-load state — driven by the API, not a demo toggle.
   HomeState _state = HomeState.loading;
-
   DeliveryArea _area = DeliveryArea.all;
 
-  List<ServiceProviderModel> _availableToday = const [];
-  List<ServiceProviderModel> _popular = const [];
-  List<CategoryModel> _categories = const [];
+  List<ServiceProviderModel> _topRated = const <ServiceProviderModel>[];
+  List<ServiceProviderModel> _popular = const <ServiceProviderModel>[];
+  List<CategoryModel> _categories = const <CategoryModel>[];
+  List<CustomerBookingModel> _bookings = const <CustomerBookingModel>[];
+  Set<String> _saved = const <String>{};
 
   @override
   void initState() {
@@ -77,18 +82,28 @@ class _HomeScreenState extends State<HomeScreen> {
     _start();
   }
 
-  /// Starts in the customer's preferred area (whole city until they pick).
+  @override
+  void didUpdateWidget(HomeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.bookingsRevision != widget.bookingsRevision ||
+        old.userName != widget.userName) {
+      _loadBookings();
+    }
+  }
+
   Future<void> _start() async {
     final DeliveryArea area = await AreaPreference.instance.load();
+    final Set<String> saved = await FavoriteStorage.instance.load();
     if (!mounted) return;
     _area = area;
-    await _load();
+    _saved = saved;
+    await Future.wait<void>(<Future<void>>[_load(), _loadBookings()]);
   }
 
   Future<void> _load() async {
-    setState(() => _state = HomeState.loading);
+    if (_state != HomeState.loaded) setState(() => _state = HomeState.loading);
     try {
-      final values = await Future.wait<dynamic>([
+      final List<dynamic> v = await Future.wait<dynamic>(<Future<dynamic>>[
         CustomerApi.instance.listProviders(
           sort: 'rating',
           location: _area.queryValue,
@@ -101,185 +116,528 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         CustomerApi.instance.listCategories(),
       ]);
-
       if (!mounted) return;
-
-      final List<ServiceProviderModel> featured =
-          (values[0] as ProviderListResult).providers;
-      final List<ServiceProviderModel> popular =
-          (values[1] as ProviderListResult).providers;
-
       setState(() {
-        _availableToday = featured;
-        _popular = popular;
-        _categories = values[2] as List<CategoryModel>;
-        _state = featured.isEmpty && popular.isEmpty
-            ? HomeState.empty
-            : HomeState.loaded;
+        _topRated = (v[0] as ProviderListResult).providers;
+        _popular = (v[1] as ProviderListResult).providers;
+        _categories = v[2] as List<CategoryModel>;
+        _state = HomeState.loaded;
       });
     } on ApiException {
-      if (!mounted) return;
-      setState(() => _state = HomeState.error);
+      if (mounted) setState(() => _state = HomeState.error);
     }
+  }
+
+  /// Book again and Your next booking need an account; a guest has neither.
+  Future<void> _loadBookings() async {
+    if (!isSignedIn) {
+      if (_bookings.isNotEmpty) setState(() => _bookings = const []);
+      return;
+    }
+    try {
+      final List<CustomerBookingModel> list = await CustomerApi.instance
+          .listMyBookings();
+      if (mounted) setState(() => _bookings = list);
+    } on ApiException {
+      // Home still works without them.
+    }
+  }
+
+  Future<void> _refresh() async {
+    HapticFeedback.lightImpact();
+    await Future.wait<void>(<Future<void>>[_load(), _loadBookings()]);
+  }
+
+  Future<void> _pickArea() async {
+    final DeliveryArea? area = await showAreaSheet(
+      context,
+      areaName: _area.name,
+    );
+    if (area == null || area.id == _area.id || !mounted) return;
+    setState(() => _area = area);
+    AreaPreference.instance.save(area);
+    _load();
+  }
+
+  Future<void> _toggleSave(ServiceProviderModel p) async {
+    HapticFeedback.lightImpact();
+    final bool was = _saved.contains(p.id);
+    final Set<String> next = await FavoriteStorage.instance.toggle(p.id);
+    if (!mounted) return;
+    setState(() => _saved = next);
+    final ScaffoldMessengerState m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(
+      SnackBar(
+        content: Text(was ? 'Removed from saved' : 'Saved ${p.name}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            final Set<String> back = await FavoriteStorage.instance.toggle(
+              p.id,
+            );
+            if (mounted) setState(() => _saved = back);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _open(ServiceProviderModel p) =>
+      (widget.onOpenProvider ?? widget.onBook)(p);
+
+  /// The soonest booking that is still ahead.
+  CustomerBookingModel? get _next {
+    final DateTime now = DateTime.now();
+    final List<CustomerBookingModel> ahead =
+        _bookings
+            .where(
+              (b) => upcomingStatuses.contains(b.status) && _at(b).isAfter(now),
+            )
+            .toList()
+          ..sort((a, b) => _at(a).compareTo(_at(b)));
+    return ahead.isEmpty ? null : ahead.first;
+  }
+
+  /// One shortcut per place and service you finished there, newest first.
+  List<CustomerBookingModel> get _again {
+    final List<CustomerBookingModel> done =
+        _bookings.where((b) => b.status == BookingStatus.completed).toList()
+          ..sort((a, b) => _at(b).compareTo(_at(a)));
+    final Set<String> seen = <String>{};
+    return <CustomerBookingModel>[
+      for (final CustomerBookingModel b in done)
+        if (seen.add('${b.provider.id}/${b.service.id}')) b,
+    ].take(6).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
+    final MediaQueryData mq = MediaQuery.of(context);
+    final CustomerBookingModel? next = _next;
+    final List<CustomerBookingModel> again = _again;
+    final String first = widget.userName.split(' ').first;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _HomeAppBar(
-        isAmharic: isAmharic,
-        userName: widget.userName,
-        area: _area,
-        unread: widget.unreadNotifications,
-        onOpenNotifications: widget.onOpenNotifications,
-        onAreaChanged: (DeliveryArea area) {
-          setState(() => _area = area);
-          AreaPreference.instance.save(area);
-          _load();
-        },
-      ),
-      // Wide viewports get a centred, capped column; phones are unaffected
-      // because the cap is wider than the screen.
-      body: AppContent(
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.surface,
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: <Widget>[
-              _SearchTrigger(onTap: widget.onOpenSearch),
-              const SizedBox(height: 24),
-              _CategoryRow(
-                categories: _categories,
-                onTap: (category) => widget.onCategorySelected?.call(category),
-                onSeeAll: widget.onOpenSearch,
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        backgroundColor: AppColors.surface,
+        edgeOffset: mq.padding.top + 68,
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: <Widget>[
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _BandDelegate(
+                topPadding: mq.padding.top,
+                textScale: mq.textScaler.scale(1),
+                areaName: _area.id == DeliveryArea.all.id
+                    ? 'Addis Ababa'
+                    : _area.name,
+                greeting: first.isEmpty
+                    ? 'Selam. What can we book?'
+                    : 'Selam, $first. What can we book?',
+                initials: _initials(widget.userName),
+                unread: widget.unreadNotifications,
+                onArea: _pickArea,
+                onBell: widget.onOpenNotifications,
+                onAvatar: widget.onOpenProfile,
+                onSearch: widget.onOpenSearch,
               ),
-              const SizedBox(height: 24),
-              // Demo-only state switcher — compiled out of release builds so
-              // the toggle never ships to production.
-              if (kDebugMode) ...<Widget>[
-                _StateToggle(
-                  current: _state,
-                  onChanged: (HomeState s) => setState(() => _state = s),
+            ),
+            if (again.isNotEmpty)
+              SliverToBoxAdapter(
+                child: _BookAgainRow(
+                  items: again,
+                  onTap: (b) => _open(b.provider),
                 ),
-                const SizedBox(height: 16),
-              ],
-              _AvailableTodaySection(
-                state: _state,
-                providers: _availableToday,
-                onBook: widget.onBook,
-                onProviderTap: _openProvider,
-                onSeeAll: widget.onOpenSearch,
-                onRetry: _load,
               ),
-              const SizedBox(height: 24),
-              _PopularSection(
-                state: _state,
-                providers: _popular,
-                onProviderTap: _openProvider,
-                onSeeAll: widget.onOpenSearch,
-                onRetry: _load,
+            if (next != null) ...<Widget>[
+              const _Heading('Your next booking'),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _NextBookingCard(
+                    booking: next,
+                    at: _at(next),
+                    onTap: widget.onOpenBookings,
+                  ),
+                ),
               ),
             ],
-          ),
+            ..._feed(context),
+            SliverToBoxAdapter(
+              child: SizedBox(height: kBotaTabBarClearance + 24),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// Opens the provider profile, falling back to a demo snackbar when no
-  /// navigation callback was provided (standalone previews, early tests).
-  void _openProvider(ServiceProviderModel provider) {
-    final ValueChanged<ServiceProviderModel>? handler = widget.onOpenProvider;
-    if (handler != null) {
-      handler(provider);
-    } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Selected ${provider.name}')));
+  List<Widget> _feed(BuildContext context) {
+    if (_state == HomeState.error) {
+      return <Widget>[SliverToBoxAdapter(child: _ErrorBlock(onRetry: _load))];
     }
+    final bool loading = _state == HomeState.loading;
+    return <Widget>[
+      const _Heading('Categories'),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        sliver: SliverToBoxAdapter(
+          child: loading
+              ? const _CategorySkeleton()
+              : _CategoryGrid(
+                  categories: _categories,
+                  onTap: (c) => widget.onCategorySelected?.call(c),
+                  onMore: widget.onOpenSearch,
+                ),
+        ),
+      ),
+      if (loading || _popular.isNotEmpty) ...<Widget>[
+        _Heading(
+          'Popular near you',
+          action: loading ? null : widget.onOpenSearch,
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 140 + 64 * MediaQuery.textScalerOf(context).scale(1),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: loading ? 3 : _popular.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => loading
+                  ? const _CardSkeleton(width: 236, height: 140)
+                  : BusinessCard(
+                      provider: _popular[i],
+                      saved: _saved.contains(_popular[i].id),
+                      onToggleSave: () => _toggleSave(_popular[i]),
+                      onTap: () => _open(_popular[i]),
+                    ),
+            ),
+          ),
+        ),
+      ],
+      if (loading || _topRated.isNotEmpty) ...<Widget>[
+        const _Heading('Top rated near you'),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverList.separated(
+            itemCount: loading ? 2 : _topRated.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 24),
+            itemBuilder: (context, i) => loading
+                ? const _CardSkeleton(height: 210)
+                : BusinessCard(
+                    wide: true,
+                    provider: _topRated[i],
+                    saved: _saved.contains(_topRated[i].id),
+                    onToggleSave: () => _toggleSave(_topRated[i]),
+                    onTap: () => _open(_topRated[i]),
+                  ),
+          ),
+        ),
+      ],
+      if (!loading && _popular.isEmpty && _topRated.isEmpty)
+        SliverToBoxAdapter(
+          child: _EmptyArea(areaName: _area.name, onChangeArea: _pickArea),
+        ),
+    ];
   }
 }
 
-/// App bar row: greeting + subtitle, location bar, notification bell.
-class _HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _HomeAppBar({
-    required this.isAmharic,
-    required this.userName,
-    required this.area,
+DateTime _at(CustomerBookingModel b) =>
+    DateTime(b.date.year, b.date.month, b.date.day, b.slot.hour, b.slot.minute);
+
+String _initials(String name) {
+  final List<String> parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '';
+  final String a = parts.first.characters.first;
+  final String b = parts.length > 1 ? parts.last.characters.first : '';
+  return (a + b).toUpperCase();
+}
+
+// ── The violet band that folds into a docked search strip ─────────────────
+
+class _BandDelegate extends SliverPersistentHeaderDelegate {
+  _BandDelegate({
+    required this.topPadding,
+    required this.textScale,
+    required this.areaName,
+    required this.greeting,
+    required this.initials,
     required this.unread,
-    required this.onAreaChanged,
-    required this.onOpenNotifications,
+    required this.onArea,
+    required this.onBell,
+    required this.onAvatar,
+    required this.onSearch,
   });
 
-  final bool isAmharic;
-  final String userName;
-  final DeliveryArea area;
+  final double topPadding;
+  final double textScale;
+  final String areaName;
+  final String greeting;
+  final String initials;
   final int unread;
-  final ValueChanged<DeliveryArea> onAreaChanged;
-  final VoidCallback? onOpenNotifications;
+  final VoidCallback onArea;
+  final VoidCallback? onBell;
+  final VoidCallback? onAvatar;
+  final VoidCallback onSearch;
 
-  /// Greeting row (48px incl. icon button) + subtitle + location bar.
+  static const double _search = 52;
+  double get _greetH => 30 * math.max(1, textScale);
+
   @override
-  Size get preferredSize => const Size.fromHeight(144);
+  double get maxExtent =>
+      topPadding + 10 + 48 + 14 + _greetH + 18 + _search + 14;
+
+  @override
+  double get minExtent => topPadding + 8 + _search + 8;
+
+  @override
+  bool shouldRebuild(_BandDelegate old) =>
+      old.topPadding != topPadding ||
+      old.textScale != textScale ||
+      old.areaName != areaName ||
+      old.greeting != greeting ||
+      old.initials != initials ||
+      old.unread != unread;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final double range = maxExtent - minExtent;
+    final double t = (shrinkOffset / range).clamp(0.0, 1.0);
+    final double height = maxExtent - shrinkOffset.clamp(0.0, range);
+    // Violet runs to the middle of the search field, so it sits half on.
+    final double violetBottom = height - 14 * (1 - t) - _search / 2;
+    final double fade = (1 - t * 1.8).clamp(0.0, 1.0);
+    final double dock = Curves.easeOut.transform(
+      ((t - 0.55) / 0.45).clamp(0.0, 1.0),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dock > 0.5
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          // White glass strip once docked.
+          Positioned.fill(
+            child: Opacity(
+              opacity: dock,
+              child: const GlassSurface(
+                borderRadius: BorderRadius.zero,
+                shadow: false,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: AppColors.border)),
+                  ),
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          // The band.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: math.max(0, violetBottom),
+            child: Opacity(
+              opacity: 1 - dock,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(28),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Location, bell, avatar, greeting: they fold up and fade.
+          Positioned(
+            left: 20,
+            right: 20,
+            top: topPadding + 10 - shrinkOffset * 0.6,
+            child: IgnorePointer(
+              ignoring: fade < 0.3,
+              child: Opacity(
+                opacity: fade,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        _LocationPill(areaName: areaName, onTap: onArea),
+                        const Spacer(),
+                        _BellButton(unread: unread, onTap: onBell),
+                        const SizedBox(width: 10),
+                        _Avatar(initials: initials, onTap: onAvatar),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: _greetH,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          greeting,
+                          maxLines: 1,
+                          style: AppTypography.sectionTitle.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Search: on the band's edge, then docked.
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 14 * (1 - t) + 8 * t,
+            height: _search,
+            child: _SearchField(docked: dock, onTap: onSearch),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.docked, required this.onTap});
+
+  final double docked;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final int hour = DateTime.now().hour;
-    final String greeting = isAmharic
-        ? 'እንደምን አመሹ 👋'
-        : hour < 12
-        ? 'Good morning 👋'
-        : hour < 17
-        ? 'Good afternoon 👋'
-        : 'Good evening 👋';
-    final String nameSuffix = userName.isEmpty ? '' : ', $userName';
-
-    return SafeArea(
-      bottom: false,
-      child: AppContent(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      button: true,
+      label: 'Search services, places or areas',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            color: Color.lerp(Colors.white, const Color(0xFFEFEFF2), docked),
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: const Color(
+                  0xFF1E0A3C,
+                ).withValues(alpha: 0.09 * (1 - docked)),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
             children: <Widget>[
-              Row(
+              const Icon(
+                BotaIcons.magnifyingGlass,
+                size: 22,
+                color: AppColors.textPrimary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Search services, places or areas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Translucent white on violet: the band's "glass".
+const Color _onBand = Color(0x33FFFFFF);
+const Color _onBandEdge = Color(0x40FFFFFF);
+
+class _LocationPill extends StatelessWidget {
+  const _LocationPill({required this.areaName, required this.onTap});
+
+  final String areaName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Your location, $areaName. Change',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+          decoration: BoxDecoration(
+            color: _onBand,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _onBandEdge),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(BotaIcons.mapPinFill, size: 20, color: Colors.white),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          '$greeting$nameSuffix',
-                          style: AppTypography.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isAmharic ? 'ምን ይፈልጋሉ?' : 'What are you looking for?',
-                          style: AppTypography.bodySmall,
-                        ),
-                      ],
+                  Text(
+                    'Your location',
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 11,
+                      height: 1.2,
+                      color: const Color(0xCCFFFFFF),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _NotificationButton(
-                    unread: unread,
-                    onPressed: onOpenNotifications,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  LocationSelectorBar(
-                    areaName: area.name,
-                    onAreaChanged: onAreaChanged,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(
+                          areaName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleSmall.copyWith(
+                            fontSize: 16,
+                            height: 1.25,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        BotaIcons.caretDown,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -291,85 +649,47 @@ class _HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Notification bell with an unread count badge (§13.3).
-class _NotificationButton extends StatelessWidget {
-  const _NotificationButton({required this.unread, this.onPressed});
+class _BellButton extends StatelessWidget {
+  const _BellButton({required this.unread, this.onTap});
 
   final int unread;
-  final VoidCallback? onPressed;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    // The unread count is visual only unless it is stated in the label; a
-    // screen reader would otherwise just say "Notifications".
     return Semantics(
       button: true,
       label: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
-      // Excluding the child's semantics also drops its tap action, so the
-      // replacement node has to carry the activation itself.
-      onTap: onPressed,
       excludeSemantics: true,
-      child: IconButton(
-        tooltip: 'Notifications',
-        onPressed: onPressed,
-        icon: Badge(
-          isLabelVisible: unread > 0,
-          label: Text(unread > 99 ? '99+' : '$unread'),
-          backgroundColor: AppColors.error,
-          textStyle: AppTypography.labelSmall.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: _onBand,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _onBandEdge),
           ),
-          child: const Icon(Icons.notifications_outlined, size: 24),
-        ),
-      ),
-    );
-  }
-}
-
-/// Non-editable visual search field (§19.1.2) — routes to /search on tap.
-class _SearchTrigger extends StatelessWidget {
-  const _SearchTrigger({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Reads as a search field to assistive tech, not as a line of static text.
-    return Semantics(
-      button: true,
-      label: 'Search services or businesses',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderStrong),
-            ),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.search,
-                  size: 20,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Search services or businesses',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.textPlaceholder,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              const Icon(BotaIcons.bell, size: 22, color: Colors.white),
+              if (unread > 0)
+                Positioned(
+                  right: 11,
+                  top: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.primary, width: 1.5),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
@@ -377,129 +697,89 @@ class _SearchTrigger extends StatelessWidget {
   }
 }
 
-/// Horizontally scrollable categories from the server, plus a trailing
-/// "See all" item.
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    required this.categories,
-    required this.onTap,
-    required this.onSeeAll,
-  });
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.initials, this.onTap});
 
-  final List<CategoryModel> categories;
-  final ValueChanged<CategoryModel> onTap;
-  final VoidCallback onSeeAll;
+  final String initials;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final List<CategoryModel> visibleCategories = categories
-        .take(7)
-        .toList(growable: false);
-
-    return SizedBox(
-      // Grows with the text scale so the tile labels never clip.
-      height: AppContent.scaledHeight(context, 88),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: visibleCategories.length + 1, // + "See all"
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (BuildContext context, int index) {
-          // Trailing "See all" tile.
-          if (index == visibleCategories.length) {
-            return _CategoryTile.seeAll(onTap: onSeeAll);
-          }
-          final CategoryModel category = visibleCategories[index];
-          return _CategoryTile(
-            category: category,
-            onTap: () => onTap(category),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category, required this.onTap})
-    : isSeeAll = false;
-
-  const _CategoryTile.seeAll({required this.onTap})
-    : category = null,
-      isSeeAll = true;
-
-  final CategoryModel? category;
-  final VoidCallback onTap;
-  final bool isSeeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-
-    if (isSeeAll) {
-      final String label = isAmharic ? 'ሁሉንም' : 'See all';
-      return Semantics(
-        button: true,
-        label: label,
-        onTap: onTap,
-        excludeSemantics: true,
-        child: _tile(
-          icon: const Icon(
-            Icons.grid_view_outlined,
-            size: 20,
-            color: AppColors.primary,
-          ),
-          label: label,
-        ),
-      );
-    }
-
-    final String title = category!.titleFor(Localizations.localeOf(context));
-
     return Semantics(
       button: true,
-      label: title,
-      onTap: onTap,
+      label: 'Your account',
       excludeSemantics: true,
-      child: _tile(
-        icon: Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.primarySoft,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE9DCFB),
             shape: BoxShape.circle,
+            border: Border.all(color: _onBandEdge, width: 2),
           ),
-          child: Icon(category!.icon, size: 20, color: AppColors.primary),
+          child: initials.isEmpty
+              ? const Icon(
+                  BotaIcons.userFill,
+                  size: 22,
+                  color: AppColors.primaryHover,
+                )
+              : Text(
+                  initials,
+                  style: AppTypography.titleSmall.copyWith(
+                    fontSize: 16,
+                    color: AppColors.primaryHover,
+                  ),
+                ),
         ),
-        label: title,
       ),
     );
   }
+}
 
-  /// Shared 72px tile chrome for the category and "See all" tiles.
-  Widget _tile({required Widget icon, required String label}) {
-    return Container(
-      width: 72,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+// ── Sections ──────────────────────────────────────────────────────────────
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {this.action});
+
+  final String title;
+  final VoidCallback? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 30, 12, 14),
+        child: Row(
           children: <Widget>[
-            icon,
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColors.textPrimary,
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: AppTypography.titleMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
+            if (action != null)
+              TextButton(
+                onPressed: action,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text('View all'),
+                    SizedBox(width: 2),
+                    Icon(BotaIcons.caretRight, size: 14),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -507,198 +787,426 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-/// Demo state switcher: Loaded → Loading → Empty → Error chips.
-/// Rendered only in debug builds (gated by [kDebugMode] at the call site).
-class _StateToggle extends StatelessWidget {
-  const _StateToggle({required this.current, required this.onChanged});
+class _BookAgainRow extends StatelessWidget {
+  const _BookAgainRow({required this.items, required this.onTap});
 
-  final HomeState current;
-  final ValueChanged<HomeState> onChanged;
+  final List<CustomerBookingModel> items;
+  final ValueChanged<CustomerBookingModel> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      children: <Widget>[
-        for (final HomeState s in HomeState.values)
-          ChoiceChip(
-            label: Text(s.name),
-            selected: s == current,
-            onSelected: (_) => onChanged(s),
-            visualDensity: VisualDensity.compact,
+    return SizedBox(
+      height: 60 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.4),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final CustomerBookingModel b = items[i];
+          final String place = b.provider.name.split(' ').first;
+          return Semantics(
+            button: true,
+            label: 'Book again: ${b.provider.name}, ${b.service.name}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => onTap(b),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(8, 0, 18, 0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: const Color(0xFFE4E4E8)),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    BotaGlassIcon(
+                      glassKindFor(b.provider.category.titleEn),
+                      size: 38,
+                      lite: true,
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '$place · ${b.service.name}',
+                          style: AppTypography.labelLarge,
+                        ),
+                        Text('Book again', style: AppTypography.labelMedium),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NextBookingCard extends StatelessWidget {
+  const _NextBookingCard({required this.booking, required this.at, this.onTap});
+
+  final CustomerBookingModel booking;
+  final DateTime at;
+  final VoidCallback? onTap;
+
+  static const List<String> _days = <String>[
+    'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', //
+  ];
+
+  String get _when {
+    final DateTime now = DateTime.now();
+    final int days = DateTime(
+      at.year,
+      at.month,
+      at.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final String time =
+        '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    final String rel = switch (days) {
+      0 => 'today',
+      1 => 'tomorrow',
+      _ => 'in $days days',
+    };
+    return '$time · $rel';
+  }
+
+  (IconData, String, Color) get _status => switch (booking.status) {
+    BookingStatus.awaitingPayment => (
+      BotaIcons.clock,
+      'Pay the deposit to keep it',
+      AppColors.primaryHover,
+    ),
+    BookingStatus.pending => (
+      BotaIcons.clock,
+      'Waiting for the business',
+      AppColors.textSecondary,
+    ),
+    _ => (BotaIcons.checkCircleFill, 'Confirmed', AppColors.primaryHover),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData icon, String label, Color color) = _status;
+    return Semantics(
+      button: true,
+      label:
+          'Your next booking: ${booking.provider.name}, ${booking.service.name}, '
+          '$_when. $label.',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
           ),
-      ],
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      _days[at.weekday - 1],
+                      style: AppTypography.labelMedium.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryHover,
+                      ),
+                    ),
+                    Text(
+                      '${at.day}',
+                      style: AppTypography.sectionTitle.copyWith(height: 1.1),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      booking.provider.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSmall.copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${booking.service.name} · $_when',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: <Widget>[
+                        Icon(icon, size: 15, color: color),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMedium.copyWith(
+                              fontSize: 13,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                BotaIcons.caretRight,
+                size: 18,
+                color: AppColors.textPrimary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// "Available Today" priority section with full state variants.
-class _AvailableTodaySection extends StatelessWidget {
-  const _AvailableTodaySection({
-    required this.state,
-    required this.providers,
-    required this.onBook,
-    required this.onProviderTap,
-    required this.onSeeAll,
-    required this.onRetry,
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({
+    required this.categories,
+    required this.onTap,
+    required this.onMore,
   });
 
-  final HomeState state;
-  final List<ServiceProviderModel> providers;
-  final ValueChanged<ServiceProviderModel> onBook;
-  final ValueChanged<ServiceProviderModel> onProviderTap;
-  final VoidCallback onSeeAll;
-  final VoidCallback onRetry;
+  final List<CategoryModel> categories;
+  final ValueChanged<CategoryModel> onTap;
+  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SectionHeader(
-          title: isAmharic ? 'ከፍተኛ ደረጃ ያላቸው' : 'Top Rated Near You',
-          onSeeAll: state == HomeState.loaded && providers.isNotEmpty
-              ? onSeeAll
-              : null,
+    final Locale locale = Localizations.localeOf(context);
+    // Seven kinds and More, in two rows of four (the prototype's grid).
+    final List<CategoryModel> shown = categories.take(7).toList();
+    final List<Widget> cells = <Widget>[
+      for (final CategoryModel c in shown)
+        _CategoryCell(
+          kind: glassKindFor(c.titleEn),
+          label: c.titleFor(locale),
+          onTap: () => onTap(c),
         ),
-        const SizedBox(height: 12),
-        // Crossfade between skeleton, list, empty and error instead of a
-        // hard cut when the request resolves.
-        AnimatedSwap(
-          child: switch (state) {
-            HomeState.loaded when providers.isEmpty => SectionEmptyWidget(
-              key: const ValueKey<String>('available-empty'),
-              icon: Icons.storefront_outlined,
-              title: isAmharic ? 'ንግድ አልተገኘም' : 'No businesses found',
-              message: isAmharic
-                  ? 'ሌላ አካባቢ ይምረጡ።'
-                  : 'Try another area to discover businesses.',
-            ),
-            HomeState.loaded => Column(
-              key: const ValueKey<String>('available-loaded'),
-              children: <Widget>[
-                for (final ServiceProviderModel provider in providers)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ProviderCardAvailable(
-                      provider: provider,
-                      onTap: () => onProviderTap(provider),
-                      onBook: () => onBook(provider),
-                    ),
-                  ),
-              ],
-            ),
-            HomeState.loading => Column(
-              key: const ValueKey<String>('available-loading'),
-              children: <Widget>[
-                for (int i = 0; i < 3; i++)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: ProviderCardSkeleton(),
-                  ),
-              ],
-            ),
-            HomeState.empty => SectionEmptyWidget(
-              key: const ValueKey<String>('available-empty'),
-              icon: Icons.storefront_outlined,
-              title: isAmharic ? 'ንግድ አልተገኘም' : 'No businesses found',
-              message: isAmharic
-                  ? 'ሌላ አካባቢ ይምረጡ።'
-                  : 'Try another area to discover businesses.',
-            ),
-            HomeState.error => SectionErrorWidget(
-              key: const ValueKey<String>('available-error'),
-              variant: SectionErrorVariant.banner,
-              message: isAmharic
-                  ? 'ንግዶችን መጫን አልተቻለም።'
-                  : "We couldn't load top rated businesses.",
-              onRetry: onRetry,
-            ),
-          },
-        ),
-      ],
+      _CategoryCell(kind: GlassKind.all, label: 'More', onTap: onMore),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final double w = box.maxWidth / 4;
+        return Wrap(
+          runSpacing: 12,
+          children: <Widget>[
+            for (final Widget c in cells) SizedBox(width: w, child: c),
+          ],
+        );
+      },
     );
   }
 }
 
-/// "Popular Near You" horizontal rail with state variants.
-class _PopularSection extends StatelessWidget {
-  const _PopularSection({
-    required this.state,
-    required this.providers,
-    required this.onProviderTap,
-    required this.onSeeAll,
-    required this.onRetry,
+class _CategoryCell extends StatefulWidget {
+  const _CategoryCell({
+    required this.kind,
+    required this.label,
+    required this.onTap,
   });
 
-  final HomeState state;
-  final List<ServiceProviderModel> providers;
-  final ValueChanged<ServiceProviderModel> onProviderTap;
-  final VoidCallback onSeeAll;
+  final GlassKind kind;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_CategoryCell> createState() => _CategoryCellState();
+}
+
+class _CategoryCellState extends State<_CategoryCell> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduce = AppMotion.reduceMotionOf(context);
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: <Widget>[
+              AnimatedScale(
+                scale: _down && !reduce ? 0.9 : 1,
+                duration: const Duration(milliseconds: 160),
+                curve: AppMotion.std,
+                child: BotaGlassIcon(widget.kind, size: 64),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategorySkeleton extends StatelessWidget {
+  const _CategorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        runSpacing: 22,
+        children: <Widget>[
+          for (int i = 0; i < 8; i++)
+            SizedBox(
+              width: box.maxWidth / 4,
+              child: Center(
+                child: ShimmerSkeleton(width: 64, height: 54, radius: 18),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardSkeleton extends StatelessWidget {
+  const _CardSkeleton({this.width, required this.height});
+
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ShimmerSkeleton(width: width, height: height, radius: 18),
+          const SizedBox(height: 12),
+          ShimmerSkeleton.line(width: 150, height: 14),
+          const SizedBox(height: 8),
+          ShimmerSkeleton.line(width: 110, height: 12),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorBlock extends StatelessWidget {
+  const _ErrorBlock({required this.onRetry});
+
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 56, 32, 0),
+      child: Column(
+        children: <Widget>[
+          const Icon(
+            BotaIcons.warningCircle,
+            size: 40,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            "We can't reach BOTA right now",
+            textAlign: TextAlign.center,
+            style: AppTypography.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Check your connection, then try again.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 18),
+          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    );
+  }
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SectionHeader(
-          title: isAmharic ? 'አቅራቢያ ታዋቂ' : 'Popular Near You',
-          onSeeAll: state == HomeState.loaded && providers.isNotEmpty
-              ? onSeeAll
-              : null,
-        ),
-        const SizedBox(height: 12),
-        AnimatedSwap(
-          child: switch (state) {
-            HomeState.loaded => SizedBox(
-              key: const ValueKey<String>('popular-loaded'),
-              height: AppContent.scaledHeight(context, 280),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: providers.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (BuildContext context, int index) =>
-                    ProviderCardPopular(
-                      provider: providers[index],
-                      onTap: () => onProviderTap(providers[index]),
-                    ),
-              ),
+class _EmptyArea extends StatelessWidget {
+  const _EmptyArea({required this.areaName, required this.onChangeArea});
+
+  final String areaName;
+  final VoidCallback onChangeArea;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 36, 32, 0),
+      child: Column(
+        children: <Widget>[
+          const BotaGlassIcon(GlassKind.all, size: 72),
+          const SizedBox(height: 14),
+          Text(
+            'No businesses in $areaName yet',
+            textAlign: TextAlign.center,
+            style: AppTypography.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'New places join every week. Try another area for now.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
             ),
-            HomeState.loading => SizedBox(
-              key: const ValueKey<String>('popular-loading'),
-              height: AppContent.scaledHeight(context, 280),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: 3,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (BuildContext context, int index) =>
-                    const PopularCardSkeleton(),
-              ),
-            ),
-            HomeState.empty => SectionEmptyWidget(
-              key: const ValueKey<String>('popular-empty'),
-              icon: Icons.storefront_outlined,
-              title: isAmharic ? 'እስካሁን ምንም የለም' : 'Nothing here yet',
-              message: isAmharic
-                  ? 'በቅርብ ጊዜ ይመልከቱ።'
-                  : 'Popular businesses near you will show up here.',
-            ),
-            HomeState.error => SectionErrorWidget(
-              key: const ValueKey<String>('popular-error'),
-              variant: SectionErrorVariant.banner,
-              message: isAmharic
-                  ? 'መረጃውን ማምጣት አልተቻለም።'
-                  : "We couldn't load popular providers.",
-              onRetry: onRetry,
-            ),
-          },
-        ),
-      ],
+          ),
+          const SizedBox(height: 18),
+          OutlinedButton(
+            onPressed: onChangeArea,
+            child: const Text('Change area'),
+          ),
+        ],
+      ),
     );
   }
 }

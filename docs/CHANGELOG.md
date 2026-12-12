@@ -4,6 +4,25 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-12
 
+**New Home (UI redesign, step 2 of 5).**
+- Home now follows the locked v5 prototype:
+  - a violet band with the location pill, bell, avatar and "Selam, Hana. What can we book?";
+  - the search field on the band's edge, which docks on a white glass strip as you scroll;
+  - Book again and Your next booking, from the person's own bookings;
+  - the glass category grid (seven kinds plus More);
+  - the Popular rail and the Top rated cards;
+  - a business with no photo shows a soft tint of its category colour and its glass icon.
+- The bottom bar is now the floating glass tab bar: Home, Bookings and You, with the selected tab in a brighter lens and showing its label, plus a round search button.
+- Saving a business pops the heart, and a toast offers Undo.
+- Glass shadows are drawn only outside the shape, so no grey shows through the glass.
+- Not yet built from the prototype:
+  - the tab bar shrinking on scroll;
+  - the long-press card menu;
+  - the photo growing into the business page;
+  - the Ribbon B pull-to-refresh.
+- "Next free" and distance appear only once the server sends them; it doesn't yet.
+- App: 183 tests.
+
 **Design basics in the app (UI redesign, step 1 of 5).**
 - The app's shared colours, type and theme now follow the approved prototypes: BOTA violet `#914DE6`, ink `#222222` and white only. Red is kept for errors and destructive actions. The names stay the same, so the screens built before the redesign pick up the new look without being rewritten.
 - Inter is now bundled (four weights, SIL OFL 1.1). Before this the app fell back to Roboto.

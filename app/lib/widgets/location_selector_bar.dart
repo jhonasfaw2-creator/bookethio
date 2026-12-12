@@ -59,80 +59,11 @@ class LocationSelectorBar extends StatelessWidget {
   final List<DeliveryArea> areas;
 
   Future<void> _openAreaSheet(BuildContext context) async {
-    final DeliveryArea? selected = await showModalBottomSheet<DeliveryArea>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      barrierColor: AppColors.backdrop,
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // Title row: title + close button (§15.2).
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Choose area',
-                          style: AppTypography.titleLarge,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        icon: const Icon(Icons.close, size: 24),
-                        tooltip: 'Close',
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.only(bottom: 16),
-                    children: <Widget>[
-                      for (final DeliveryArea area in areas)
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                          ),
-                          leading: const Icon(
-                            Icons.location_on_outlined,
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                          title: Text(
-                            area.name,
-                            style: AppTypography.bodyLarge,
-                          ),
-                          trailing: area.name == areaName
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 20,
-                                  color: AppColors.primary,
-                                )
-                              : null,
-                          onTap: () => Navigator.pop(sheetContext, area),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final DeliveryArea? selected = await showAreaSheet(
+      context,
+      areaName: areaName,
+      areas: areas,
     );
-
     if (selected != null) {
       onAreaChanged(selected);
     }
@@ -178,4 +109,82 @@ class LocationSelectorBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The "Choose area" sheet. Returns the picked area, or null if closed.
+Future<DeliveryArea?> showAreaSheet(
+  BuildContext context, {
+  required String areaName,
+  List<DeliveryArea> areas = DeliveryArea.known,
+}) {
+  return showModalBottomSheet<DeliveryArea>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    barrierColor: AppColors.backdrop,
+    builder: (BuildContext sheetContext) {
+      return SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              // Title row: title + close button (§15.2).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Choose area',
+                        style: AppTypography.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close, size: 24),
+                      tooltip: 'Close',
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: <Widget>[
+                    for (final DeliveryArea area in areas)
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                        ),
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: AppColors.textSecondary,
+                        ),
+                        title: Text(area.name, style: AppTypography.bodyLarge),
+                        trailing: area.name == areaName
+                            ? const Icon(
+                                Icons.check,
+                                size: 20,
+                                color: AppColors.primary,
+                              )
+                            : null,
+                        onTap: () => Navigator.pop(sheetContext, area),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

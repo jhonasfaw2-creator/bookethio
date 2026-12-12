@@ -19,6 +19,7 @@ class GlassSurface extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(31)),
     this.lite,
     this.dark = false,
+    this.shadow = true,
   });
 
   final Widget child;
@@ -29,6 +30,9 @@ class GlassSurface extends StatelessWidget {
 
   /// Dark glass (toasts): rgba(28,28,34,.8) instead of white.
   final bool dark;
+
+  /// Soft shadow around the glass; off for strips glued to an edge.
+  final bool shadow;
 
   /// App-wide switch for the no-blur look; set once at start-up on phones
   /// that struggle (or from a setting).
@@ -68,18 +72,11 @@ class GlassSurface extends StatelessWidget {
       ),
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x1A000000), spreadRadius: 0.5),
-          BoxShadow(
-            color: Color(0x241E0A3C),
-            blurRadius: 30,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
+    // Shadows are painted only outside the shape: Flutter's BoxShadow also
+    // fills under the box, which would show through the see-through glass
+    // as a grey slab (CSS box-shadow never draws under the element).
+    return CustomPaint(
+      painter: shadow ? _OutsideShadowPainter(borderRadius) : null,
       child: ClipRRect(
         borderRadius: borderRadius,
         child: useLite
@@ -91,4 +88,38 @@ class GlassSurface extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OutsideShadowPainter extends CustomPainter {
+  _OutsideShadowPainter(this.radius);
+
+  final BorderRadius radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final RRect shape = radius.toRRect(Offset.zero & size);
+    final Path outside = Path.combine(
+      PathOperation.difference,
+      Path()..addRect((Offset.zero & size).inflate(60)),
+      Path()..addRRect(shape),
+    );
+    canvas.save();
+    canvas.clipPath(outside);
+    // Hairline that separates glass from the page.
+    canvas.drawRRect(
+      shape.inflate(0.5),
+      Paint()..color = const Color(0x1A000000),
+    );
+    // Soft violet-black drop shadow.
+    canvas.drawRRect(
+      shape.shift(const Offset(0, 10)),
+      Paint()
+        ..color = const Color(0x241E0A3C)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OutsideShadowPainter old) => old.radius != radius;
 }

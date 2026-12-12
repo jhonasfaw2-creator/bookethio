@@ -198,3 +198,28 @@ class _GlassIconPainter extends CustomPainter {
   bool shouldRepaint(_GlassIconPainter old) =>
       old.kind != kind || old.lite != lite;
 }
+
+/// The glass icon for a category, from its name or icon key ("Barbershop",
+/// "medical", "Car wash"…). Unknown kinds get the violet "all" icon.
+GlassKind glassKindFor(String text) {
+  final String t = text.toLowerCase();
+  bool has(List<String> words) => words.any(t.contains);
+  if (has(<String>['barber'])) return GlassKind.barber;
+  if (has(<String>['dent', 'teeth', 'tooth'])) return GlassKind.dental;
+  if (has(<String>['spa', 'massage', 'wellness'])) return GlassKind.spa;
+  if (has(<String>['beauty', 'salon', 'nail', 'hair', 'makeup', 'lash'])) {
+    return GlassKind.beauty;
+  }
+  if (has(<String>['clinic', 'medical', 'health', 'doctor', 'physio'])) {
+    return GlassKind.clinic;
+  }
+  if (has(<String>['fitness', 'gym', 'yoga', 'train'])) {
+    return GlassKind.fitness;
+  }
+  if (RegExp(r'\bcar\b|auto').hasMatch(t)) return GlassKind.car;
+  if (has(<String>['photo', 'studio', 'camera'])) return GlassKind.photo;
+  if (has(<String>['tutor', 'lesson', 'school', 'class'])) {
+    return GlassKind.tutor;
+  }
+  return GlassKind.all;
+}

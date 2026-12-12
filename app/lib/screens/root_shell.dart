@@ -32,6 +32,8 @@ import '../services/sign_in.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/push_aware.dart';
 import '../widgets/load_then_show.dart';
+import '../widgets/bota_tab_bar.dart';
+import '../design_system/bota_icons.dart';
 
 /// Hosts the four customer tabs (§13): Home · Search · Bookings · You.
 ///
@@ -403,99 +405,133 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
     final bool isAmharic = Localizations.localeOf(context).languageCode == 'am';
     final session = AuthService.instance.session;
 
+    final MediaQueryData mq = MediaQuery.of(context);
+    final String name = session?.displayName?.trim() ?? '';
+    final List<String> parts = name
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final String initials = parts.isEmpty
+        ? ''
+        : (parts.first.characters.first +
+                  (parts.length > 1 ? parts.last.characters.first : ''))
+              .toUpperCase();
+    // Tab bar slots: Home, Bookings, You. Search is the round button.
+    const List<int> slotToIndex = <int>[0, 2, 3];
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _index,
+      extendBody: true,
+      body: Stack(
         children: <Widget>[
-          HomeScreen(
-            onOpenSearch: () => setState(() {
-              _searchCategoryId = null;
-              _index = 1;
-            }),
-            userName: session?.displayName?.trim() ?? '',
-            unreadNotifications: _unreadNotifications,
-            onOpenNotifications: _openNotifications,
-            onBook: (provider) => _pushProviderProfile(context, provider),
-            onOpenProvider: (provider) =>
-                _pushProviderProfile(context, provider),
-            onCategorySelected: (category) => setState(() {
-              _searchCategoryId = category.id;
-              _index = 1;
-            }),
-          ),
-          SearchScreen(
-            key: ValueKey(_searchCategoryId),
-            initialCategoryId: _searchCategoryId,
-            onOpenProvider: (provider) =>
-                _pushProviderProfile(context, provider),
-          ),
-          if (session == null || session.isNewUser)
-            Scaffold(
-              backgroundColor: AppColors.background,
-              appBar: AppBar(title: Text(isAmharic ? 'ቦታ ማስያዣ' : 'Bookings')),
-              body: SignInPrompt(
-                icon: Icons.event_note_outlined,
-                title: 'Your bookings live here',
-                message:
-                    'Sign in to see, move or cancel your bookings. Just your '
-                    'phone number: no password.',
-                onSignIn: _signIn,
+          // Lists clear the floating bar: scroll views add this bottom padding.
+          MediaQuery(
+            data: mq.copyWith(
+              padding: mq.padding.copyWith(
+                bottom: mq.padding.bottom + kBotaTabBarClearance,
               ),
-            )
-          else
-            BookingsScreen(key: ValueKey(_bookingsRevision)),
-          ProfileScreen(
-            key: ValueKey(_favoritesRevision),
-            customer: session == null || session.isNewUser
-                ? null
-                : CustomerModel.fromSession(session),
-            isProvider: session?.accountType == AccountType.provider,
-            onEditProfile: _editProfile,
-            onChangePhoto: _changePhoto,
-            upcomingBookingCount: _upcomingBookings,
-            onOpenProvider: (provider) =>
-                _pushProviderProfile(context, provider),
-            onOpenBookingHistory: () => setState(() => _index = 2),
-            onOpenNotificationSettings: _openNotificationSettings,
-            onOpenBusinessDashboard: _openBusiness,
-            onLocaleChanged: widget.onLocaleChanged,
-            onLogout: _handleLogout,
-            onSignIn: _signIn,
-            onDeleteAccount: () => confirmAndDeleteAccount(
-              context,
-              ownsBusiness: session?.accountType == AccountType.provider,
+            ),
+            child: IndexedStack(
+              index: _index,
+              children: <Widget>[
+                HomeScreen(
+                  onOpenSearch: () => setState(() {
+                    _searchCategoryId = null;
+                    _index = 1;
+                  }),
+                  userName: session?.displayName?.trim() ?? '',
+                  unreadNotifications: _unreadNotifications,
+                  bookingsRevision: _bookingsRevision,
+                  onOpenProfile: () => setState(() => _index = 3),
+                  onOpenBookings: () => setState(() => _index = 2),
+                  onOpenNotifications: _openNotifications,
+                  onBook: (provider) => _pushProviderProfile(context, provider),
+                  onOpenProvider: (provider) =>
+                      _pushProviderProfile(context, provider),
+                  onCategorySelected: (category) => setState(() {
+                    _searchCategoryId = category.id;
+                    _index = 1;
+                  }),
+                ),
+                SearchScreen(
+                  key: ValueKey(_searchCategoryId),
+                  initialCategoryId: _searchCategoryId,
+                  onOpenProvider: (provider) =>
+                      _pushProviderProfile(context, provider),
+                ),
+                if (session == null || session.isNewUser)
+                  Scaffold(
+                    backgroundColor: AppColors.background,
+                    appBar: AppBar(
+                      title: Text(isAmharic ? 'ቦታ ማስያዣ' : 'Bookings'),
+                    ),
+                    body: SignInPrompt(
+                      icon: Icons.event_note_outlined,
+                      title: 'Your bookings live here',
+                      message:
+                          'Sign in to see, move or cancel your bookings. Just your '
+                          'phone number: no password.',
+                      onSignIn: _signIn,
+                    ),
+                  )
+                else
+                  BookingsScreen(key: ValueKey(_bookingsRevision)),
+                ProfileScreen(
+                  key: ValueKey(_favoritesRevision),
+                  customer: session == null || session.isNewUser
+                      ? null
+                      : CustomerModel.fromSession(session),
+                  isProvider: session?.accountType == AccountType.provider,
+                  onEditProfile: _editProfile,
+                  onChangePhoto: _changePhoto,
+                  upcomingBookingCount: _upcomingBookings,
+                  onOpenProvider: (provider) =>
+                      _pushProviderProfile(context, provider),
+                  onOpenBookingHistory: () => setState(() => _index = 2),
+                  onOpenNotificationSettings: _openNotificationSettings,
+                  onOpenBusinessDashboard: _openBusiness,
+                  onLocaleChanged: widget.onLocaleChanged,
+                  onLogout: _handleLogout,
+                  onSignIn: _signIn,
+                  onDeleteAccount: () => confirmAndDeleteAccount(
+                    context,
+                    ownsBusiness: session?.accountType == AccountType.provider,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int i) {
-          setState(() => _index = i);
-          // Cancelling on the Bookings tab changes the badge on the You tab.
-          if (i == 3) _refreshUpcomingBookings();
-        },
-        destinations: <Widget>[
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: isAmharic ? 'ዋና' : 'Home',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.search),
-            selectedIcon: const Icon(Icons.search),
-            label: isAmharic ? 'ፍለጋ' : 'Search',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.event_note_outlined),
-            selectedIcon: const Icon(Icons.event_note),
-            label: isAmharic ? 'ቦታ ማስያዣ' : 'Bookings',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: isAmharic ? 'እርስዎ' : 'You',
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: mq.padding.bottom + 10,
+            child: BotaTabBar(
+              tabs: <BotaTab>[
+                BotaTab(
+                  label: isAmharic ? 'ዋና' : 'Home',
+                  icon: BotaIcons.house,
+                ),
+                BotaTab(
+                  label: isAmharic ? 'ቦታ ማስያዣ' : 'Bookings',
+                  icon: BotaIcons.calendarCheck,
+                ),
+                BotaTab(label: isAmharic ? 'እርስዎ' : 'You', initials: initials),
+              ],
+              selected: slotToIndex.contains(_index)
+                  ? slotToIndex.indexOf(_index)
+                  : 0,
+              searchSelected: _index == 1,
+              onSelect: (int slot) {
+                final int i = slotToIndex[slot];
+                setState(() => _index = i);
+                // Cancelling on the Bookings tab changes the badge on You.
+                if (i == 3) _refreshUpcomingBookings();
+              },
+              onSearch: () => setState(() {
+                _searchCategoryId = null;
+                _index = 1;
+              }),
+            ),
           ),
         ],
       ),

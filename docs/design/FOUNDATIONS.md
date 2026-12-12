@@ -228,7 +228,7 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - Your next booking.
 - Categories: a 4-column grid of 3D icons with labels, with no tiles or boxes. The grid shows Barber, Beauty, Spa, Clinic, Dental, Fitness, Car care and More; Photo studio and Tutoring are under More.
 - A popular rail, then top-rated cards.
-- A floating glass tab bar where the selected tab is a filled violet pill, plus a round glass search button.
+- A floating glass tab bar with a glass lens on the selected tab, plus a round glass search button.
 
 **Any business that takes appointments**, not only barbers and salons. Later, after the UI: a provider whose type isn't listed picks "Other" and names the business type and what they offer.
 
@@ -243,7 +243,8 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 
 **Icons:**
 - Categories and photo placeholders use Microsoft Fluent Emoji 3D (MIT, github.com/microsoft/fluentui-emoji). This is the same 3D direction as Airbnb's 2025 icons, whose own set isn't open.
-- Interface glyphs stay Phosphor 2.1.1 (MIT). Tabs swap outline for filled when selected, with a bounce.
+- Tab bar: the selected tab sits in a brighter glass lens instead of a violet pill. Home and Bookings use 3D icons (house, spiral calendar) that turn from grey to full colour when selected, with a bounce. You is the user's avatar.
+- Small glyphs (bell, back, share) stay Phosphor 2.1.1 (MIT).
 
 **The owner's ideas, checked:**
 

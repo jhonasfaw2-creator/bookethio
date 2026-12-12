@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BOTA provider sign-up: interaction prototype</title>
-<meta name="claude:search" content="An interactive phone prototype of how a business owner lists their business on an appointment booking app, in violet with glass controls. It walks through choosing the kind of business (with Other), name and area, opening hours and how many customers at once, regular services and an optional premium service list that appears as a dark card on the preview, the booking deposit with a live example and the free-cancel window, where Chapa sends the money, a cover, profile and four more photos, a review page and going live. A side panel runs guided demos and lists the rules, motion and sources. Also called provider onboarding, merchant sign-up, host onboarding or business setup wizard">
+<meta name="claude:search" content="An interactive phone prototype of how a business owner signs up and lists their business on an appointment booking app, in violet with glass controls. They sign up with a phone number and an SMS code, then three parts each start with an intro screen: about the business (kind of business with Other, name, area chips or their own area, hours, customers at once), what they offer (regular services, an optional premium list that appears as a dark card on a live preview, the deposit with a birr example and the free-cancel window), and finishing (cover and profile photos laid out like the real page, an optional payout to a bank or telebirr that can be skipped and set later, a review page, going live). A side panel runs guided demos and lists the rules, motion and sources. Also called provider onboarding, merchant sign-up, host onboarding or business setup wizard">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -71,146 +71,184 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 .top{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
 .top p{margin:0;color:var(--mut);max-width:74ch}
 
-/* flow */
-#topbar{position:absolute;left:0;right:0;top:0;height:104px;z-index:10;background:linear-gradient(#fff 70%,rgba(255,255,255,0))}
-#topbar .bk{position:absolute;left:14px;top:54px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px}
-#topbar .exb{position:absolute;right:16px;top:58px;height:36px;padding:0 14px;border-radius:18px;border:1px solid #DDDDDD;font:600 13px Inter}
+/* ---------- flow chrome ---------- */
+#topbar{position:absolute;left:0;right:0;top:0;height:104px;z-index:10;pointer-events:none}
+#topbar .sh{position:absolute;inset:0;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 .5px 0 rgba(0,0,0,.1);opacity:0}
+#topbar button{pointer-events:auto}
+#tBack{left:16px;top:54px;width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
+#tExit{right:16px;top:56px;height:40px;padding:0 16px;border-radius:20px;font:600 14px Inter}
+#tTitle{position:absolute;left:76px;right:150px;top:66px;font:600 16px/20px Inter;opacity:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st{position:absolute;inset:0;visibility:hidden;background:#fff}
-.st .sc{padding:112px 24px 150px}
-.st h2{font:700 28px/34px Inter;letter-spacing:-.7px;margin:0 0 8px}
-.st .lead{font:400 16px/24px Inter;color:#6A6A6A;margin:0 0 22px}
-#foot{position:absolute;left:0;right:0;bottom:0;height:118px;z-index:12;background:#fff;box-shadow:0 -.5px 0 rgba(0,0,0,.1)}
-#prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 0}
+.st .sc{padding:116px 20px 160px}
+.st h2{font:700 30px/36px Inter;letter-spacing:-.8px;margin:0 0 10px}
+.lead{font:400 16px/24px Inter;color:#6A6A6A;margin:0 0 28px}
+.lbl{display:block;font:600 16px/22px Inter;margin:28px 0 12px}
+.hint{font:400 13px/19px Inter;color:#6A6A6A;margin:10px 0 0}
+#foot{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:12;background:#fff}
+#prog{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 #prog i{display:block;height:4px;background:#EBEBEE;overflow:hidden}
 #prog i b{display:block;height:100%;background:#222;transform-origin:0 50%;transform:scaleX(0)}
-#foot .row{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
-#fBack{font:600 16px Inter;text-decoration:underline;height:48px;padding:0 6px}
-#fNext{min-width:132px}
-/* start */
-.hello{padding-top:20px}
-.hello .lg{width:72px;height:72px;border-radius:22px;background:#F5F1FC;display:grid;place-items:center;margin-bottom:22px}
-.steps3{display:flex;flex-direction:column;margin-top:10px}
-.steps3>div{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid #EFEFF2}
-.steps3>div:first-child{border-top:0}
-.steps3 b{display:block;font:600 17px/24px Inter}.steps3 span{font:400 14px/21px Inter;color:#6A6A6A}
-.steps3 .n{font:600 17px/24px Inter;width:18px;flex:none}
-.free{margin-top:14px;font:400 14px/21px Inter;color:#6A6A6A}
-/* type */
-.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.type{height:104px;border-radius:18px;border:1px solid #E2E2E6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 13px/18px Inter;transition:border-color .15s,box-shadow .15s}
-.type .gi{width:46px;height:46px}
-.type.on{border-color:#222;box-shadow:inset 0 0 0 1px #222;background:#FAFAFB}
-#otherBox{overflow:hidden;height:0}
-.fl{display:block;font:600 14px/20px Inter;margin:18px 0 8px}
-.field{border:1px solid #B9B9BE;border-radius:14px;padding:0 14px;min-height:54px;display:flex;align-items:center;font:400 16px/22px Inter;color:#222;cursor:text;transition:border-color .15s,box-shadow .15s}
-.field.focus{border-color:#222;box-shadow:inset 0 0 0 1px #222}
-.field .phd{color:#9A9AA0}
-.field .pre{color:#6A6A6A;margin-right:6px}
-.caret{display:inline-block;width:2px;height:20px;background:#914DE6;vertical-align:-4px;margin-left:1px;animation:blink 1s steps(1) infinite}
+#foot .row{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 0;gap:12px}
+#fBack{font:600 16px Inter;text-decoration:underline;text-underline-offset:3px;height:48px;padding:0 4px}
+#fNext{min-width:120px;padding:0 28px}
+#foot.full #fBack{display:none}
+#foot.full #fNext{flex:1}
+#foot.skip #fNext{background:#fff;color:#222;box-shadow:inset 0 0 0 1px #222}
+
+/* ---------- fields (same as the customer sign-in) ---------- */
+.grp{border:1px solid #B9B9BE;border-radius:14px;overflow:hidden}
+.grp>div{min-height:60px;padding:9px 14px;display:flex;flex-direction:column;justify-content:center;cursor:text;transition:box-shadow .15s}
+.grp>div+div{border-top:1px solid #B9B9BE}
+.grp>div.focus{box-shadow:inset 0 0 0 2px #222;border-radius:14px}
+.grp small{font:400 12px/16px Inter;color:#6A6A6A}
+.grp b,.grp .in{font:400 16px/22px Inter;color:#222;min-height:22px}
+.grp .ph0{color:#9A9AA0}
+.caret{display:inline-block;width:2px;height:19px;background:#914DE6;vertical-align:-3px;margin-left:1px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.ch{display:inline-block;animation:pop .22s cubic-bezier(.2,0,0,1)}
-@keyframes pop{from{transform:translateY(5px) scale(.6);opacity:0}}
+.ch{display:inline-block;white-space:pre;animation:pop .2s cubic-bezier(.2,0,0,1)}
+@keyframes pop{from{transform:translateY(4px);opacity:0}}
+.fine{font:400 13px/19px Inter;color:#6A6A6A;margin-top:14px}
+.fine u{color:#222;font-weight:500}
+.otp{display:flex;gap:8px}
+.otp i{flex:1;height:60px;border-radius:14px;border:1px solid #B9B9BE;display:grid;place-items:center;font:600 24px Inter;font-style:normal;transition:border-color .2s,background-color .25s}
+.otp i.good{border-color:#914DE6;background:#F5F1FC}
+.otp i.cur{border:2px solid #222}
+.resend{font:500 14px Inter;color:#6A6A6A;margin-top:18px}
+#sms{left:10px;right:10px;top:10px;height:72px;border-radius:24px;z-index:85;display:flex;gap:12px;align-items:center;padding:0 14px;opacity:0;visibility:hidden}
+#sms .ic{width:40px;height:40px;border-radius:11px;background:#34C759;display:grid;place-items:center;color:#fff;flex:none}
+#sms b{display:block;font:600 14px/18px Inter}#sms span span{font:400 14px/19px Inter;color:#3A3A3A}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{height:40px;padding:0 15px;border-radius:20px;border:1px solid #DDDDDD;font:500 14px Inter;transition:background-color .15s,color .15s,border-color .15s}
-#areaBox{overflow:hidden;height:0}
-.chips button{display:inline-flex;align-items:center}
+.chips button{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:21px;border:1px solid #DDDDDD;font:500 15px Inter;transition:background-color .15s,color .15s,border-color .15s}
 .chips button.on{background:#222;color:#fff;border-color:#222}
-.hint{font:400 13px/19px Inter;color:#6A6A6A;margin-top:8px}
-/* hours */
-.hr{display:flex;align-items:center;gap:12px;height:58px;border-top:1px solid #EFEFF2}
-.hr:first-child{border-top:0}
-.hr .d{width:44px;font:600 15px Inter}
+.seg{position:relative;display:flex;height:44px;border-radius:22px;background:#F2F2F4;padding:3px}
+.seg>i{position:absolute;top:3px;left:3px;height:38px;width:0;border-radius:19px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg button{position:relative;flex:1;font:600 14px Inter;transition:color .2s;color:#6A6A6A}
+.seg button.on{color:#222}
 .sw{position:relative;width:51px;height:31px;border-radius:16px;background:#E4E4E8;flex:none;transition:background-color .2s}
 .sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18)}
 .sw[aria-checked=true]{background:#914DE6}
-.hr .tm{margin-left:auto;height:38px;padding:0 14px;border-radius:19px;background:#F4F4F6;font:600 14px/38px Inter;font-variant-numeric:tabular-nums;overflow:hidden}
+.stp{display:flex;align-items:center;gap:14px}
+.stp button{width:40px;height:40px;border-radius:20px;border:1px solid #CFCFD4;display:grid;place-items:center;transition:opacity .15s}
+.stp button[aria-disabled=true]{opacity:.3}
+.stp b{min-width:26px;text-align:center;font:600 18px Inter;font-variant-numeric:tabular-nums;display:inline-block}
+.out{height:52px;width:100%;border-radius:26px;border:1px solid #DDDDDD;display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px Inter;margin-top:12px}
+.list>div{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid #EFEFF2}
+.list>div:first-child{border-top:0;padding-top:4px}
+.list .m{flex:1}.list b{display:block;font:600 16px/22px Inter}.list .m>span{font:400 14px/20px Inter;color:#6A6A6A}
+.list .pr{font:600 16px Inter;white-space:nowrap}
+
+/* start */
+.fan{position:relative;height:200px;margin:4px 0 26px}
+.gi.f{position:absolute;filter:drop-shadow(0 14px 22px rgba(40,20,80,.16))}
+.steps3>div{display:flex;gap:16px;align-items:flex-start;padding:18px 0;border-top:1px solid #EFEFF2}
+.steps3>div:first-child{border-top:0;padding-top:0}
+.steps3 .n{font:600 18px/24px Inter;width:16px;flex:none}
+.steps3 b{display:block;font:600 17px/24px Inter}.steps3 span{font:400 15px/22px Inter;color:#6A6A6A}
+/* intro */
+.intro{padding-top:36px}
+.intro .art{position:relative;height:240px;margin-bottom:30px}
+.intro small{display:block;font:600 16px/22px Inter;color:#6A6A6A;margin-bottom:8px}
+.intro h2{font-size:34px!important;line-height:40px!important}
+/* type */
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.type{position:relative;height:108px;border-radius:18px;border:1px solid #E2E2E6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:600 14px/18px Inter;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.type .gi{width:46px;height:46px}
+.type.on{border-color:#222;box-shadow:inset 0 0 0 1px #222;background:#FAFAFB}
+.type .tick{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:11px;background:#222;color:#fff;display:grid;place-items:center;transform:scale(0)}
+.type.on .tick{transform:scale(1)}
+.reveal{overflow:hidden;height:0}
+/* hours */
+.hr{display:flex;align-items:center;gap:14px;height:64px;border-top:1px solid #EFEFF2}
+.hr:first-child{border-top:0}
+.hr .d{width:96px;font:500 16px Inter}
+.hr .tm{margin-left:auto;height:40px;padding:0 14px;border-radius:20px;background:#F4F4F6;font:600 14px/40px Inter;font-variant-numeric:tabular-nums;overflow:hidden;transition:background-color .2s,color .2s}
 .hr .tm span{display:inline-block}
-.hr.off .tm{color:#9A9AA0;background:#fff}
-.cap{display:flex;align-items:center;justify-content:space-between;margin-top:26px;padding:16px;border:1px solid #ECECEF;border-radius:18px}
-.cap b{display:block;font:600 16px/22px Inter}.cap span{font:400 13px/19px Inter;color:#6A6A6A}
-.stp{display:flex;align-items:center;gap:12px}
-.stp button{width:36px;height:36px;border-radius:18px;border:1px solid #CFCFD4;display:grid;place-items:center}
-.stp button[aria-disabled=true]{opacity:.35}
-.stp b{min-width:24px;text-align:center;font:600 17px Inter;font-variant-numeric:tabular-nums}
+.hr.off .tm{color:#9A9AA0;background:transparent}
+.card2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px;padding:18px;border:1px solid #ECECEF;border-radius:20px}
+.card2 b{display:block;font:600 16px/22px Inter}.card2 span{font:400 14px/20px Inter;color:#6A6A6A}
 /* services */
-.svc{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #EFEFF2}
-.svc:first-child{border-top:0}
-.svc .m{flex:1}.svc b{display:block;font:600 16px/22px Inter}.svc span{font:400 14px/20px Inter;color:#6A6A6A}
-.svc .pr{font:600 15px Inter}
-.add{display:flex;align-items:center;gap:10px;height:52px;width:100%;border-radius:16px;border:1.5px dashed #CFCFD4;justify-content:center;font:600 15px Inter;margin-top:10px}
-.prem{margin-top:24px;border-radius:20px;border:1px solid #ECECEF;padding:16px}
-.prem .hd{display:flex;gap:12px;align-items:flex-start}
-.prem .hd b{display:block;font:600 16px/22px Inter}.prem .hd span{font:400 14px/20px Inter;color:#6A6A6A}
-.prem .hd .m{flex:1}
-#premBody{overflow:hidden;height:0}
-.vipsvc .perk{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font:400 13px/18px Inter;color:#6A6A6A}
-.prev{margin-top:26px}
-.prev h3{font:600 14px/20px Inter;color:#6A6A6A;margin:0 0 10px}
-.pv{border-radius:22px;border:1px solid #ECECEF;padding:14px;box-shadow:0 8px 24px rgba(30,10,60,.06)}
-.vipc{border-radius:18px;background:#17151C;color:#fff;padding:14px 16px;margin-bottom:10px;overflow:hidden}
-.vipc small{display:inline-flex;align-items:center;gap:5px;font:600 12px Inter;color:#CDB4F5}
-.vipc b{display:block;font:600 16px/22px Inter;margin-top:6px}.vipc span{font:400 13px/19px Inter;color:rgba(255,255,255,.7)}
-.pvrow{display:flex;justify-content:space-between;font:400 14px/20px Inter;padding:7px 2px;border-top:1px solid #F2F2F4}
-.pvrow:first-of-type{border-top:0}
+.prem{margin-top:28px;border-radius:22px;border:1px solid #ECECEF;padding:18px;transition:border-color .2s}
+.prem.on{border-color:#D8C6F6}
+.prem .hd{display:flex;gap:14px;align-items:flex-start}
+.prem .hd .m{flex:1}.prem .hd b{display:block;font:600 16px/22px Inter}.prem .hd span{font:400 14px/20px Inter;color:#6A6A6A}
+.perk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font:400 13px/18px Inter;color:#6A6A6A}
+.perk span{display:inline-flex;align-items:center;gap:4px}
+.prev{margin-top:32px}
+.prev h3{font:600 16px/22px Inter;margin:0 0 12px}
+.pv{border-radius:24px;border:1px solid #ECECEF;padding:16px;box-shadow:0 10px 30px rgba(30,10,60,.07)}
+.pvh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pvh .av{width:36px;height:36px;border-radius:18px;overflow:hidden;position:relative;flex:none}
+.pvh b{font:600 15px/20px Inter}
+.vipc{border-radius:18px;background:#17151C;color:#fff;padding:16px;margin-bottom:12px}
+.vipc small{display:inline-flex;align-items:center;gap:6px;font:600 12px Inter;color:#CDB4F5}
+.vipc b{display:block;font:600 17px/24px Inter;margin-top:8px}.vipc span{font:400 13px/19px Inter;color:rgba(255,255,255,.72)}
+.pvrow{display:flex;justify-content:space-between;font:400 15px/22px Inter;padding:10px 2px;border-top:1px solid #F2F2F4}
+.pvh+.pvrow,.vipc+.pvrow{border-top:0}
 .pvrow b{font-weight:600}
 /* deposit */
-.big{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.big .v{font:700 48px/56px Inter;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;overflow:hidden}
+.big{display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px}
+.big .v{font:700 56px/60px Inter;letter-spacing:-2px;font-variant-numeric:tabular-nums;overflow:hidden}
 .big .v span{display:inline-block}
-.big .stp button{width:48px;height:48px;border-radius:24px}
-.seg{position:relative;display:flex;height:40px;border-radius:20px;background:#F2F2F4;padding:3px}
-.seg i{position:absolute;top:3px;left:3px;height:34px;width:calc(50% - 3px);border-radius:17px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.seg button{position:relative;flex:1;font:600 14px Inter}
-.ex{border-radius:16px;background:#F5F1FC;padding:14px 16px;font:400 15px/22px Inter;color:#2A1446}
+.big .stp button{width:52px;height:52px;border-radius:26px}
+.ex{border-radius:18px;background:#F5F1FC;padding:16px 18px;font:400 15px/23px Inter;color:#2A1446}
 .ex b{font-weight:600;display:inline-block}
-.rules{margin-top:18px;border-radius:16px;background:#F4F4F6;padding:14px 16px;font:400 14px/21px Inter;color:#222}
-.rules div{display:flex;gap:10px;padding:4px 0}
-.rules .p{margin-top:2px}
-/* payout */
-.bank{display:flex;align-items:center;gap:12px;height:60px;border-top:1px solid #EFEFF2;width:100%;text-align:left}
-.bank:first-child{border-top:0}
-.bank .m{flex:1;font:500 16px Inter}
-.bank .ai{width:38px;height:38px}
-.rad{width:22px;height:22px;border-radius:11px;border:1.5px solid #B9B9BE;display:grid;place-items:center;flex:none}
-.rad i{width:12px;height:12px;border-radius:6px;background:#914DE6;transform:scale(0)}
-.bank.on .rad{border-color:#914DE6}
-#acct{overflow:hidden;height:0}
+.rules{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+.rules>div{display:flex;gap:12px;align-items:center;font:400 15px/22px Inter}
+.rules .ai{width:34px;height:34px;border-radius:11px}
 /* photos */
-.prof{display:flex;align-items:center;gap:16px;margin-bottom:20px}
-.slot{position:relative;border-radius:16px;background:#F4F4F6;border:1.5px dashed #CFCFD4;display:grid;place-items:center;color:#6A6A6A;overflow:hidden}
-.slot.round{width:88px;height:88px;border-radius:44px;flex:none}
-.slot .lbl{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter}
-.slot.has{border:0}
-.slot .img{position:absolute;inset:0}
-.slot .edit{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;z-index:2}
+.cvwrap{position:relative;margin-bottom:62px}
+.slot{position:relative;border-radius:18px;background:#F6F6F8;border:1.5px dashed #CFCFD4;display:grid;place-items:center;color:#6A6A6A;overflow:hidden;width:100%}
+.slot .lb{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 14px/18px Inter;color:#4F4F4F}
+.slot.has{border-style:solid;border-color:transparent}
+.img{position:absolute;inset:0}
+.slot .ed{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:16px;display:grid;place-items:center;z-index:2}
+#pCover{height:210px}
+#pProf{position:absolute;left:18px;bottom:-46px;width:92px;height:92px;border-radius:46px;border:4px solid #fff;background:#EFEFF2;z-index:3}
+#pProf .ed{right:2px;bottom:2px;width:28px;height:28px;border-radius:14px}
+.pnote{position:absolute;left:124px;right:0;bottom:-50px;font:400 14px/19px Inter;color:#6A6A6A}
+.pnote b{display:block;font:600 15px/20px Inter;color:#222}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pgrid .cover{grid-column:1/3;height:190px}
-.pgrid .sm{height:120px}
-.cnt{font:600 14px Inter;margin:16px 0 0;display:flex;justify-content:space-between;align-items:center}
-.cnt .bar{flex:1;height:4px;border-radius:2px;background:#EBEBEE;margin-left:14px;overflow:hidden}
+.pgrid .slot{height:124px}
+.cnt{display:flex;align-items:center;gap:14px;margin-top:18px;font:600 14px Inter;font-variant-numeric:tabular-nums}
+.cnt .bar{flex:1;height:4px;border-radius:2px;background:#EBEBEE;overflow:hidden}
 .cnt .bar i{display:block;height:100%;background:#914DE6;transform-origin:0 50%;transform:scaleX(0)}
-.shim{position:absolute;inset:0;background:linear-gradient(100deg,#F1F1F4 30%,#FAFAFB 50%,#F1F1F4 70%);background-size:200% 100%;animation:shim .9s linear infinite}
+.shim{position:absolute;inset:0;background:linear-gradient(100deg,#F1F1F4 30%,#FBFBFC 50%,#F1F1F4 70%);background-size:200% 100%;animation:shim .9s linear infinite}
 @keyframes shim{to{background-position:-200% 0}}
+/* payout */
+.bank{display:flex;align-items:center;gap:14px;height:66px;border-top:1px solid #EFEFF2;width:100%;text-align:left}
+.bank:first-child{border-top:0}
+.bank .m{flex:1}.bank .m b{display:block;font:500 16px/22px Inter}.bank .m span{font:400 13px/18px Inter;color:#6A6A6A}
+.bank .ai{width:40px;height:40px;border-radius:12px}
+.rad{width:24px;height:24px;border-radius:12px;border:1.5px solid #B9B9BE;display:grid;place-items:center;flex:none;transition:border-color .15s}
+.rad i{width:12px;height:12px;border-radius:6px;background:#914DE6;transform:scale(0)}
+.bank.on .rad{border-color:#914DE6;border-width:2px}
+.later{display:flex;gap:12px;align-items:flex-start;margin-top:24px;padding:16px;border-radius:18px;background:#F4F4F6;font:400 14px/21px Inter}
+.later b{font-weight:600}
 /* review */
 .card{border-radius:24px;border:1px solid #ECECEF;overflow:hidden;box-shadow:0 10px 30px rgba(30,10,60,.08)}
-.card .cv{height:150px;position:relative}
-.card .av{position:absolute;left:16px;bottom:-26px;width:60px;height:60px;border-radius:30px;border:3px solid #fff;overflow:hidden;z-index:2}
-.card .bd{padding:34px 16px 16px}
-.card b{display:block;font:700 20px/26px Inter;letter-spacing:-.3px}.card span{font:400 14px/20px Inter;color:#6A6A6A}
-.new{display:inline-flex;height:24px;align-items:center;padding:0 9px;border-radius:12px;background:#F5F1FC;color:#7A30CA;font:600 12px Inter;margin-left:6px;vertical-align:2px}
-.chk{margin-top:18px}
-.chk>div{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #EFEFF2}
+.card .cv{height:156px;position:relative;background:#F4F4F6}
+.card .av{position:absolute;left:16px;bottom:-28px;width:64px;height:64px;border-radius:32px;border:3px solid #fff;overflow:hidden;z-index:2;background:#E8E8EC}
+.card .bd{padding:38px 16px 18px}
+.card .bd b{display:block;font:700 21px/27px Inter;letter-spacing:-.3px}.card .bd span{font:400 14px/20px Inter;color:#6A6A6A}
+.new{display:inline-flex;height:24px;align-items:center;padding:0 9px;border-radius:12px;background:#F5F1FC;color:#7A30CA;font:600 12px Inter;margin-left:8px;vertical-align:3px;letter-spacing:0}
+.chk{margin-top:22px}
+.chk>div{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid #EFEFF2}
 .chk>div:first-child{border-top:0}
 .chk .m{flex:1}.chk b{display:block;font:600 15px/21px Inter}.chk span{font:400 14px/20px Inter;color:#6A6A6A}
-.chk u{font:600 14px Inter;cursor:pointer;padding:4px 0}
-.chk .ok{width:22px;height:22px;border-radius:11px;background:#222;color:#fff;display:grid;place-items:center;flex:none;margin-top:1px}
+.chk u{font:600 14px Inter;cursor:pointer;padding:2px 0;text-underline-offset:3px}
+.chk .ok{width:24px;height:24px;border-radius:12px;background:#222;color:#fff;display:grid;place-items:center;flex:none}
+.chk .ok.no{background:#fff;color:#6A6A6A;box-shadow:inset 0 0 0 1.5px #CFCFD4}
 /* done */
-.done{text-align:center;padding-top:90px}
-.done h2{margin-top:26px}
-.done .lead{max-width:290px;margin-left:auto;margin-right:auto}
+.done{text-align:center;padding-top:70px}
+.done h2{margin-top:28px}
+.done .lead{max-width:300px;margin-left:auto;margin-right:auto}
 .rings{position:relative;width:120px;height:120px;margin:0 auto}
 .rings i{position:absolute;inset:0;border-radius:60px;border:2px solid #914DE6;opacity:0}
-.dacts{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.dacts{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.dacts .pri,.dacts .ghost{width:100%}
+.remind{display:flex;gap:14px;align-items:center;text-align:left;margin:0 0 22px;padding:16px;border-radius:20px;border:1px solid #ECECEF}
+.remind .m{flex:1}.remind b{display:block;font:600 15px/21px Inter}.remind span{font:400 13px/19px Inter;color:#6A6A6A}
+.remind button{height:36px;padding:0 16px;border-radius:18px;background:#222;color:#fff;font:600 13px Inter}
 /* sheet */
 #scrim{position:absolute;inset:0;background:rgba(10,10,14,.32);opacity:0;pointer-events:none;z-index:40}
 #sh{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;z-index:41;visibility:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.12);overflow:hidden}
@@ -221,19 +259,20 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 #shIn .pri,#shIn .ghost{width:100%}
 #toast{position:absolute;left:20px;right:20px;bottom:104px;z-index:88;min-height:52px;border-radius:18px;background:rgba(28,28,34,.8);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);color:#fff;display:flex;align-items:center;padding:10px 16px;font:500 14px/20px Inter;opacity:0;pointer-events:none}
 #finger{position:absolute;z-index:95;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:22px;background:rgba(34,34,34,.22);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.2);opacity:0;pointer-events:none;left:195px;top:600px}
-.tabs2{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.tabs2 button{height:42px;border-radius:12px;border:1px solid #DDDDDD;font:600 14px Inter;transition:background-color .15s,color .15s,border-color .15s}
-.tabs2 button.on{background:#222;color:#fff;border-color:#222}
-.brk{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid #EFEFF2}
+.tabs5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tabs5 button{height:44px;border-radius:12px;border:1px solid #DDDDDD;font:600 14px Inter;transition:background-color .15s,color .15s,border-color .15s}
+.tabs5 button.on{background:#222;color:#fff;border-color:#222}
+.brk{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding-top:18px;border-top:1px solid #EFEFF2}
 .brk b{display:block;font:600 15px/21px Inter}.brk span{font:400 13px/19px Inter;color:#6A6A6A}
-.allrow{display:flex;align-items:center;gap:10px;margin:16px 0 4px;font:500 15px Inter}
+.allrow{display:flex;align-items:center;gap:12px;margin:18px 0 4px;font:500 15px Inter;height:32px}
 .cbx{width:22px;height:22px;border-radius:7px;background:#222;color:#fff;display:grid;place-items:center}
+#shIn .lbl{margin:22px 0 10px;font-size:15px}
 </style>
 </head>
 <body>
 <header class="top">
- <h1>BOTA for businesses: list your business</h1>
- <p>A working prototype of the provider sign-up. Any business that takes appointments can list, with no licence needed. Three parts: about your business, what you offer, then photos and going live. Premium services show on the page only if the owner turns them on.</p>
+ <h1>BOTA for businesses: sign up and list</h1>
+ <p>A working prototype of the provider sign-up, v2. Sign up with a phone number, then three parts, each opened by a short intro: about your business, what you offer, then photos, payout and going live. Payout can be skipped and set later. Premium services show on the page only if the owner turns them on.</p>
 </header>
 <main class="wrap">
 <div class="devbox" id="devbox">
@@ -244,14 +283,12 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
   <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.2 6.6a6.8 6.8 0 0 1 9.6 0l-1.4 1.4a4.8 4.8 0 0 0-6.8 0zM.8 4.2a10.2 10.2 0 0 1 14.4 0l-1.4 1.4a8.2 8.2 0 0 0-11.6 0z"/></svg>
   <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg>
  </span></div>
-
  <div id="flow"></div>
-
- <div id="topbar" aria-hidden="false"><button class="bk" id="tBack" aria-label="Back"><span data-ph="caret-left:bold:20"></span></button><button class="exb" id="tExit">Save and exit</button></div>
+ <div id="topbar"><div class="sh"></div><button class="glass" id="tBack" aria-label="Back"><span data-ph="caret-left:bold:20"></span></button><div id="tTitle"></div><button class="glass" id="tExit">Save and exit</button></div>
  <div id="foot"><div id="prog"><i><b></b></i><i><b></b></i><i><b></b></i></div><div class="row"><button id="fBack">Back</button><button class="pri" id="fNext">Next</button></div></div>
-
  <div id="scrim"></div>
  <section id="sh" role="dialog" aria-label="Sheet"><span class="handle"></span><div id="shIn"></div></section>
+ <div id="sms" class="glass" aria-hidden="true"><span class="ic"><span data-ph="chat-circle-text:fill:22"></span></span><span><b>Messages</b><span>Your BOTA code is 482913. Don't share it.</span></span></div>
  <div id="toast" role="status"></div>
  <div id="finger" aria-hidden="true"></div>
  <div id="hbar"></div>
@@ -264,7 +301,8 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
   <div class="ctrl">
    <button class="pri" id="tour">Play the full tour</button>
    <button id="reset">Start over</button>
-   <label class="chk2" style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500"><input type="checkbox" id="rm" style="width:20px;height:20px;accent-color:#914DE6"> Reduce motion</label>
+   <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500"><input type="checkbox" id="signed" style="width:20px;height:20px;accent-color:#914DE6"> Already signed in as a customer</label>
+   <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500"><input type="checkbox" id="rm" style="width:20px;height:20px;accent-color:#914DE6"> Reduce motion</label>
   </div>
   <p class="note">The phone is live. Tap a field and the prototype types a sample answer for you.</p>
  </section>
@@ -275,20 +313,33 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
  </section>
 
  <section class="box">
+  <h2>What changed in v2</h2>
+  <ul style="margin:0;padding-left:20px;font-size:15px">
+   <li><b>Sign up with a phone number</b> first: the number, an SMS code that fills itself, then a name. Someone who already books on BOTA uses the same account and skips these screens.</li>
+   <li><b>An intro before each part</b> ("Step 1: Tell us about your business"), so the owner always knows where they are.</li>
+   <li><b>Payout is optional.</b> The button reads "Skip for now" until they pick telebirr or a bank. The review and the last screen remind them, and they can change it any time in You, then Business, then Payout.</li>
+   <li><b>Photos are laid out like the real page</b>: the cover on top, the profile circle over its corner, four more below.</li>
+   <li><b>The same parts as the customer side</b>: the grouped fields from sign-in, 52 px pill buttons, 20 px margins, 30 px titles and 16 px body text.</li>
+  </ul>
+ </section>
+
+ <section class="box">
   <h2>The steps, and what the server keeps</h2>
   <table>
    <thead><tr><th style="width:24%">Step</th><th>What the owner does</th><th style="width:26%">Server</th></tr></thead>
    <tbody>
-    <tr><td>Kind of business</td><td>One tap on a glass icon. "Other" opens one line: "What do you do?"</td><td><code>categoryId</code>; "Other" and its name are <b>new</b></td></tr>
-    <tr><td>Name and place</td><td>Business name, area chips or "Another area" to type their own, a street or landmark, the phone from sign-in</td><td><code>name</code>, <code>location</code>, <code>fullAddress</code>, <code>phone</code></td></tr>
-    <tr><td>Hours</td><td>A switch per day, one time for all days, an optional lunch break, and how many customers at once</td><td><code>working_hours</code> (with break), <code>capacity</code> 1 to 50</td></tr>
-    <tr><td>Services</td><td>Name, length and price. A premium switch opens a second list with what's included; only then the dark card shows on the page, and the preview shows it as you go</td><td><code>services</code>; premium flag and included items are <b>new</b></td></tr>
-    <tr><td>Deposit</td><td>Part of the price (10 to 100%) or a fixed amount, with a live example in birr, and the free-cancel window</td><td><code>depositType</code>, <code>depositValue</code>, <code>cancelWindowHours</code></td></tr>
-    <tr><td>Payout</td><td>The bank or telebirr account Chapa sends their share to</td><td><code>payoutBank…</code>, <code>chapaSubaccountRef</code></td></tr>
-    <tr><td>Photos</td><td>A profile photo, a cover and up to 4 more. Only the cover is required</td><td><code>logoUrl</code>, <code>coverUrl</code>, <code>gallery</code> (4)</td></tr>
-    <tr><td>Go live</td><td>Listed right away. A verified badge comes after BOTA checks the business</td><td><code>status</code> PENDING, then APPROVED</td></tr>
+    <tr><td>Sign up</td><td>Phone number, the SMS code, first and last name</td><td>The existing OTP sign-in; one account for booking and business</td></tr>
+    <tr><td>Kind of business</td><td>One tap on a glass icon. "Other" opens "What do you do?"</td><td><code>categoryId</code>; "Other" and its name are <b>new</b></td></tr>
+    <tr><td>Name and place</td><td>Business name, area chips or "Another area" to type their own, a street or landmark</td><td><code>name</code>, <code>location</code> (free text), <code>fullAddress</code>, <code>phone</code></td></tr>
+    <tr><td>Hours</td><td>A switch per day, one time for all open days, an optional lunch break, customers at once</td><td><code>working_hours</code> (with break), <code>capacity</code> 1 to 50</td></tr>
+    <tr><td>Services</td><td>Name, price and length. The premium switch opens a second list with what's included; the dark card shows on the preview only then</td><td><code>services</code>; premium flag and included items are <b>new</b></td></tr>
+    <tr><td>Deposit</td><td>Part of the price (10 to 100%) or a fixed amount, a live birr example, the free-cancel window</td><td><code>depositType</code>, <code>depositValue</code>, <code>cancelWindowHours</code></td></tr>
+    <tr><td>Photos</td><td>Cover (required), profile photo, up to 4 more</td><td><code>coverUrl</code>, <code>logoUrl</code>, <code>gallery</code> (4)</td></tr>
+    <tr><td>Payout (optional)</td><td>telebirr or a bank, the number and the name. Or skip</td><td><code>payoutBank…</code>, <code>chapaSubaccountRef</code>; all empty means not set up</td></tr>
+    <tr><td>Go live</td><td>Listed right away; a verified badge after BOTA's check</td><td><code>status</code> PENDING, then APPROVED</td></tr>
    </tbody>
   </table>
+  <p class="note">A business that skips payout still takes bookings. Its share of deposits waits until a payout account is added; the server already treats empty payout fields as not set up.</p>
  </section>
 
  <section class="box">
@@ -296,15 +347,16 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
   <table>
    <thead><tr><th>Move</th><th>Timing</th><th>Haptic</th></tr></thead>
    <tbody>
-    <tr><td>Next and Back</td><td>The page leaves to the side it came from (180 ms, accelerate) and the next one slides in (400 ms, decelerate); lines rise 40 ms apart</td><td>None</td></tr>
+    <tr><td>Next and Back</td><td>The page leaves toward the side it came from (180 ms, accelerate), the next slides in (400 ms, decelerate); lines rise 40 ms apart</td><td>None</td></tr>
+    <tr><td>Part intro</td><td>The glass icons drop in one by one with a soft spring and settle at slight angles</td><td>None</td></tr>
     <tr><td>Progress</td><td>Three bars, one per part; the current one fills as you go</td><td>None</td></tr>
-    <tr><td>Choosing</td><td>A tile, chip or bank gets a black outline and a small spring (400 ms, bounce 0.3)</td><td>Selection click</td></tr>
-    <tr><td>Typing</td><td>Each letter pops in; the field outline turns black while you type</td><td>None</td></tr>
+    <tr><td>SMS code</td><td>The message drops from the top, the digits fill, the boxes turn violet left to right, then it moves on</td><td>Success</td></tr>
+    <tr><td>Choosing</td><td>A black outline and a tick that pops (400 ms, bounce 0.3)</td><td>Selection click</td></tr>
     <tr><td>Switches</td><td>The knob springs across; a closed day's hours roll to "Closed"</td><td>Selection click</td></tr>
-    <tr><td>Premium on</td><td>The premium list opens and the dark card drops into the preview</td><td>Light</td></tr>
-    <tr><td>Deposit</td><td>The percent and the birr example roll to new numbers</td><td>Selection click</td></tr>
-    <tr><td>Photos</td><td>A shimmer while it uploads, then the photo scales in; the count bar fills</td><td>None</td></tr>
-    <tr><td>Go live</td><td>Pen-line B loader, then a drawn check with two rings</td><td>Success</td></tr>
+    <tr><td>Premium on</td><td>The list opens and the dark card drops into the preview</td><td>Light</td></tr>
+    <tr><td>Deposit</td><td>The white pill slides; the number and the birr example roll</td><td>Selection click</td></tr>
+    <tr><td>Photos</td><td>A shimmer while it uploads, then the photo settles in; the count bar fills</td><td>None</td></tr>
+    <tr><td>Go live</td><td>The pen-line B writes itself, then a drawn check with two rings</td><td>Success</td></tr>
     <tr><td>Reduce motion on</td><td>Every move becomes a 150 ms fade</td><td>Kept</td></tr>
    </tbody>
   </table>
@@ -318,7 +370,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <li><a href="https://www.airbnb.com/help/article/13">Airbnb Help: hosting basics</a></li>
    <li><a href="https://developer.apple.com/design/human-interface-guidelines/toggles">Apple HIG: toggles</a></li>
   </ul>
-  <p class="note">Businesses, names, prices and account numbers are sample content.</p>
+  <p class="note">Businesses, names, prices, phone and account numbers are sample content.</p>
  </section>
 </div>
 </main>
@@ -326,19 +378,18 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/CustomEase.min.js"></script>
 <script>
-gsap.registerPlugin(CustomEase);
+gsap.registerPlugin(CustomEase); gsap.config({nullTargetWarn:false});
 CustomEase.create('emDec','M0,0 C0.05,0.7 0.1,1 1,1');
 CustomEase.create('emAcc','M0,0 C0.3,0 0.8,0.15 1,1');
 CustomEase.create('std','M0,0 C0.2,0 0,1 1,1');
-CustomEase.create('emph','M0,0 C0.05,0 0.133,0.06 0.166,0.4 0.208,0.82 0.25,1 1,1');
 function spring(d,b){const w=2*Math.PI/d,z=b>0?1-b:1/(b+1),T=Math.min(6.9/(z*w),d*3),wd=w*Math.sqrt(Math.max(1-z*z,1e-6));
  const f=t=>z<1?1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t)):1-Math.exp(-w*t)*(1+w*t);return{ease:p=>p>=1?1:f(p*T),duration:T};}
-const S15=spring(.5,.15),SSel=spring(.4,.15),S30=spring(.4,.3),S0=spring(.5,0);
+const S15=spring(.5,.15),S30=spring(.4,.3);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let RM=false, SC=1;
 function T(t,v,sp){ if(sp){v={...v,ease:sp.ease,duration:sp.duration};} if(RM){v={...v,duration:Math.min(v.duration??.3,.15),ease:'none'};} return gsap.to(t,v); }
 const sleep=ms=>new Promise(r=>gsap.delayedCall(ms/1000,r));
-const PH={"caret-left:bold": "<path d=\"M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z\"/>", "caret-right:bold": "<path d=\"M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z\"/>", "check:bold": "<path d=\"M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z\"/>", "plus:bold": "<path d=\"M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z\"/>", "minus:bold": "<path d=\"M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z\"/>", "x:bold": "<path d=\"M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z\"/>", "camera:fill": "<path d=\"M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z\"/>", "image:fill": "<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM156,88a12,12,0,1,1-12,12A12,12,0,0,1,156,88Zm60,112H40V160.69l46.34-46.35a8,8,0,0,1,11.32,0h0L165,181.66a8,8,0,0,0,11.32-11.32l-17.66-17.65L173,138.34a8,8,0,0,1,11.31,0L216,170.07V200Z\"/>", "storefront:fill": "<path d=\"M231.69,93.81,217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.81A7.94,7.94,0,0,0,24,96v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96A7.94,7.94,0,0,0,231.69,93.81ZM88,112a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8H88Zm64,0a24,24,0,0,1-48,0v-8h48Zm64,0a24,24,0,0,1-11.07,20.2,8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48Z\"/>", "clock:fill": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"/>", "crown-simple:fill": "<path d=\"M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z\"/>", "bank:fill": "<path d=\"M248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208ZM16.3,98.18a8,8,0,0,1,3.51-9l104-64a8,8,0,0,1,8.38,0l104,64A8,8,0,0,1,232,104H208v64h16a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H48V104H24A8,8,0,0,1,16.3,98.18ZM144,160a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Zm-48,0a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Z\"/>", "device-mobile:fill": "<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"/>", "map-pin:fill": "<path d=\"M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z\"/>", "phone:fill": "<path d=\"M231.88,175.08A56.26,56.26,0,0,1,176,224C96.6,224,32,159.4,32,80A56.26,56.26,0,0,1,80.92,24.12a16,16,0,0,1,16.62,9.52l21.12,47.15,0,.12A16,16,0,0,1,117.39,96c-.18.27-.37.52-.57.77L96,121.45c7.49,15.22,23.41,31,38.83,38.51l24.34-20.71a8.12,8.12,0,0,1,.75-.56,16,16,0,0,1,15.17-1.4l.13.06,47.11,21.11A16,16,0,0,1,231.88,175.08Z\"/>", "share-network:fill": "<path d=\"M212,200a36,36,0,1,1-69.85-12.25l-53-34.05a36,36,0,1,1,0-51.4l53-34a36.09,36.09,0,1,1,8.67,13.45l-53,34.05a36,36,0,0,1,0,24.5l53,34.05A36,36,0,0,1,212,200Z\"/>", "pencil-simple:fill": "<path d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>", "info:regular": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>", "seal-check:fill": "<path d=\"M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82Zm-52.2,6.84-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>", "coins:fill": "<path d=\"M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z\"/>", "users-three:fill": "<path d=\"M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z\"/>", "list-checks:fill": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM117.66,149.66l-32,32a8,8,0,0,1-11.32,0l-16-16a8,8,0,0,1,11.32-11.32L80,164.69l26.34-26.35a8,8,0,0,1,11.32,11.32Zm0-64-32,32a8,8,0,0,1-11.32,0l-16-16A8,8,0,0,1,69.66,90.34L80,100.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM192,168H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm0-64H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Z\"/>", "images:fill": "<path d=\"M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM172,72a12,12,0,1,1-12,12A12,12,0,0,1,172,72Zm12,128H40V88H56v80a16,16,0,0,0,16,16H184Zm32-32H72V120.69l30.34-30.35a8,8,0,0,1,11.32,0L163.31,140,189,114.34a8,8,0,0,1,11.31,0L216,130.07V168Z\"/>", "calendar-check:fill": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z\"/>", "check-circle:fill": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>", "sparkle:fill": "<path d=\"M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z\"/>", "star:fill": "<path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"/>"};
+const PH={"caret-left:bold": "<path d=\"M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z\"/>", "caret-right:bold": "<path d=\"M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z\"/>", "check:bold": "<path d=\"M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z\"/>", "plus:bold": "<path d=\"M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z\"/>", "minus:bold": "<path d=\"M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z\"/>", "x:bold": "<path d=\"M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z\"/>", "camera:fill": "<path d=\"M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z\"/>", "image:fill": "<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM156,88a12,12,0,1,1-12,12A12,12,0,0,1,156,88Zm60,112H40V160.69l46.34-46.35a8,8,0,0,1,11.32,0h0L165,181.66a8,8,0,0,0,11.32-11.32l-17.66-17.65L173,138.34a8,8,0,0,1,11.31,0L216,170.07V200Z\"/>", "storefront:fill": "<path d=\"M231.69,93.81,217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.81A7.94,7.94,0,0,0,24,96v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96A7.94,7.94,0,0,0,231.69,93.81ZM88,112a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8H88Zm64,0a24,24,0,0,1-48,0v-8h48Zm64,0a24,24,0,0,1-11.07,20.2,8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48Z\"/>", "clock:fill": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"/>", "crown-simple:fill": "<path d=\"M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z\"/>", "bank:fill": "<path d=\"M248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208ZM16.3,98.18a8,8,0,0,1,3.51-9l104-64a8,8,0,0,1,8.38,0l104,64A8,8,0,0,1,232,104H208v64h16a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H48V104H24A8,8,0,0,1,16.3,98.18ZM144,160a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Zm-48,0a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Z\"/>", "device-mobile:fill": "<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"/>", "map-pin:fill": "<path d=\"M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z\"/>", "phone:fill": "<path d=\"M231.88,175.08A56.26,56.26,0,0,1,176,224C96.6,224,32,159.4,32,80A56.26,56.26,0,0,1,80.92,24.12a16,16,0,0,1,16.62,9.52l21.12,47.15,0,.12A16,16,0,0,1,117.39,96c-.18.27-.37.52-.57.77L96,121.45c7.49,15.22,23.41,31,38.83,38.51l24.34-20.71a8.12,8.12,0,0,1,.75-.56,16,16,0,0,1,15.17-1.4l.13.06,47.11,21.11A16,16,0,0,1,231.88,175.08Z\"/>", "share-network:fill": "<path d=\"M212,200a36,36,0,1,1-69.85-12.25l-53-34.05a36,36,0,1,1,0-51.4l53-34a36.09,36.09,0,1,1,8.67,13.45l-53,34.05a36,36,0,0,1,0,24.5l53,34.05A36,36,0,0,1,212,200Z\"/>", "pencil-simple:fill": "<path d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>", "info:regular": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>", "seal-check:fill": "<path d=\"M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82Zm-52.2,6.84-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>", "coins:fill": "<path d=\"M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z\"/>", "users-three:fill": "<path d=\"M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z\"/>", "list-checks:fill": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM117.66,149.66l-32,32a8,8,0,0,1-11.32,0l-16-16a8,8,0,0,1,11.32-11.32L80,164.69l26.34-26.35a8,8,0,0,1,11.32,11.32Zm0-64-32,32a8,8,0,0,1-11.32,0l-16-16A8,8,0,0,1,69.66,90.34L80,100.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM192,168H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm0-64H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Z\"/>", "images:fill": "<path d=\"M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM172,72a12,12,0,1,1-12,12A12,12,0,0,1,172,72Zm12,128H40V88H56v80a16,16,0,0,0,16,16H184Zm32-32H72V120.69l30.34-30.35a8,8,0,0,1,11.32,0L163.31,140,189,114.34a8,8,0,0,1,11.31,0L216,130.07V168Z\"/>", "calendar-check:fill": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z\"/>", "check-circle:fill": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>", "sparkle:fill": "<path d=\"M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z\"/>", "star:fill": "<path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"/>", "chat-circle-text:fill": "<path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z\"/>", "wallet:fill": "<path d=\"M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm-36,80a12,12,0,1,1,12-12A12,12,0,0,1,180,144Z\"/>", "arrow-right:bold": "<path d=\"M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z\"/>", "magnifying-glass:bold": "<path d=\"M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z\"/>"};
 const GL={"barber": "<path d=\"M236.52,187.09l-143-97.87a36,36,0,1,0-14.38,17.27l21.39,21.69L79.15,149.54l0,0a35.91,35.91,0,1,0,14.38,17.27l26.91-18.41L170,198.64a32.26,32.26,0,0,0,22.7,9.37,31.52,31.52,0,0,0,4.11-.27l.28,0,36.27-6.11a8,8,0,0,0,3.19-14.5Zm-162.38-97A20,20,0,1,1,80,76,20,20,0,0,1,74.14,90.13Zm0,104A20,20,0,1,1,80,180,20,20,0,0,1,74.14,194.15Zm61-101.5L169.94,57.4a32.19,32.19,0,0,1,26.84-9.14l.28,0,36,6.07a8.21,8.21,0,0,1,6.09,4.42,8,8,0,0,1-2.67,10.12l-69.93,47.85a4,4,0,0,1-4.51,0l-26.31-18A4,4,0,0,1,135.18,92.65Z\"/>", "beauty": "<path d=\"M177.42,206.62,209,137.07A64,64,0,0,0,168,24a8.4,8.4,0,0,0-1.32.11L29.37,47A16,16,0,0,0,16,62.78v50.44A16,16,0,0,0,29.37,129L128,145.44V200a16,16,0,0,0,16,16,40,40,0,0,0,40,40h16a8,8,0,0,0,0-16H184a24,24,0,0,1-24-24h2.85A16,16,0,0,0,177.42,206.62ZM192,88a24,24,0,1,1-24-24A24,24,0,0,1,192,88Zm-25.32,63.89A8.4,8.4,0,0,0,168,152a63.9,63.9,0,0,0,17.82-2.54l-23,50.54H144V148.11Z\"/>", "spa": "<path d=\"M245.83,121.63a15.53,15.53,0,0,0-9.52-7.33,73.55,73.55,0,0,0-22.17-2.22c4-19.85,1-35.55-2-44.86a16.17,16.17,0,0,0-18.8-10.88,85.53,85.53,0,0,0-28.55,12.12,94.58,94.58,0,0,0-27.11-33.25,16.05,16.05,0,0,0-19.26,0A94.58,94.58,0,0,0,91.26,68.46,85.53,85.53,0,0,0,62.71,56.34,16.14,16.14,0,0,0,43.92,67.22c-3,9.31-6,25-2.06,44.86a73.55,73.55,0,0,0-22.17,2.22,15.53,15.53,0,0,0-9.52,7.33,16,16,0,0,0-1.6,12.26c3.39,12.58,13.8,36.49,45.33,55.33S113.13,208,128.05,208s42.67,0,74-18.78c31.53-18.84,41.94-42.75,45.33-55.33A16,16,0,0,0,245.83,121.63ZM62.1,175.49C35.47,159.57,26.82,140.05,24,129.7a59.61,59.61,0,0,1,22.5-1.17,129.08,129.08,0,0,0,9.15,19.41,142.28,142.28,0,0,0,34,39.56A114.92,114.92,0,0,1,62.1,175.49ZM128,190.4c-9.33-6.94-32-28.23-32-71.23C96,76.7,118.38,55.24,128,48c9.62,7.26,32,28.72,32,71.19C160,162.17,137.33,183.46,128,190.4Zm104-60.68c-2.77,10.24-11.4,29.81-38.09,45.77a114.92,114.92,0,0,1-27.55,12,142.28,142.28,0,0,0,34-39.56,129.08,129.08,0,0,0,9.15-19.41A59.69,59.69,0,0,1,232,129.71Z\"/>", "clinic": "<path d=\"M240,160a32,32,0,1,0-39.93,31,8,8,0,0,0-.07,1,32,32,0,0,1-32,32H144a32,32,0,0,1-32-32V151.48c31.47-4,56-31.47,56-64.31V40a8,8,0,0,0-8-8H136a8,8,0,0,0,0,16h16V87.17c0,26.58-21.25,48.49-47.36,48.83A48,48,0,0,1,56,88V48H72a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V88a64,64,0,0,0,56,63.49V192a48.05,48.05,0,0,0,48,48h24a48.05,48.05,0,0,0,48-48,8,8,0,0,0-.07-1A32,32,0,0,0,240,160Zm-32,8a8,8,0,1,1,8-8A8,8,0,0,1,208,168Z\"/>", "dental": "<path d=\"M168,24H88A56,56,0,0,0,32,79.75c0,42.72,8,75.4,14.7,95.28,8.72,25.8,20.62,45.49,32.64,54A15.67,15.67,0,0,0,88.47,232a16.09,16.09,0,0,0,16-14.9c.85-11.52,5-49.11,23.53-49.11s22.68,37.59,23.53,49.11a16.09,16.09,0,0,0,9.18,13.36,15.69,15.69,0,0,0,15.95-1.41c12-8.53,23.92-28.22,32.64-54C216,155.15,224,122.47,224,79.75A56,56,0,0,0,168,24Zm3,56.57A8,8,0,1,1,165,95.42L128,80.61,91,95.42A8,8,0,1,1,85,80.57L106.46,72,85,63.42A8,8,0,1,1,91,48.57l37,14.81,37-14.81A8,8,0,1,1,171,63.42L149.54,72Z\"/>", "fitness": "<path d=\"M200,64V192a16,16,0,0,1-16,16H168a16,16,0,0,1-16-16V136H104v56a16,16,0,0,1-16,16H72a16,16,0,0,1-16-16V64A16,16,0,0,1,72,48H88a16,16,0,0,1,16,16v56h48V64a16,16,0,0,1,16-16h16A16,16,0,0,1,200,64ZM36,72H32A16,16,0,0,0,16,88v32H8.27A8.18,8.18,0,0,0,0,127.47,8,8,0,0,0,8,136h8v32a16,16,0,0,0,16,16h4a4,4,0,0,0,4-4V76A4,4,0,0,0,36,72Zm220,55.47a8.18,8.18,0,0,0-8.25-7.47H240V88a16,16,0,0,0-16-16h-4a4,4,0,0,0-4,4V180a4,4,0,0,0,4,4h4a16,16,0,0,0,16-16V136h8A8,8,0,0,0,256,127.47Z\"/>", "car": "<path d=\"M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16v-8h96v8a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM80,152H56a8,8,0,0,1,0-16H80a8,8,0,0,1,0,16Zm120,0H176a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM44.31,104,69.2,48H186.8l24.89,56Z\"/>", "photo": "<path d=\"M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z\"/>", "tutor": "<path d=\"M176,207.24a119,119,0,0,0,16-7.73V240a8,8,0,0,1-16,0Zm11.76-88.43-56-29.87a8,8,0,0,0-7.52,14.12L171,128l17-9.06Zm64-29.87-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V130.67L171,128l-43,22.93L43.83,106l0,0L25,96,128,41.07,231,96l-18.78,10-.06,0L188,118.94a8,8,0,0,1,4,6.93v73.64a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12Z\"/>", "all": "<path d=\"M120,56v48a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40h48A16,16,0,0,1,120,56Zm80-16H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z\"/>", "home": "<path d=\"M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z\"/>", "book": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z\"/>"};
 // Layered glass icon: a colour shape behind, a frosted pane in front, a solid glyph on the pane.
 const GC={barber:['#9DB4D3','#41597E','#1B2B45'],beauty:['#F9A8D4','#E0468F','#7A1747'],spa:['#86E3C0','#14A877','#0B5640'],clinic:['#9CC6FF','#3B7BEA','#173B85'],dental:['#8DE6F2','#12A5C2','#0D5566'],fitness:['#FFC28F','#F36F1E','#7A300B'],car:['#B4B8FF','#5F5BEA','#2A2780'],photo:['#FFA9B6','#EE4560','#7E1426'],tutor:['#FFE08A','#F0A21A','#74440A'],all:['#D9C4F7','#914DE6','#3F1A73'],home:['#D9C4F7','#914DE6','#3F1A73'],book:['#9CC6FF','#3B7BEA','#173B85']};
@@ -350,10 +401,11 @@ function gIcon(k,s,cls=''){const [a,b,d]=GC[k],i='g'+(giN++),bk=`x="21" y="5" wi
  <rect x="7.5" y="17.5" width="39" height="39" rx="11.5" fill="none" stroke="url(#${i}h)" stroke-width="1.2"/><rect ${fr} fill="none" stroke="${d}" stroke-opacity=".08" stroke-width=".6"/>
  <g transform="translate(15 25) scale(.09375)" fill="${d}">${GL[k]}</g></svg>`;}
 
+GC.book=GC.home;
 const ph=(key,s=24)=>`<svg class="p" width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true">${PH[key]||''}</svg>`;
 const phAll=root=>root.querySelectorAll('[data-ph]').forEach(el=>{const [n,w,s]=el.dataset.ph.split(':');el.outerHTML=ph(n+':'+w,+s||24);});
-GC.book=GC.home; phAll(document);
-let aiN=0; function aIcon(g,c,s=20){const [a,b,d]=GC[c],i='ai'+(aiN++);return `<span class="ai" style="background:color-mix(in srgb,${a} 26%,#fff)"><svg width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs><g fill="url(#${i})">${PH[g+':fill']}</g></svg></span>`;}
+phAll(document);
+let aiN=0; function aIcon(g,c,s=20){const [a,b,d]=GC[c],i='ai'+(aiN++);return `<span class="ai" style="background:color-mix(in srgb,${a} 24%,#fff)"><svg width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs><g fill="url(#${i})">${PH[g+':fill']}</g></svg></span>`;}
 function photo(cat,shift=0){const [a]=GC[cat];return `<div class="img ph" style="background:linear-gradient(${150+shift*40}deg,color-mix(in srgb,${a} ${12+shift*6}%,#fff),color-mix(in srgb,${a} ${32+shift*8}%,#fff))">${gIcon(cat,64,'art')}</div>`;}
 function roll(el,txt){ if(!el||el.textContent===txt) return; if(RM){el.textContent=txt;return;} gsap.killTweensOf(el);
  gsap.to(el,{y:-10,opacity:0,duration:.1,ease:'emAcc',onComplete:()=>{el.textContent=txt; gsap.fromTo(el,{y:10,opacity:0},{y:0,opacity:1,...S15});}}); }
@@ -361,196 +413,233 @@ function enable(btn,on){ const was=btn.getAttribute('aria-disabled')!=='true'; b
  if(on&&!was&&!RM){ btn.classList.remove('shine'); void btn.offsetWidth; btn.classList.add('shine'); gsap.fromTo(btn,{scale:.94},{scale:1,...S30}); } }
 const press=el=>{ if(!RM&&el) gsap.fromTo(el,{scale:.92},{scale:1,...S30}); };
 let toastTO; function toast(m){ $('#toast').textContent=m; gsap.fromTo('#toast',{opacity:0,y:RM?0:14},{opacity:1,y:0,...(RM?{duration:.15}:S15)}); clearTimeout(toastTO); toastTO=setTimeout(()=>T('#toast',{opacity:0,duration:.2}),2400); }
-async function typeInto(el,txt,ms=34){ const keep=el.querySelector('.pre')?.outerHTML||''; el.classList.add('focus'); el.innerHTML=keep+'<span class="caret"></span>';
- for(const ch of txt){ el.querySelector('.caret').insertAdjacentHTML('beforebegin',`<span class="${RM?'':'ch'}">${ch===' '?'&nbsp;':ch}</span>`); await sleep(ms);} el.querySelector('.caret')?.remove(); el.classList.remove('focus'); el.dataset.v=txt; }
+async function typeInto(box,txt,ms=34){ const el=box.querySelector('.in'); box.classList.add('focus'); el.innerHTML='<span class="caret"></span>';
+ for(const ch of txt){ el.querySelector('.caret').insertAdjacentHTML('beforebegin',`<span class="${RM?'':'ch'}">${ch}</span>`); await sleep(ms);} el.querySelector('.caret')?.remove(); box.classList.remove('focus'); }
 function openH(el,on){ if(RM){ el.style.height=on?'auto':'0'; return; } const h=on?el.scrollHeight:0; gsap.fromTo(el,{height:el.offsetHeight},{height:h,duration:.4,ease:on?'emDec':'emAcc',onComplete:()=>{ if(on) el.style.height='auto'; }}); if(on) gsap.fromTo(el.children,{opacity:0,y:10},{opacity:1,y:0,duration:.35,ease:'emDec',stagger:.04,delay:.08}); }
 function setSw(sw,on){ sw.setAttribute('aria-checked',on); T(sw.querySelector('i'),{x:on?20:0},S30); }
+const fld=(id,label,ph0,sample)=>`<div id="${id}" data-sample="${sample||''}"><small>${label}</small><span class="in"><span class="ph0">${ph0}</span></span></div>`;
+const fldV=(id,label,v,ph0,sample)=>v?`<div id="${id}" data-sample="${sample||''}" data-done="1"><small>${label}</small><span class="in">${v}</span></div>`:fld(id,label,ph0,sample);
 
 /* ---------- state ---------- */
 const TYPES=[['barber','Barbershop'],['beauty','Salon'],['spa','Spa'],['clinic','Clinic'],['dental','Dental'],['fitness','Gym'],['car','Car wash'],['photo','Studio'],['tutor','Tutor'],['all','Other']];
 const AREAS=['Bole','Kazanchis','Piassa','Sarbet','CMC','Megenagna','Merkato'];
-const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const BANKS=[['Commercial Bank of Ethiopia','bank','clinic'],['Awash Bank','bank','tutor'],['Bank of Abyssinia','bank','photo'],['Dashen Bank','bank','car'],['telebirr','device-mobile','beauty']];
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], D3=DAYS.map(d=>d.slice(0,3));
+const BANKS=[['telebirr','device-mobile','beauty','Paid to your phone number'],['Commercial Bank of Ethiopia','bank','clinic','CBE'],['Awash Bank','bank','tutor',''],['Bank of Abyssinia','bank','photo',''],['Dashen Bank','bank','car','']];
 const REG=[['Hair styling',60,400],['Braids',120,900],['Wash and blow-dry',45,300]];
-const VIP=[['VIP styling',90,1500,['Private room','Senior stylist','Coffee']]];
+const VIP=[['VIP styling',90,1500]];
 let S;
-function fresh(){ return {type:null,other:'',name:'',area:null,addr:'',hours:DAYS.map((d,i)=>({on:i<6,o:9*60,c:18*60})),brk:false,cap:2,svcs:[],premium:false,vip:[],dtype:'PERCENT',pct:30,fixed:100,win:24,bank:null,acct:'',acctName:'',photos:{profile:false,cover:false,g:[false,false,false,false]},step:0}; }
-const STEPS=['start','type','place','hours','services','deposit','payout','photos','review','done'];
-const PART=[null,0,0,0,1,1,2,2,2,null];
+function fresh(){ return {signed:$('#signed').checked,phone:'',first:'',type:null,other:'',name:'',area:null,areaOwn:false,addr:'',hours:DAYS.map((d,i)=>({on:i<6,o:9*60,c:18*60})),brk:false,cap:2,svcs:[],premium:false,vip:[],dtype:'PERCENT',pct:30,fixed:100,win:24,bank:null,acct:'',acctName:'',photos:{profile:false,cover:false,g:[false,false,false,false]},step:0}; }
+const STEPS=['start','phone','code','name','i1','type','place','hours','i2','services','deposit','i3','photos','payout','review','done'];
+const PART={i1:0,type:0,place:0,hours:0,i2:1,services:1,deposit:1,i3:2,photos:2,payout:2,review:2};
+const GROUP=[['i1','type','place','hours'],['i2','services','deposit'],['i3','photos','payout','review']];
+const TITLE={type:'Kind of business',place:'Name and place',hours:'Hours',services:'Services',deposit:'Deposit',photos:'Photos',payout:'Payout',review:'Review',phone:'Sign up',name:'Your name'};
 const hm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
 const typeName=()=>S.type==='all'?(S.other||'Other'):TYPES.find(t=>t[0]===S.type)?.[1];
 const cat=()=>S.type||'beauty';
+const fan=(ks,pos)=>ks.map((k,i)=>gIcon(k,pos[i][2],'f').replace('<svg class="gi f"',`<svg style="left:${pos[i][0]}px;top:${pos[i][1]}px;width:${pos[i][2]}px;height:${pos[i][2]}px;rotate:${pos[i][3]}deg" class="gi f"`)).join('');
 
 /* ---------- screens ---------- */
 const V={
- start:()=>`<div class="hello"><div class="lg" aria-hidden="true">${gIcon('book',40)}</div><h2>Take bookings on BOTA</h2><p class="lead">Any business that works by appointment can list. Free to join, no licence needed.</p>
-  <div class="steps3"><div><span class="n">1</span><div><b>About your business</b><span>What you do, where you are and when you're open.</span></div></div>
-  <div><span class="n">2</span><div><b>What you offer</b><span>Your services and prices, premium ones if you have them, and the deposit.</span></div></div>
-  <div><span class="n">3</span><div><b>Photos and go live</b><span>Where your money goes, a few photos, then customers can book you.</span></div></div></div>
-  <p class="free">BOTA keeps 10% of each deposit. Nothing else.</p></div>`,
+ start:()=>`<div class="fan">${fan(['barber','beauty','clinic','car','spa'],[[0,72,84,-10],[80,14,108,-4],[196,28,98,6],[270,104,78,12],[136,116,76,-8]])}</div>
+  <h2>Take bookings on BOTA</h2><p class="lead">Any business that works by appointment can list. It's free to join, and you don't need a licence.</p>
+  <div class="steps3"><div><span class="n">1</span><div><b>Tell us about your business</b><span>What you do, where you are, and when you're open.</span></div></div>
+  <div><span class="n">2</span><div><b>Add what you offer</b><span>Services and prices, premium ones if you have them, and the deposit.</span></div></div>
+  <div><span class="n">3</span><div><b>Finish and go live</b><span>A few photos, where your money goes, then customers can book you.</span></div></div></div>`,
+ phone:()=>`<h2>Sign up with your phone</h2><p class="lead">We'll text you a code. Already book on BOTA? Use the same number: it's one account.</p>
+  <div class="grp"><div><small>Country</small><b>Ethiopia (+251)</b></div>${fldV('fPhone','Phone number',S.phone,'91 234 5678','91 234 5678')}</div>
+  <div class="fine">We'll send one SMS. Standard rates may apply.</div>`,
+ code:()=>`<h2>Enter the code</h2><p class="lead">Sent by SMS to +251 ${S.phone||'91 234 5678'}</p><div class="otp" id="otp"><i class="cur"></i><i></i><i></i><i></i><i></i><i></i></div><div class="resend">Send a new code in <span id="rs">0:45</span></div>`,
+ name:()=>`<h2>What's your name?</h2><p class="lead">For your account. Customers see your business name, not this.</p>
+  <div class="grp">${fldV('fFirst','First name',S.first,'','Lulit')}${fld('fLast','Last name','','Tesfaye')}</div>
+  <div class="fine">By selecting Agree and continue, I agree to BOTA's <u>Terms</u>, <u>Business terms</u> and <u>Privacy Policy</u>.</div>`,
+ i1:()=>intro(1,'Tell us about your business','What you do, where customers find you, and when you take bookings.',['barber','beauty','spa']),
+ i2:()=>intro(2,'Add what you offer','Your services and prices. Premium services, if you have them, get their own card on your page. Then the deposit.',['photo','dental','fitness']),
+ i3:()=>intro(3,'Finish and go live','A few photos, where your money goes, a last check, and customers can book you.',['car','tutor','clinic']),
  type:()=>`<h2>What kind of business?</h2><p class="lead">Pick the closest one. Customers find you under it.</p>
-  <div class="types">${TYPES.map(([k,n])=>`<button class="type${S.type===k?' on':''}" data-t="${k}" aria-pressed="${S.type===k}">${gIcon(k,46)}<span>${n}</span></button>`).join('')}</div>
-  <div id="otherBox" style="${S.type==='all'?'height:auto':''}"><label class="fl">What do you do?</label><div class="field" id="fOther" data-sample="Tailor">${S.other||'<span class="phd">For example: tailor, vet, lawyer</span>'}</div><p class="hint">We'll show it on your page and use it to find the right customers.</p></div>`,
- place:()=>`<h2>Name and place</h2><p class="lead">How customers will see you, and how they find you.</p>
-  <label class="fl">Business name</label><div class="field" id="fName" data-sample="Lulit Beauty Salon">${S.name||'<span class="phd">Your business name</span>'}</div>
-  <label class="fl">Area</label><div class="chips" id="areas">${AREAS.map(a=>`<button class="${S.area===a?'on':''}">${a}</button>`).join('')}<button id="areaOther" class="${S.areaOwn?'on':''}">${ph('plus:bold',14)}&nbsp;Another area</button></div>
-  <div id="areaBox" style="${S.areaOwn?'height:auto':''}"><label class="fl">Your area</label><div class="field" id="fArea" data-sample="Ayat">${S.areaOwn?S.area:'<span class="phd">Type your area</span>'}</div><p class="hint">Customers can search for it, just like the areas above.</p></div>
-  <label class="fl">Street or landmark</label><div class="field" id="fAddr" data-sample="Near Edna Mall, 2nd floor">${S.addr||'<span class="phd">Optional</span>'}</div>
-  <label class="fl">Phone for customers</label><div class="field"><span class="pre">+251</span>911 234 567</div><p class="hint">The number you signed in with. You can change it later.</p>`,
+  <div class="types">${TYPES.map(([k,n])=>`<button class="type${S.type===k?' on':''}" data-t="${k}" aria-pressed="${S.type===k}"><span class="tick">${ph('check:bold',12)}</span>${gIcon(k,46)}<span>${n}</span></button>`).join('')}</div>
+  <div class="reveal" id="otherBox" style="${S.type==='all'?'height:auto':''}"><div style="padding-top:22px"><div class="grp">${fldV('fOther','What do you do?',S.other,'For example: tailor, vet, lawyer','Tailor')}</div><p class="hint">We show it on your page and use it to bring you the right customers.</p></div></div>`,
+ place:()=>`<h2>Name and place</h2><p class="lead">How customers see you, and how they find you.</p>
+  <div class="grp">${fldV('fName','Business name',S.name,'Your business name','Lulit Beauty Salon')}</div>
+  <span class="lbl">Area</span><div class="chips" id="areas">${AREAS.map(a=>`<button class="${S.area===a&&!S.areaOwn?'on':''}">${a}</button>`).join('')}<button id="areaOther" class="${S.areaOwn?'on':''}">${ph('plus:bold',14)}Another area</button></div>
+  <div class="reveal" id="areaBox" style="${S.areaOwn?'height:auto':''}"><div style="padding-top:14px"><div class="grp">${fldV('fArea','Your area',S.areaOwn?S.area:'','Type your area','Ayat')}</div><p class="hint">Customers can search for it, like the areas above.</p></div></div>
+  <span class="lbl">Address</span><div class="grp">${fldV('fAddr','Street or landmark (optional)',S.addr,'For example: near Edna Mall','Near Edna Mall, 2nd floor')}<div><small>Phone for customers</small><b>+251 ${S.phone||'91 234 5678'}</b></div></div>
+  <p class="hint">The number you signed up with. You can change it later.</p>`,
  hours:()=>`<h2>When are you open?</h2><p class="lead">Customers can only pick times inside these hours.</p>
   <div id="hrs">${S.hours.map((h,i)=>`<div class="hr${h.on?'':' off'}" data-i="${i}"><span class="d">${DAYS[i]}</span><button class="sw" role="switch" aria-checked="${h.on}" aria-label="Open on ${DAYS[i]}"><i style="transform:translateX(${h.on?20:0}px)"></i></button><button class="tm"><span>${h.on?hm(h.o)+' – '+hm(h.c):'Closed'}</span></button></div>`).join('')}</div>
-  <div class="cap"><div><b>Customers at the same time</b><span>Chairs, rooms or staff</span></div><div class="stp"><button id="capM" aria-label="Fewer">${ph('minus:bold',16)}</button><b id="capV">${S.cap}</b><button id="capP" aria-label="More">${ph('plus:bold',16)}</button></div></div>`,
- services:()=>`<h2>Your services</h2><p class="lead">Name, how long it takes, and the price.</p>
-  <div id="regList">${S.svcs.map(svcRow).join('')}</div><button class="add" id="addReg">${ph('plus:bold',16)}Add a service</button>
-  <div class="prem"><div class="hd">${aIcon('crown-simple','all')}<div class="m"><b>Premium services</b><span>A separate list with more included, like a private room or a senior stylist.</span></div><button class="sw" id="premSw" role="switch" aria-checked="${S.premium}" aria-label="Offer premium services"><i style="transform:translateX(${S.premium?20:0}px)"></i></button></div>
-   <div id="premBody" style="${S.premium?'height:auto':''}"><div style="padding-top:10px" id="vipList">${S.vip.map(vipRow).join('')}</div><button class="add" id="addVip">${ph('plus:bold',16)}Add a premium service</button></div></div>
+  <div class="card2"><div><b>Customers at the same time</b><span>Chairs, rooms or staff</span></div><div class="stp"><button id="capM" aria-label="Fewer">${ph('minus:bold',16)}</button><b id="capV">${S.cap}</b><button id="capP" aria-label="More">${ph('plus:bold',16)}</button></div></div>`,
+ services:()=>`<h2>Your services</h2><p class="lead">Name, price and how long it takes.</p>
+  <div class="list" id="regList">${S.svcs.map(svcRow).join('')}</div><button class="out" id="addReg">${ph('plus:bold',16)}Add a service</button>
+  <div class="prem${S.premium?' on':''}" id="premCard"><div class="hd">${aIcon('crown-simple','all')}<div class="m"><b>Premium services</b><span>A separate list with more included, like a private room or a senior stylist.</span></div><button class="sw" id="premSw" role="switch" aria-checked="${S.premium}" aria-label="Offer premium services"><i style="transform:translateX(${S.premium?20:0}px)"></i></button></div>
+   <div class="reveal" id="premBody" style="${S.premium?'height:auto':''}"><div style="padding-top:12px"><div class="list" id="vipList">${S.vip.map(vipRow).join('')}</div><button class="out" id="addVip">${ph('plus:bold',16)}Add a premium service</button></div></div></div>
   <div class="prev"><h3>How customers see it</h3><div class="pv" id="pv">${pvHTML()}</div></div>`,
  deposit:()=>`<h2>The deposit</h2><p class="lead">What customers pay to book. It protects your time if they don't come.</p>
-  <div class="seg" id="dSeg"><i></i><button data-d="PERCENT">Part of the price</button><button data-d="FIXED">Fixed amount</button></div>
+  <div class="seg" id="dSeg"><i></i><button data-d="PERCENT" class="${S.dtype==='PERCENT'?'on':''}">Part of the price</button><button data-d="FIXED" class="${S.dtype==='FIXED'?'on':''}">Fixed amount</button></div>
   <div class="big"><div class="v"><span id="dVal">${depTxt()}</span></div><div class="stp"><button id="dM" aria-label="Less">${ph('minus:bold',18)}</button><button id="dP" aria-label="More">${ph('plus:bold',18)}</button></div></div>
   <div class="ex" id="dEx">${exHTML()}</div>
-  <label class="fl">Free cancelling until</label><div class="chips" id="win">${[12,24,48].map(h=>`<button data-h="${h}" class="${S.win===h?'on':''}">${h} hours before</button>`).join('')}</div>
-  <div class="rules"><div>${ph('check-circle:fill',18)}<span>Cancel before then: Chapa returns their deposit.</span></div><div>${ph('coins:fill',18)}<span>Later, or they don't come: the deposit is yours.</span></div><div>${ph('info:regular',18)}<span>BOTA keeps 10% of each deposit.</span></div></div>`,
- payout:()=>`<h2>Where should your money go?</h2><p class="lead">Chapa sends your share of each deposit here.</p>
-  <div id="banks">${BANKS.map(([n,g,c],i)=>`<button class="bank${S.bank===i?' on':''}" data-b="${i}">${aIcon(g,c)}<span class="m">${n}</span><span class="rad"><i style="${S.bank===i?'transform:scale(1)':''}"></i></span></button>`).join('')}</div>
-  <div id="acct" style="${S.bank!=null?'height:auto':''}"><label class="fl" id="acLbl">${S.bank===4?'telebirr number':'Account number'}</label><div class="field" id="fAcct" data-sample="1000 2345 6789">${S.acct||'<span class="phd">Account number</span>'}</div>
-  <label class="fl">Name on the account</label><div class="field" id="fAName" data-sample="Lulit Tesfaye">${S.acctName||'<span class="phd">As the bank has it</span>'}</div><p class="hint">You can change this later in Settings.</p></div>`,
+  <span class="lbl">Free cancelling until</span><div class="seg" id="wSeg"><i></i>${[12,24,48].map(h=>`<button data-h="${h}" class="${S.win===h?'on':''}">${h} h before</button>`).join('')}</div>
+  <div class="rules"><div>${aIcon('check-circle','spa',18)}<span>Cancel before then, and Chapa returns their deposit.</span></div><div>${aIcon('coins','tutor',18)}<span>Later, or they don't come, and the deposit is yours.</span></div><div>${aIcon('wallet','all',18)}<span>BOTA keeps 10% of each deposit. Nothing else.</span></div></div>`,
  photos:()=>`<h2>Add some photos</h2><p class="lead">Customers look at photos before they book. Show your place and your work.</p>
-  <div class="prof"><button class="slot round" id="pProf">${slotIn('profile')}</button><div><b style="font:600 16px/22px Inter;display:block">Profile photo</b><span style="font:400 14px/20px Inter;color:#6A6A6A">Your logo, or you. It shows next to your name.</span></div></div>
-  <div class="pgrid"><button class="slot cover" id="pCover">${slotIn('cover')}</button>${[0,1,2,3].map(i=>`<button class="slot sm" data-g="${i}">${slotIn(i)}</button>`).join('')}</div>
+  <div class="cvwrap"><button class="slot${S.photos.cover?' has':''}" id="pCover">${slotIn('cover')}</button><button class="slot${S.photos.profile?' has':''}" id="pProf" aria-label="Profile photo">${slotIn('profile')}</button><div class="pnote"><b>Profile photo</b>Your logo, or you</div></div>
+  <span class="lbl">More photos</span><div class="pgrid">${[0,1,2,3].map(i=>`<button class="slot${S.photos.g[i]?' has':''}" data-g="${i}" aria-label="Photo ${i+1}">${slotIn(i)}</button>`).join('')}</div>
   <div class="cnt"><span id="pCnt">${pCount()} of 6</span><span class="bar"><i id="pBar" style="transform:scaleX(${pCount()/6})"></i></span></div><p class="hint">Only the cover is needed now. Add more any time.</p>`,
+ payout:()=>`<h2>Where should your money go?</h2><p class="lead">Chapa sends your share of each deposit here. You can skip this and add it later.</p>
+  <div id="banks">${BANKS.map(([n,g,c,sub],i)=>`<button class="bank${S.bank===i?' on':''}" data-b="${i}">${aIcon(g,c)}<span class="m"><b>${n}</b>${sub?`<span>${sub}</span>`:''}</span><span class="rad"><i style="${S.bank===i?'transform:scale(1)':''}"></i></span></button>`).join('')}</div>
+  <button class="out" id="moreBanks" style="margin-top:6px">${ph('magnifying-glass:bold',16)}Other banks</button>
+  <div class="reveal" id="acct" style="${S.bank!=null?'height:auto':''}"><div style="padding-top:22px"><div class="grp">${fldV('fAcct',S.bank===0?'telebirr number':'Account number',S.acct,S.bank===0?'09 1234 5678':'1000 2345 6789',S.bank===0?'0912 345 678':'1000 2345 6789')}${fldV('fAName','Name on the account',S.acctName,'As the bank has it',`${S.first||'Lulit'} Tesfaye`)}</div></div></div>
+  <div class="later">${ph('info:regular',20)}<span>Skip it and you still take bookings. Your share waits safely until you add an account in <b>You › Business › Payout</b>, where you can also change it any time.</span></div>`,
  review:()=>`<h2>Check and go live</h2><p class="lead">This is your page. You can change any of it later.</p>
-  <div class="card"><div class="cv ph">${photo(cat(),0)}<div class="av ph">${photo(cat(),2)}</div></div><div class="bd"><b>${S.name||'Your business'}<span class="new">New</span></b><span>${typeName()} · ${S.area||''}</span></div></div>
-  <div class="chk">${[['type','Kind',typeName()],['hours','Hours',hoursTxt()+` · ${S.cap} at a time`],['services','Services',`${S.svcs.length} regular${S.vip.length?`, ${S.vip.length} premium`:''}`],['deposit','Deposit',`${depTxt()} · free cancelling until ${S.win} h before`],['payout','Payout',S.bank!=null?`${BANKS[S.bank][0]} ·••• ${(S.acct||'6789').slice(-4)}`:'Not set'],['photos','Photos',`${pCount()} of 6`]].map(([k,n,v])=>`<div><span class="ok">${ph('check:bold',12)}</span><div class="m"><b>${n}</b><span>${v}</span></div><u data-go="${k}">Edit</u></div>`).join('')}</div>
-  <p class="hint" style="margin-top:14px">You're listed as soon as you go live. We add a verified badge after we check your business.</p>`,
+  <div class="card"><div class="cv ph">${S.photos.cover?photo(cat(),0):''}<div class="av ph">${S.photos.profile?photo(cat(),2):''}</div></div><div class="bd"><b>${S.name||'Your business'}<span class="new">New</span></b><span>${typeName()} · ${S.area||'Addis Ababa'}</span></div></div>
+  <div class="chk">${rows().map(([k,n,v,ok])=>`<div><span class="ok${ok?'':' no'}">${ok?ph('check:bold',12):''}</span><div class="m"><b>${n}</b><span>${v}</span></div><u data-go="${k}">${ok?'Edit':'Add'}</u></div>`).join('')}</div>
+  <p class="hint" style="margin-top:16px">You're listed as soon as you go live. We add a verified badge after we check your business.</p>`,
  done:()=>`<div class="done"><div class="rings"><i></i><i></i><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#914DE6" id="dC"/><path id="dK" d="M38 61l15 15 30-32" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></div>
   <h2>You're on BOTA</h2><p class="lead">Customers can find and book ${S.name||'your business'} now. We'll text you when the first booking comes in.</p>
-  <div class="dacts"><button class="pri" id="goHome">Open your bookings</button><button class="ghost" id="share">${ph('share-network:fill',18)}&nbsp;Share your page</button></div></div>`
+  ${S.bank==null?`<div class="remind">${aIcon('wallet','all')}<div class="m"><b>Add where your money goes</b><span>Your share of deposits waits until you do.</span></div><button id="remAdd">Add</button></div>`:''}
+  <div class="dacts"><button class="pri" id="goHome">Open your business</button><button class="ghost" id="share">${ph('share-network:fill',18)}&nbsp;Share your page</button></div></div>`
 };
-const svcRow=s=>`<div class="svc">${'<div class="m"><b>'+s[0]+'</b><span>'+s[1]+' min</span></div><span class="pr">ETB '+s[2].toLocaleString()+'</span>'}</div>`;
-const vipRow=s=>`<div class="svc vipsvc"><div class="m"><b>${s[0]}</b><span>${s[1]} min</span><div class="perk">${s[3].map(p=>`<span>✓ ${p}</span>`).join('')}</div></div><span class="pr">ETB ${s[2].toLocaleString()}</span></div>`;
+function intro(n,t,d,ks){ return `<div class="intro"><div class="art">${fan(ks,[[34,52,128,-8],[146,0,150,4],[206,118,114,10]])}</div><small>Step ${n}</small><h2>${t}</h2><p class="lead">${d}</p></div>`; }
+const svcRow=s=>`<div><div class="m"><b>${s[0]}</b><span>${s[1]} min</span></div><span class="pr">ETB ${s[2].toLocaleString()}</span></div>`;
+const vipRow=s=>`<div><div class="m"><b>${s[0]}</b><span>${s[1]} min</span><div class="perk">${s[3].map(p=>`<span>${ph('check:bold',11)}${p}</span>`).join('')}</div></div><span class="pr">ETB ${s[2].toLocaleString()}</span></div>`;
 function pvHTML(){ const v=S.premium&&S.vip.length?`<div class="vipc"><small>${ph('crown-simple:fill',14)}Premium</small><b>${S.vip[0][0]}</b><span>${S.vip[0][3].join(' · ')} · ETB ${S.vip[0][2].toLocaleString()}</span></div>`:'';
- const r=S.svcs.length?S.svcs.map(s=>`<div class="pvrow"><span>${s[0]}</span><b>ETB ${s[2]}</b></div>`).join(''):'<div class="pvrow" style="color:#9A9AA0"><span>Your services show here</span></div>'; return v+r; }
+ const r=S.svcs.length?S.svcs.map(s=>`<div class="pvrow"><span>${s[0]}</span><b>ETB ${s[2]}</b></div>`).join(''):'<div class="pvrow" style="color:#9A9AA0"><span>Your services show here</span></div>';
+ return `<div class="pvh"><span class="av ph">${photo(cat(),2)}</span><b>${S.name||'Your business'}</b></div>`+v+r; }
 const depTxt=()=>S.dtype==='PERCENT'?S.pct+'%':'ETB '+S.fixed;
-function exHTML(){ const s=S.svcs[0]||['A service',60,400], p=s[2], d=S.dtype==='PERCENT'?Math.round(p*S.pct/100):Math.min(S.fixed,p);
- return `For ${s[0]} at ETB ${p}, the customer pays <b id="exA">ETB ${d}</b> to book and <b id="exB">ETB ${p-d}</b> at your place.`; }
-function hoursTxt(){ const on=S.hours.map((h,i)=>h.on?i:-1).filter(i=>i>=0); if(!on.length) return 'Closed'; const h=S.hours[on[0]]; const contig=on.every((d,i)=>i===0||d===on[i-1]+1); return `${contig?DAYS[on[0]]+'–'+DAYS[on[on.length-1]]:on.map(i=>DAYS[i]).join(', ')} ${hm(h.o)}–${hm(h.c)}${S.brk?', lunch 12:30–13:30':''}`; }
+const depAmt=p=>S.dtype==='PERCENT'?Math.round(p*S.pct/100):Math.min(S.fixed,p);
+function exHTML(){ const s=S.svcs[0]||['A service',60,400], p=s[2], d=depAmt(p); return `For ${s[0]} at ETB ${p}, the customer pays <b id="exA">ETB ${d}</b> to book and <b id="exB">ETB ${p-d}</b> at your place.`; }
+function hoursTxt(){ const on=S.hours.map((h,i)=>h.on?i:-1).filter(i=>i>=0); if(!on.length) return 'Closed'; const h=S.hours[on[0]]; const contig=on.every((d,i)=>i===0||d===on[i-1]+1); return `${contig?D3[on[0]]+' to '+D3[on[on.length-1]]:on.map(i=>D3[i]).join(', ')}, ${hm(h.o)} to ${hm(h.c)}${S.brk?', lunch 12:30':''}`; }
 const pCount=()=>(S.photos.profile?1:0)+(S.photos.cover?1:0)+S.photos.g.filter(Boolean).length;
 function slotIn(k){ const has=k==='profile'?S.photos.profile:k==='cover'?S.photos.cover:S.photos.g[k];
- if(has) return photo(cat(),k==='profile'?2:k==='cover'?0:k+1)+`<span class="edit glass">${ph('pencil-simple:fill',14)}</span>`;
- return `<span class="lbl">${ph(k==='cover'?'image:fill':'camera:fill',k==='cover'?28:22)}${k==='cover'?'Cover photo':k==='profile'?'Add':'Add'}</span>`; }
+ if(has) return photo(cat(),k==='profile'?2:k==='cover'?0:k+1)+`<span class="ed glass">${ph('pencil-simple:fill',14)}</span>`;
+ return k==='profile'?`<span class="lb">${ph('camera:fill',26)}</span>`:`<span class="lb">${ph(k==='cover'?'image:fill':'plus:bold',k==='cover'?30:20)}${k==='cover'?'Add a cover photo':''}</span>`; }
+function rows(){ return [['type','Kind of business',typeName(),1],['place','Place',`${S.name||'Your business'}, ${S.area||''}`,1],['hours','Hours',hoursTxt()+` · ${S.cap} at a time`,1],['services','Services',`${S.svcs.length} regular${S.vip.length?`, ${S.vip.length} premium`:''}`,1],['deposit','Deposit',`${depTxt()} · free cancelling until ${S.win} h before`,1],['photos','Photos',`${pCount()} of 6`,1],['payout','Payout',S.bank!=null?`${BANKS[S.bank][0]} ·••• ${(S.acct||'6789').replace(/\D/g,'').slice(-4)}`:'Not set yet. You can add it later.',S.bank!=null]]; }
 
-/* ---------- valid + navigation ---------- */
+/* ---------- navigation ---------- */
 function valid(){ const s=STEPS[S.step];
- return s==='type'?(S.type&&(S.type!=='all'||S.other)):s==='place'?(S.name&&S.area):s==='hours'?S.hours.some(h=>h.on):s==='services'?(S.svcs.length&&(!S.premium||S.vip.length)):s==='payout'?(S.bank!=null&&S.acct&&S.acctName):s==='photos'?S.photos.cover:true; }
-function refresh(){ const s=STEPS[S.step]; enable($('#fNext'),!!valid()); }
-function progress(){ const p=PART[S.step]; const counts=[[1,2,3],[4,5],[6,7,8]];
- $$('#prog b').forEach((b,i)=>{ let f=0; if(p==null) f=S.step===9?1:0; else if(i<p) f=1; else if(i===p) f=(counts[i].indexOf(S.step)+1)/(counts[i].length+0); T(b,{scaleX:f,duration:.5,ease:'std'}); }); }
+ return s==='phone'?!!S.phone:s==='name'?!!S.first:s==='type'?(S.type&&(S.type!=='all'||S.other)):s==='place'?(S.name&&S.area):s==='hours'?S.hours.some(h=>h.on):s==='services'?(S.svcs.length&&(!S.premium||S.vip.length)):s==='payout'?(S.bank==null||(S.acct&&S.acctName)):s==='photos'?S.photos.cover:true; }
+function footFor(){ const s=STEPS[S.step]; const f=$('#foot'), n=$('#fNext');
+ f.classList.toggle('full',s==='start'||s==='phone'||s==='name'); const skip=s==='payout'&&S.bank==null; f.classList.toggle('skip',skip);
+ const t=s==='start'?'Get started':s==='phone'?'Continue':s==='name'?'Agree and continue':s==='review'?'Go live':skip?'Skip for now':'Next'; if(n.dataset.t!==t){ n.dataset.t=t; roll(n,t); } enable(n,!!valid()); }
+function progress(){ const s=STEPS[S.step], p=PART[s];
+ gsap.to('#prog',{autoAlpha:p==null?0:1,duration:.2});
+ $$('#prog b').forEach((b,i)=>{ let f=0; if(p!=null){ if(i<p) f=1; else if(i===p) f=(GROUP[i].indexOf(s)+1)/GROUP[i].length; } T(b,{scaleX:f,duration:.5,ease:'std'}); }); }
 let cur=null, navBusy=false;
 async function go(step,dir){ if(navBusy) return; navBusy=true; const old=cur; S.step=step; const name=STEPS[step];
  const el=document.createElement('section'); el.className='st'; el.innerHTML=`<div class="sc">${V[name]()}</div>`; $('#flow').appendChild(el); bind(name,el);
- const ft=step===0?'Get started':step===8?'Go live':step===9?null:'Next';
- gsap.set('#foot',{autoAlpha:step===9?0:1}); if(ft) $('#fNext').textContent=ft; $('#fBack').style.visibility=step===0?'hidden':'visible';
- gsap.set('#tBack',{autoAlpha:step>0&&step<9?1:0}); gsap.set('#tExit',{autoAlpha:step>0&&step<9?1:0}); gsap.set('#prog',{autoAlpha:step===0?0:1});
- refresh(); progress();
+ const sc=el.querySelector('.sc'); sc.addEventListener('scroll',()=>{ const o=Math.min(1,Math.max(0,(sc.scrollTop-40)/30)); gsap.set('#topbar .sh,#tTitle',{opacity:o}); });
+ gsap.set('#topbar .sh,#tTitle',{opacity:0}); $('#tTitle').textContent=TITLE[name]||'';
+ gsap.to('#tBack',{autoAlpha:name!=='start'&&name!=='done'?1:0,duration:.2}); gsap.to('#tExit',{autoAlpha:PART[name]!=null?1:0,duration:.2});
+ gsap.to('#foot',{autoAlpha:name==='done'||name==='code'?0:1,duration:.2}); footFor(); progress();
  if(old){ if(RM) T(old,{opacity:0,duration:.15}); else gsap.to(old,{x:-40*dir,opacity:0,duration:.18,ease:'emAcc'}); }
  gsap.set(el,{visibility:'visible'});
- if(RM) gsap.fromTo(el,{opacity:0},{opacity:1,duration:.15,delay:old?.1:0}); else { gsap.fromTo(el,{x:60*dir,opacity:0},{x:0,opacity:1,duration:.4,ease:'emDec',delay:old?.12:0}); gsap.fromTo(el.querySelectorAll('.sc>*,.sc>.hello>*,.sc>.done>*'),{y:14,opacity:0},{y:0,opacity:1,duration:.4,ease:'emDec',stagger:.04,delay:old?.16:.05}); }
- await sleep(RM?200:560); if(old) old.remove(); cur=el; navBusy=false; if(name==='done') doneAnim(); }
-$('#fNext').addEventListener('click',()=>{ if($('#fNext').getAttribute('aria-disabled')==='true'){ if(!RM) gsap.fromTo('#fNext',{x:-6},{x:0,...spring(.45,.55)}); hintMissing(); return; } press($('#fNext')); if(S.step===8) return goLive(); go(Math.min(S.step+1,9),1); });
-$('#fBack').addEventListener('click',()=>S.step>0&&go(S.step-1,-1));
-$('#tBack').addEventListener('click',()=>S.step>0&&go(S.step-1,-1));
-$('#tExit').addEventListener('click',()=>{press($('#tExit')); toast('Saved. Pick up where you left off from the You tab.');});
-function hintMissing(){ const s=STEPS[S.step]; toast(s==='type'?'Pick the kind of business.':s==='place'?'Add your business name and area.':s==='services'?(S.svcs.length?'Add a premium service, or turn premium off.':'Add at least one service.'):s==='payout'?'Choose where your money goes.':s==='photos'?'Add a cover photo.':'Fill this in first.'); }
+ if(RM) gsap.fromTo(el,{opacity:0},{opacity:1,duration:.15,delay:old?.1:0});
+ else { gsap.fromTo(el,{x:60*dir,opacity:0},{x:0,opacity:1,duration:.4,ease:'emDec',delay:old?.12:0});
+  gsap.fromTo(el.querySelectorAll('.sc>*:not(.intro):not(.done):not(.fan),.steps3>*,.intro>*:not(.art),.done>*'),{y:14,opacity:0},{y:0,opacity:1,duration:.4,ease:'emDec',stagger:.04,delay:old?.16:.05});
+  const fans=el.querySelectorAll('.gi.f'); if(fans.length) gsap.fromTo(fans,{y:-40,opacity:0,scale:.8},{y:0,opacity:1,scale:1,...S15,stagger:.09,delay:old?.2:.1}); }
+ await sleep(RM?200:560); if(old) old.remove(); cur=el; navBusy=false;
+ if(name==='code') codeRun(); if(name==='done') doneAnim(); }
+const nextStep=()=>{ let n=S.step+1; if(STEPS[n]==='phone'&&S.signed) n=STEPS.indexOf('i1'); return n; };
+const prevStep=()=>{ const s=STEPS[S.step]; if(s==='i1') return S.signed?0:STEPS.indexOf('name'); if(s==='name') return STEPS.indexOf('phone'); return Math.max(0,S.step-1); };
+$('#fNext').addEventListener('click',()=>{ if($('#fNext').getAttribute('aria-disabled')==='true'){ if(!RM) gsap.fromTo('#fNext',{x:-6},{x:0,...spring(.45,.55)}); hintMissing(); return; } press($('#fNext')); if(STEPS[S.step]==='review') return goLive(); go(nextStep(),1); });
+$('#fBack').addEventListener('click',()=>S.step>0&&go(prevStep(),-1));
+$('#tBack').addEventListener('click',()=>S.step>0&&go(prevStep(),-1));
+$('#tExit').addEventListener('click',()=>{press($('#tExit')); toast('Saved. Finish any time from the You tab.');});
+function hintMissing(){ const s=STEPS[S.step]; toast(s==='phone'?'Enter your phone number.':s==='name'?'Add your first name.':s==='type'?'Pick the kind of business.':s==='place'?'Add your business name and area.':s==='services'?(S.svcs.length?'Add a premium service, or turn premium off.':'Add at least one service.'):s==='payout'?'Finish the account details, or tap the bank again to skip.':s==='photos'?'Add a cover photo.':'Fill this in first.'); }
 
 /* ---------- bindings ---------- */
-function field(el,key,after){ if(!el) return; el.addEventListener('click',async()=>{ if(el.dataset.busy) return; el.dataset.busy=1; await typeInto(el,el.dataset.sample); S[key]=el.dataset.sample; delete el.dataset.busy; refresh(); after&&after(); }); }
+function field(id,key,after,val){ const el=$('#'+id); if(!el) return; el.addEventListener('click',async()=>{ if(el.dataset.busy||el.dataset.done) return; el.dataset.busy=1; await typeInto(el,el.dataset.sample); S[key]=val??el.dataset.sample; delete el.dataset.busy; el.dataset.done=1; footFor(); after&&after(); }); }
+function segTo(seg,btn,anim=true){ const i=seg.querySelector('i'); const v={x:btn.offsetLeft-3,width:btn.offsetWidth}; anim?T(i,v,S15):gsap.set(i,v); seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn)); }
 function bind(name,el){ phAll(el);
- if(name==='type'){ el.querySelectorAll('.type').forEach(b=>b.addEventListener('click',()=>{ const was=S.type; S.type=b.dataset.t; el.querySelectorAll('.type').forEach(x=>{x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b);}); press(b); if(!RM) gsap.fromTo(b.querySelector('.gi'),{scale:.8,rotation:-8},{scale:1,rotation:0,...S30});
-   if((S.type==='all')!==(was==='all')) openH($('#otherBox'),S.type==='all'); refresh(); }));
-  field($('#fOther'),'other'); }
- if(name==='place'){ field($('#fName'),'name'); field($('#fAddr'),'addr');
-  el.querySelectorAll('#areas button:not(#areaOther)').forEach(b=>b.addEventListener('click',()=>{ S.area=b.textContent; const was=S.areaOwn; S.areaOwn=false; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); if(was) openH($('#areaBox'),false); refresh(); }));
-  $('#areaOther').addEventListener('click',()=>{ const b=$('#areaOther'); if(S.areaOwn) return; S.areaOwn=true; S.area=$('#fArea').dataset.v||null; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); openH($('#areaBox'),true); refresh(); });
-  $('#fArea').addEventListener('click',async()=>{ if($('#fArea').dataset.busy) return; $('#fArea').dataset.busy=1; await typeInto($('#fArea'),$('#fArea').dataset.sample); S.area='Ayat'; delete $('#fArea').dataset.busy; refresh(); }); }
+ if(name==='phone') field('fPhone','phone');
+ if(name==='name') { field('fFirst','first',()=>$('#fLast').click()); field('fLast','last'); }
+ if(name==='type'){ el.querySelectorAll('.type').forEach(b=>b.addEventListener('click',()=>{ const was=S.type; S.type=b.dataset.t; el.querySelectorAll('.type').forEach(x=>{x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b);}); press(b);
+   if(!RM){ gsap.fromTo(b.querySelector('.gi'),{scale:.8,rotation:-8},{scale:1,rotation:0,...S30}); gsap.fromTo(b.querySelector('.tick'),{scale:0},{scale:1,...S30}); }
+   if((S.type==='all')!==(was==='all')) openH($('#otherBox'),S.type==='all'); footFor(); }));
+  field('fOther','other'); }
+ if(name==='place'){ field('fName','name'); field('fAddr','addr'); field('fArea','area',null,'Ayat');
+  el.querySelectorAll('#areas button:not(#areaOther)').forEach(b=>b.addEventListener('click',()=>{ S.area=b.textContent; const was=S.areaOwn; S.areaOwn=false; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); if(was) openH($('#areaBox'),false); footFor(); }));
+  $('#areaOther').addEventListener('click',()=>{ const b=$('#areaOther'); if(S.areaOwn) return; S.areaOwn=true; S.area=$('#fArea').dataset.done?'Ayat':null; el.querySelectorAll('#areas button').forEach(x=>x.classList.toggle('on',x===b)); press(b); openH($('#areaBox'),true); footFor(); }); }
  if(name==='hours'){ el.querySelectorAll('.hr').forEach(r=>{ const i=+r.dataset.i, h=S.hours[i];
-   r.querySelector('.sw').addEventListener('click',()=>{ h.on=!h.on; setSw(r.querySelector('.sw'),h.on); r.classList.toggle('off',!h.on); roll(r.querySelector('.tm span'),h.on?hm(h.o)+' – '+hm(h.c):'Closed'); refresh(); });
-   r.querySelector('.tm').addEventListener('click',()=>{ if(!h.on) return; openHours(i); }); });
+   r.querySelector('.sw').addEventListener('click',()=>{ h.on=!h.on; setSw(r.querySelector('.sw'),h.on); r.classList.toggle('off',!h.on); roll(r.querySelector('.tm span'),h.on?hm(h.o)+' – '+hm(h.c):'Closed'); footFor(); });
+   r.querySelector('.tm').addEventListener('click',()=>{ if(!h.on) return; press(r.querySelector('.tm')); openHours(i); }); });
   const cv=()=>{ $('#capM').setAttribute('aria-disabled',S.cap<=1); $('#capP').setAttribute('aria-disabled',S.cap>=50); };
   $('#capM').addEventListener('click',()=>{ if(S.cap>1){S.cap--; roll($('#capV'),''+S.cap); press($('#capM'));} cv(); }); $('#capP').addEventListener('click',()=>{ if(S.cap<50){S.cap++; roll($('#capV'),''+S.cap); press($('#capP'));} cv(); }); cv(); }
- if(name==='services'){ $('#addReg').addEventListener('click',()=>openSvc(false)); $('#addVip').addEventListener('click',()=>openSvc(true));
-  $('#premSw').addEventListener('click',()=>{ S.premium=!S.premium; setSw($('#premSw'),S.premium); openH($('#premBody'),S.premium); updPv(); refresh(); }); }
- if(name==='deposit'){ const upd=()=>{ roll($('#dVal'),depTxt()); const s=S.svcs[0]||['',0,400], p=s[2], d=S.dtype==='PERCENT'?Math.round(p*S.pct/100):Math.min(S.fixed,p); roll($('#exA'),'ETB '+d); roll($('#exB'),'ETB '+(p-d)); lim(); };
+ if(name==='services'){ $('#addReg').addEventListener('click',()=>{press($('#addReg')); openSvc(false);}); $('#addVip').addEventListener('click',()=>{press($('#addVip')); openSvc(true);});
+  $('#premSw').addEventListener('click',()=>{ S.premium=!S.premium; setSw($('#premSw'),S.premium); $('#premCard').classList.toggle('on',S.premium); openH($('#premBody'),S.premium); updPv(); footFor(); }); }
+ if(name==='deposit'){ const ds=$('#dSeg'), ws=$('#wSeg'); segTo(ds,ds.querySelector('.on'),false); segTo(ws,ws.querySelector('.on'),false);
+  const upd=()=>{ roll($('#dVal'),depTxt()); const p=(S.svcs[0]||['',0,400])[2], d=depAmt(p); roll($('#exA'),'ETB '+d); roll($('#exB'),'ETB '+(p-d)); lim(); };
   const lim=()=>{ $('#dM').setAttribute('aria-disabled',S.dtype==='PERCENT'?S.pct<=10:S.fixed<=50); $('#dP').setAttribute('aria-disabled',S.dtype==='PERCENT'?S.pct>=100:S.fixed>=1000); };
   $('#dM').addEventListener('click',()=>{ if(S.dtype==='PERCENT'){ if(S.pct>10) S.pct-=10; } else if(S.fixed>50) S.fixed-=50; press($('#dM')); upd(); });
   $('#dP').addEventListener('click',()=>{ if(S.dtype==='PERCENT'){ if(S.pct<100) S.pct+=10; } else if(S.fixed<1000) S.fixed+=50; press($('#dP')); upd(); });
-  el.querySelectorAll('#dSeg button').forEach(b=>b.addEventListener('click',()=>{ if(S.dtype===b.dataset.d) return; S.dtype=b.dataset.d; T('#dSeg i',{x:S.dtype==='PERCENT'?0:$('#dSeg i').offsetWidth},S15); upd(); }));
-  gsap.set('#dSeg i',{x:S.dtype==='PERCENT'?0:$('#dSeg i').offsetWidth});
-  el.querySelectorAll('#win button').forEach(b=>b.addEventListener('click',()=>{ S.win=+b.dataset.h; el.querySelectorAll('#win button').forEach(x=>x.classList.toggle('on',x===b)); press(b); })); lim(); }
- if(name==='payout'){ el.querySelectorAll('.bank').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.b, first=S.bank==null; S.bank=i;
-   el.querySelectorAll('.bank').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); T(x.querySelector('.rad i'),{scale:on?1:0},on?S30:{duration:.15,ease:'emAcc'}); }); press(b.querySelector('.ai'));
-   roll($('#acLbl'),i===4?'telebirr number':'Account number'); $('#fAcct').dataset.sample=i===4?'0911 234 567':'1000 2345 6789'; if(S.acct&&!first){ S.acct=''; $('#fAcct').innerHTML='<span class="phd">'+(i===4?'Phone number':'Account number')+'</span>'; }
-   if(first) openH($('#acct'),true); refresh(); }));
-  field($('#fAcct'),'acct'); field($('#fAName'),'acctName'); }
+  ds.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ if(S.dtype===b.dataset.d) return; S.dtype=b.dataset.d; segTo(ds,b); upd(); }));
+  ws.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ S.win=+b.dataset.h; segTo(ws,b); })); lim(); }
  if(name==='photos'){ const add=async(btn,k)=>{ if(btn.dataset.busy) return; btn.dataset.busy=1; press(btn); btn.classList.add('has'); btn.innerHTML='<span class="shim"></span>'; await sleep(RM?200:700);
    if(k==='profile') S.photos.profile=true; else if(k==='cover') S.photos.cover=true; else S.photos.g[k]=true; btn.innerHTML=slotIn(k); phAll(btn);
-   if(!RM) gsap.fromTo(btn.querySelector('.img'),{scale:1.15,opacity:0},{scale:1,opacity:1,duration:.5,ease:'emDec'}); roll($('#pCnt'),pCount()+' of 6'); T('#pBar',{scaleX:pCount()/6},S15); delete btn.dataset.busy; refresh(); };
+   if(!RM) gsap.fromTo(btn.querySelector('.img'),{scale:1.12,opacity:0},{scale:1,opacity:1,duration:.5,ease:'emDec'}); roll($('#pCnt'),pCount()+' of 6'); T('#pBar',{scaleX:pCount()/6},S15); delete btn.dataset.busy; footFor(); };
   $('#pProf').addEventListener('click',()=>add($('#pProf'),'profile')); $('#pCover').addEventListener('click',()=>add($('#pCover'),'cover')); el.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>add(b,+b.dataset.g))); }
- if(name==='review'){ $$('.chk [data-go]').forEach(u=>u.addEventListener('click',()=>go(STEPS.indexOf(u.dataset.go),-1))); }
- if(name==='done'){ $('#goHome').addEventListener('click',()=>{press($('#goHome')); toast('Opens the provider home (next prototype).');}); $('#share').addEventListener('click',()=>{press($('#share')); toast('Opens the share sheet with your page link and QR code.');}); }
+ if(name==='payout'){ el.querySelectorAll('.bank').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.b, first=S.bank==null;
+   if(S.bank===i){ S.bank=null; S.acct=''; S.acctName=''; b.classList.remove('on'); T(b.querySelector('.rad i'),{scale:0,duration:.15,ease:'emAcc'}); openH($('#acct'),false); footFor(); return; }
+   S.bank=i; el.querySelectorAll('.bank').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); T(x.querySelector('.rad i'),{scale:on?1:0},on?S30:{duration:.15,ease:'emAcc'}); }); press(b.querySelector('.ai'));
+   const a=$('#fAcct'); roll(a.querySelector('small'),i===0?'telebirr number':'Account number'); a.dataset.sample=i===0?'0912 345 678':'1000 2345 6789'; S.acct=''; delete a.dataset.done; a.querySelector('.in').innerHTML=`<span class="ph0">${i===0?'09 1234 5678':'1000 2345 6789'}</span>`;
+   if(first) openH($('#acct'),true); footFor(); }));
+  field('fAcct','acct'); field('fAName','acctName'); $('#moreBanks').addEventListener('click',()=>{press($('#moreBanks')); toast('Opens a searchable list of every bank Chapa pays to.');}); }
+ if(name==='review'){ el.querySelectorAll('.chk [data-go]').forEach(u=>u.addEventListener('click',()=>go(STEPS.indexOf(u.dataset.go),-1))); }
+ if(name==='done'){ $('#goHome').addEventListener('click',()=>{press($('#goHome')); toast('Opens the provider home (next prototype).');}); $('#share').addEventListener('click',()=>{press($('#share')); toast('Opens the share sheet with your page link and QR code.');});
+  const r=$('#remAdd'); if(r) r.addEventListener('click',()=>{press(r); toast('Opens You › Business › Payout.');}); }
 }
 function updPv(){ const pv=$('#pv'); if(!pv) return; const had=!!pv.querySelector('.vipc'); pv.innerHTML=pvHTML(); const v=pv.querySelector('.vipc');
  if(v&&!had&&!RM) gsap.fromTo(v,{y:-14,opacity:0,scale:.96},{y:0,opacity:1,scale:1,...S15}); }
+async function codeRun(){ const rs=$('#rs'); let n=45; const iv=setInterval(()=>{ if(!rs.isConnected) return clearInterval(iv); n--; rs.textContent='0:'+String(Math.max(0,n)).padStart(2,'0'); },1000);
+ await sleep(RM?300:900); gsap.set('#sms',{visibility:'visible'}); RM?gsap.to('#sms',{opacity:1,duration:.15}):gsap.fromTo('#sms',{opacity:0,y:-80},{opacity:1,y:0,...S15});
+ await sleep(900); const b=$$('#otp i'); for(let i=0;i<6;i++){ b[i].textContent='482913'[i]; b[i].className=''; if(b[i+1]) b[i+1].className='cur'; if(!RM) gsap.fromTo(b[i],{scale:.82,y:-6},{scale:1,y:0,...S30}); await sleep(60);}
+ T('#sms',{opacity:0,y:-40,duration:.3,ease:'emAcc',onComplete:()=>gsap.set('#sms',{visibility:'hidden'})});
+ b.forEach((x,i)=>gsap.delayedCall(RM?0:.2+i*.04,()=>x.classList.add('good'))); await sleep(RM?300:800); clearInterval(iv); go(STEPS.indexOf('name'),1); }
 
 /* ---------- sheets ---------- */
 function openSheet(html){ $('#shIn').innerHTML=html; phAll($('#shIn')); gsap.set('#scrim',{pointerEvents:'auto'}); T('#scrim',{opacity:1,duration:.25}); gsap.set('#sh',{visibility:'visible',y:0,opacity:1});
- if(RM) gsap.fromTo('#sh',{opacity:0},{opacity:1,duration:.15}); else { const h=$('#sh').offsetHeight; gsap.fromTo('#sh',{y:h},{y:0,...S15}); gsap.fromTo('#shIn>*',{opacity:0,y:14},{opacity:1,y:0,duration:.4,ease:'emDec',stagger:.04,delay:.08}); } }
+ if(RM) gsap.fromTo('#sh',{opacity:0},{opacity:1,duration:.15}); else { const h=$('#sh').offsetHeight; gsap.fromTo('#sh',{y:h},{y:0,...S15}); gsap.fromTo('#shIn>*',{opacity:0,y:14},{opacity:1,y:0,duration:.4,ease:'emDec',stagger:.035,delay:.08}); } }
 function closeSheet(){ return new Promise(r=>{ T('#sh',{y:$('#sh').offsetHeight+20,duration:.3,ease:'emAcc',onComplete:()=>{gsap.set('#sh',{visibility:'hidden'});r();}}); T('#scrim',{opacity:0,duration:.25}); gsap.set('#scrim',{pointerEvents:'none'}); }); }
 $('#scrim').addEventListener('click',()=>closeSheet());
 function openHours(i){ const h=S.hours[i]; let o=h.o,c=h.c,all=true;
- openSheet(`<h3>${DAYS[i]} hours</h3><p>When the first and last customer can start.</p>
-  <label class="fl" style="margin-top:0">Opens</label><div class="tabs2" id="hO">${[7,8,9,10,11].map(x=>`<button data-m="${x*60}" class="${o===x*60?'on':''}">${x}:00</button>`).join('')}</div>
-  <label class="fl">Closes</label><div class="tabs2" id="hC">${[17,18,19,20,21].map(x=>`<button data-m="${x*60}" class="${c===x*60?'on':''}">${x}:00</button>`).join('')}</div>
+ openSheet(`<h3>${DAYS[i]}</h3><p>When the first and last customer can start.</p>
+  <span class="lbl" style="margin-top:0">Opens</span><div class="tabs5" id="hO">${[7,8,9,10,11].map(x=>`<button data-m="${x*60}" class="${o===x*60?'on':''}">${x}:00</button>`).join('')}</div>
+  <span class="lbl">Closes</span><div class="tabs5" id="hC">${[17,18,19,20,21].map(x=>`<button data-m="${x*60}" class="${c===x*60?'on':''}">${x}:00</button>`).join('')}</div>
   <div class="brk"><div><b>Lunch break</b><span>12:30 to 13:30, no bookings</span></div><button class="sw" id="brkSw" role="switch" aria-checked="${S.brk}" aria-label="Lunch break"><i style="transform:translateX(${S.brk?20:0}px)"></i></button></div>
   <button class="allrow" id="allRow"><span class="cbx">${ph('check:bold',14)}</span>Use for every open day</button>
-  <button class="pri" id="hGo" style="margin-top:14px">Save hours</button>`);
+  <button class="pri" id="hGo" style="margin-top:16px">Save</button>`);
  const pick=(id,set)=>$$(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{ set(+b.dataset.m); $$(`#${id} button`).forEach(x=>x.classList.toggle('on',x===b)); press(b); }));
  pick('hO',v=>o=v); pick('hC',v=>c=v);
  $('#brkSw').addEventListener('click',()=>{ S.brk=!S.brk; setSw($('#brkSw'),S.brk); });
- $('#allRow').addEventListener('click',()=>{ all=!all; const b=$('#allRow .cbx'); b.style.background=all?'#222':'#fff'; b.style.border=all?'0':'1.5px solid #B9B9BE'; b.style.color=all?'#fff':'transparent'; press(b); });
+ $('#allRow').addEventListener('click',()=>{ all=!all; const b=$('#allRow .cbx'); b.style.background=all?'#222':'#fff'; b.style.boxShadow=all?'none':'inset 0 0 0 1.5px #B9B9BE'; b.style.color=all?'#fff':'transparent'; press(b); });
  $('#hGo').addEventListener('click',async()=>{ await closeSheet(); S.hours.forEach((d,j)=>{ if(j===i||(all&&d.on)){ d.o=o; d.c=c; const sp=$(`.hr[data-i="${j}"] .tm span`); if(sp) gsap.delayedCall(RM?0:(j*.04),()=>roll(sp,hm(o)+' – '+hm(c))); } }); }); }
-function openSvc(vip){ const list=vip?VIP:REG, n=vip?S.vip.length:S.svcs.length, smp=list[n%list.length]; let dur=smp[1], perks=new Set(vip?smp[3]:[]);
- openSheet(`<h3>${vip?'Add a premium service':'Add a service'}</h3>
-  <label class="fl" style="margin-top:0">Name</label><div class="field" id="sN"><span class="phd">${vip?'For example: VIP styling':'For example: Hair styling'}</span></div>
-  <label class="fl">How long</label><div class="tabs2" id="sD">${[30,45,60,90,120].map(m=>`<button data-m="${m}" class="${dur===m?'on':''}">${m<60?m+' min':m/60+' h'}</button>`).join('')}</div>
-  <label class="fl">Price</label><div class="field" id="sP"><span class="pre">ETB</span><span class="phd">0</span></div>
-  ${vip?`<label class="fl">What's included</label><div class="chips" id="sK">${['Private room','Senior stylist','Coffee','Longer time','Free touch-up'].map(p=>`<button class="${perks.has(p)?'':''}">${p}</button>`).join('')}</div>`:''}
-  <button class="pri" id="sGo" aria-disabled="true" style="margin-top:18px">Add</button>`);
+function openSvc(vip){ const list=vip?VIP:REG, n=vip?S.vip.length:S.svcs.length, smp=list[n%list.length]; let dur=smp[1], perks=new Set();
+ openSheet(`<h3>${vip?'Add a premium service':'Add a service'}</h3><p>${vip?'Say what makes it premium. Customers see it on the card.':'You can add more, and change these, any time.'}</p>
+  <div class="grp">${fld('sN','Name',vip?'For example: VIP styling':'For example: Hair styling',smp[0])}${fld('sP','Price (ETB)','0',''+smp[2])}</div>
+  <span class="lbl">How long</span><div class="tabs5" id="sD">${[30,45,60,90,120].map(m=>`<button data-m="${m}" class="${dur===m?'on':''}">${m<60?m+' min':m/60+' h'}</button>`).join('')}</div>
+  ${vip?`<span class="lbl">What's included</span><div class="chips" id="sK">${['Private room','Senior stylist','Coffee','Longer time','Free touch-up'].map(p=>`<button>${p}</button>`).join('')}</div>`:''}
+  <button class="pri" id="sGo" aria-disabled="true" style="margin-top:22px">Add</button>`);
  let nm='',pr=''; const chk=()=>enable($('#sGo'),!!(nm&&pr&&(!vip||perks.size)));
- if(vip) perks=new Set();
  $('#sN').addEventListener('click',async()=>{ if(nm) return; await typeInto($('#sN'),smp[0]); nm=smp[0]; chk(); });
  $('#sP').addEventListener('click',async()=>{ if(pr) return; await typeInto($('#sP'),''+smp[2]); pr=smp[2]; chk(); });
  $$('#sD button').forEach(b=>b.addEventListener('click',()=>{ dur=+b.dataset.m; $$('#sD button').forEach(x=>x.classList.toggle('on',x===b)); press(b); }));
  if(vip) $$('#sK button').forEach(b=>b.addEventListener('click',()=>{ const p=b.textContent; perks.has(p)?perks.delete(p):perks.add(p); b.classList.toggle('on',perks.has(p)); press(b); chk(); }));
  $('#sGo').addEventListener('click',async()=>{ if($('#sGo').getAttribute('aria-disabled')==='true') return; await closeSheet(); const s=[nm,dur,pr,[...perks]];
   (vip?S.vip:S.svcs).push(s); const L=$(vip?'#vipList':'#regList'); L.insertAdjacentHTML('beforeend',vip?vipRow(s):svcRow(s)); const r=L.lastElementChild;
-  if(!RM){ gsap.fromTo(r,{height:0,opacity:0,paddingTop:0,paddingBottom:0},{height:r.scrollHeight,opacity:1,paddingTop:14,paddingBottom:14,duration:.4,ease:'emDec',clearProps:'height,paddingTop,paddingBottom'}); }
-  if(vip) $('#premBody').style.height='auto'; updPv(); if(!vip){ $$('#pv .pvrow').forEach((x,i,a)=>{ if(i===a.length-1&&!RM) gsap.fromTo(x,{opacity:0,x:12},{opacity:1,x:0,duration:.35,ease:'emDec'}); }); } refresh(); }); }
+  if(!RM) gsap.fromTo(r,{opacity:0,y:12},{opacity:1,y:0,duration:.4,ease:'emDec'});
+  if(vip) $('#premBody').style.height='auto'; updPv(); footFor(); }); }
 
 /* ---------- go live ---------- */
-const PEN=`<svg width="64" height="64" viewBox="18 18 64 72" aria-hidden="true"><path id="pS" d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1"/><path id="pL" d="M46 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1"/></svg>`;
-async function goLive(){ const b=$('#fNext'); b.innerHTML='<span style="width:30px;height:30px;display:grid;place-items:center">'+PEN.replace('width="64" height="64"','width="26" height="26"')+'</span>';
- const pS=b.querySelector('#pS'), pL=b.querySelector('#pL');
+const PEN=`<svg width="26" height="26" viewBox="18 18 64 72" aria-hidden="true"><path id="pS" d="M30.7 79V36.2A9 9 0 0 1 39.7 27.2H52.75A12.05 12.05 0 0 1 52.75 51.3H46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1"/><path id="pL" d="M46 51H58.25A11.25 11.25 0 0 1 58.25 73.5H36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1"/></svg>`;
+async function goLive(){ const b=$('#fNext'); b.innerHTML=PEN; const pS=b.querySelector('#pS'), pL=b.querySelector('#pL');
  if(RM){ gsap.set([pS,pL],{strokeDashoffset:0}); await sleep(900); }
  else { const tl=gsap.timeline({repeat:1}); tl.to(pS,{strokeDashoffset:0,duration:.55,ease:'std'}).to(pL,{strokeDashoffset:0,duration:.35,ease:'std'}).to([pS,pL],{opacity:0,duration:.2,delay:.15}).set([pS,pL],{opacity:1,strokeDashoffset:1}); await sleep(2200); tl.kill(); }
- b.textContent='Go live'; go(9,1); }
+ b.textContent='Go live'; go(STEPS.indexOf('done'),1); }
 function doneAnim(){ if(RM){ gsap.set('#dK',{strokeDashoffset:0}); return; }
  gsap.fromTo('#dC',{scale:0,transformOrigin:'50% 50%'},{scale:1,...S30}); gsap.to('#dK',{strokeDashoffset:0,duration:.45,ease:'std',delay:.25});
  gsap.fromTo('.rings i',{scale:.9,opacity:.6},{scale:1.6,opacity:0,duration:1.1,ease:'emDec',stagger:.25,delay:.35}); }
 
 /* ---------- reset, demos, fit ---------- */
-function resetAll(){ S=fresh(); $('#flow').innerHTML=''; cur=null; navBusy=false; gsap.set('#sh',{visibility:'hidden'}); gsap.set('#scrim',{opacity:0,pointerEvents:'none'}); $('#fNext').textContent='Next'; return go(0,1); }
+function resetAll(){ S=fresh(); $('#flow').innerHTML=''; cur=null; navBusy=false; gsap.set('#sh,#sms',{visibility:'hidden'}); gsap.set('#scrim',{opacity:0,pointerEvents:'none'}); $('#fNext').dataset.t=''; return go(0,1); }
 $('#reset').addEventListener('click',resetAll);
+$('#signed').addEventListener('change',()=>{ S.signed=$('#signed').checked; });
 $('#rm').addEventListener('change',e=>RM=e.target.checked);
 const F=$('#finger');
 function rectIn(el){const s=$('#scr').getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-s.left)/SC,y:(r.top-s.top)/SC,w:r.width/SC,h:r.height/SC};}
@@ -559,33 +648,39 @@ async function fingerTo(el){ el=typeof el==='string'?$(el):el; const sc=el.close
  if(+gsap.getProperty(F,'opacity')<.5){gsap.set(F,{left:x,top:y+40,scale:1});gsap.to(F,{opacity:1,top:y,duration:.35,ease:'std'});await sleep(380);} else {gsap.to(F,{left:x,top:y,duration:.42,ease:'std'});await sleep(450);} }
 async function tap(el,wait=0){ el=typeof el==='string'?$(el):el; await fingerTo(el); gsap.to(F,{scale:.8,duration:.08,yoyo:true,repeat:1}); await sleep(170); el.click(); if(wait) await sleep(wait); }
 const off=()=>gsap.to(F,{opacity:0,duration:.25});
-const next=()=>tap('#fNext',700);
+const next=(w=750)=>tap('#fNext',w);
+const scrollEnd=()=>new Promise(r=>gsap.to(cur.querySelector('.sc'),{scrollTop:3000,duration:.8,ease:'std',onComplete:r}));
+async function jump(step,pre){ await resetAll(); Object.assign(S,{type:'beauty',name:'Lulit Beauty Salon',area:'Kazanchis',phone:'91 234 5678',first:'Lulit'},pre||{}); await go(STEPS.indexOf(step),1); await sleep(700); }
 const D={
- async about(){ await resetAll(); await sleep(900); await next(); await tap('.type[data-t="all"]',600); await tap('#fOther',900); await tap('.type[data-t="beauty"]',700); await next();
-  await tap('#fName',1000); await tap('#areas button:nth-child(2)',400); await tap('#fAddr',1100); await next();
+ async signup(){ $('#signed').checked=false; await resetAll(); await sleep(1100); await next(); await tap('#fPhone',900); await next(400); while(STEPS[S.step]!=='name'||navBusy) await sleep(100); await sleep(500); await tap('#fFirst',1400); await next(1400); off(); },
+ async about(){ if(STEPS[S.step]!=='i1') await D.signup(); await next();
+  await tap('.type[data-t="all"]',600); await tap('#fOther',900); await tap('.type[data-t="beauty"]',700); await next();
+  await tap('#fName',1100); await tap('#areas button:nth-child(2)',500); await tap('#fAddr',1300); await next();
   await tap('.hr[data-i="5"] .sw',500); await tap('.hr[data-i="0"] .tm',800); await tap('#hO button:nth-child(4)',300); await tap('#hC button:nth-child(3)',300); await tap('#brkSw',400); await tap('#hGo',1100); await tap('#capP',600); off(); },
- async offer(){ if(S.step!==3) await D.about(); await next();
+ async offer(){ if(STEPS[S.step]!=='hours') await D.about(); await next(1600); await next();
   for(let k=0;k<2;k++){ await tap('#addReg',800); await tap('#sN',k?500:800); await tap('#sP',500); await tap('#sGo',900); }
-  await tap('#premSw',800); await tap('#addVip',800); await tap('#sN',700); await tap('#sD button:nth-child(4)',300); await tap('#sP',600); await tap('#sK button:nth-child(1)',250); await tap('#sK button:nth-child(2)',250); await tap('#sK button:nth-child(3)',300); await tap('#sGo',1300);
-  await next(); await tap('#dP',500); await tap('#dM',500); await tap('#dM',600); await tap('#win button:nth-child(1)',500); off(); },
- async finish(){ if(S.step!==5) await D.offer(); await next(); await tap('.bank[data-b="0"]',700); await tap('#fAcct',900); await tap('#fAName',900); await next();
-  await tap('#pProf',1000); await tap('#pCover',1000); await tap('[data-g="0"]',900); await tap('[data-g="1"]',900); await next(); await sleep(900); await tap('#fNext',3400); off(); },
- async other(){ await resetAll(); await sleep(600); await next(); await tap('.type[data-t="all"]',600); await tap('#fOther',1200); off(); },
- async area(){ await resetAll(); S.type='beauty'; await go(2,1); await sleep(700); await tap('#fName',1000); await tap('#areaOther',700); await tap('#fArea',1400); off(); },
- async premium(){ await resetAll(); S.type='beauty'; S.name='Lulit Beauty Salon'; S.area='Kazanchis'; S.svcs=[REG[0].slice(),REG[1].slice()]; await go(4,1); await sleep(700);
-  await tap('#premSw',900); await tap('#addVip',800); await tap('#sN',700); await tap('#sD button:nth-child(4)',300); await tap('#sP',600); await tap('#sK button:nth-child(1)',250); await tap('#sK button:nth-child(2)',300); await tap('#sGo',900); await new Promise(r=>gsap.to(cur.querySelector('.sc'),{scrollTop:2000,duration:.8,ease:'std',onComplete:r})); await sleep(1200); off(); },
- async deposit(){ await resetAll(); S.type='beauty'; S.svcs=[REG[0].slice()]; await go(5,1); await sleep(700); await tap('#dP',600); await tap('#dP',600); await tap('#dSeg button:nth-child(3)',700); await tap('#dP',600); await tap('#dSeg button:nth-child(2)',700); off(); },
- async photos(){ await resetAll(); S.type='beauty'; await go(7,1); await sleep(700); await tap('#pProf',1000); await tap('#pCover',1000); for(let i=0;i<4;i++) await tap(`[data-g="${i}"]`,800); off(); }
+  await tap('#premSw',800); await tap('#addVip',800); await tap('#sN',700); await tap('#sD button:nth-child(4)',300); await tap('#sP',500); await tap('#sK button:nth-child(1)',250); await tap('#sK button:nth-child(2)',250); await tap('#sK button:nth-child(3)',300); await tap('#sGo',900); await scrollEnd(); await sleep(1300);
+  await next(); await tap('#dP',500); await tap('#dM',500); await tap('#dM',600); await tap('#wSeg button:nth-child(2)',600); off(); },
+ async finish(){ if(STEPS[S.step]!=='deposit') await D.offer(); await next(1600); await next();
+  await tap('#pCover',1000); await tap('#pProf',1000); await tap('[data-g="0"]',900); await tap('[data-g="1"]',900); await next(1000); await next(1200); await sleep(600); await tap('#fNext',3400); off(); },
+ async area(){ await jump('place',{name:'',area:null}); await tap('#fName',1100); await tap('#areaOther',700); await tap('#fArea',900); off(); },
+ async premium(){ await jump('services',{svcs:[[...REG[0]],[...REG[1]]]}); await tap('#premSw',900); await tap('#addVip',800); await tap('#sN',700); await tap('#sD button:nth-child(4)',300); await tap('#sP',600); await tap('#sK button:nth-child(1)',250); await tap('#sK button:nth-child(2)',300); await tap('#sGo',900); await scrollEnd(); await sleep(1300); off(); },
+ async deposit(){ await jump('deposit',{svcs:[[...REG[0]]]}); await tap('#dP',600); await tap('#dP',600); await tap('#dSeg button:nth-child(3)',700); await tap('#dP',600); await tap('#dSeg button:nth-child(2)',700); off(); },
+ async photos(){ await jump('photos'); await tap('#pCover',1000); await tap('#pProf',1000); for(let i=0;i<4;i++) await tap(`[data-g="${i}"]`,800); off(); },
+ async payout(){ await jump('payout',{svcs:[[...REG[0]]],photos:{profile:true,cover:true,g:[true,false,false,false]}}); await tap('.bank[data-b="0"]',800); await tap('#fAcct',900); await tap('#fAName',900); await tap('.bank[data-b="1"]',800); await tap('#fAcct',1000); await next(1400); off(); },
+ async skip(){ await jump('payout',{svcs:[[...REG[0]]],photos:{profile:true,cover:true,g:[true,false,false,false]}}); await sleep(400); await next(1400); await scrollEnd(); await sleep(600); await tap('#fNext',3400); off(); }
 };
 const TRIES=[
- ['about','About your business','Kind of business (try Other), name and area, then hours with a lunch break and how many customers at once.'],
- ['offer','What you offer','Two services, premium turned on with its own list: the dark card drops into the preview. Then the deposit with a live birr example.'],
- ['finish','Photos and go live','Bank and account, profile, cover and two more photos, the review page, then Go live with the pen-line B.'],
- ['other','"Other" business','For businesses BOTA has no icon for: one line, "What do you do?"'],
- ['area','Your own area','Not in the list? "Another area" opens one line to type it.'],
- ['premium','Premium on','Turn premium on and add one: the list opens, the dark card shows on the preview only now.'],
+ ['signup','Sign up with a phone','The number, the SMS code fills itself and the boxes turn violet, then a name. Tick "Already signed in" to skip it.'],
+ ['about','Part 1: about your business','The step intro, then kind of business (try Other), name and area, hours with a lunch break, customers at once.'],
+ ['offer','Part 2: what you offer','Two services, premium on with its own list: the dark card drops into the preview. Then the deposit and its birr example.'],
+ ['finish','Part 3: photos, payout, go live','Cover and profile like the real page, payout, the review page, Go live.'],
+ ['area','Your own area','"Another area" opens one line to type it.'],
+ ['premium','Premium on','The list opens, and the dark card shows on the preview only now.'],
  ['deposit','Deposit','Percent up and down, then a fixed amount; the example rolls to the new birr.'],
- ['photos','Photos','A shimmer while it uploads, the photo scales in, the count bar fills.']
+ ['photos','Photos','A shimmer while it uploads, the photo settles in, the count bar fills.'],
+ ['payout','Choose telebirr or a bank','Pick telebirr and fill it in, then change to CBE: the field relabels for an account number.'],
+ ['skip','Skip payout','"Skip for now", the review says "Not set yet", and the last screen offers Add.']
 ];
 $('#tries').innerHTML=TRIES.map(([k,n,d])=>`<li data-k="${k}"><div><b>${n}</b><p>${d}</p></div><button data-k="${k}">Show me</button></li>`).join('');
 let busyRun=false;
@@ -593,7 +688,7 @@ async function run(keys){ if(busyRun) return; busyRun=true; $$('.panel button[da
  for(const k of keys){ $$('#tries li').forEach(l=>l.classList.toggle('on',l.dataset.k===k)); await D[k](); await sleep(300); }
  $$('#tries li').forEach(l=>l.classList.remove('on')); $$('.panel button[data-k],#tour').forEach(b=>b.disabled=false); busyRun=false; }
 $$('#tries button').forEach(b=>b.addEventListener('click',()=>run([b.dataset.k])));
-$('#tour').addEventListener('click',()=>run(['about','offer','finish']));
+$('#tour').addEventListener('click',()=>run(['signup','about','offer','finish']));
 function fit(){ const box=$('#devbox'), avail=Math.min(box.parentElement.clientWidth,440), h=Math.max(480,innerHeight-40);
  SC=Math.min(1,avail/406,h/860); $('#phone').style.transform=`scale(${SC})`; box.style.width=406*SC+'px'; box.style.height=860*SC+'px'; }
 new ResizeObserver(fit).observe(document.body); fit();

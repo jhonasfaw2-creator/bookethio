@@ -372,6 +372,13 @@ Prototype: `docs/design/prototypes/provider.html`. Open listing: any business th
 
 New on the server: an "Other" category with its own name; a premium flag and included items on services.
 
+**v2 (owner, 2026-12-12):**
+- Sign-up with a phone number and SMS code comes first, using the same fields as the customer sign-in. One account: someone who already books skips it.
+- Each part opens with an intro screen ("Step 1: Tell us about your business").
+- **Payout is optional.** The button reads "Skip for now" until telebirr or a bank is picked. The review and the "You're on BOTA" screen remind the owner, and they can edit it any time in You › Business › Payout.
+- Photos are laid out like the real page: the cover with the profile circle over its corner, then 4 more.
+- Spacing and type match the customer side: 20 px margins, 30 px titles, 16 px body, 52 px pill buttons.
+
 ### Sign-in, Airbnb style (proposed 2026-12-11)
 
 It replaces the old phone, code and profile screens.

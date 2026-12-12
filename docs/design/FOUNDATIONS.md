@@ -385,7 +385,7 @@ Prototype: `docs/design/prototypes/provider-home.html`. **One app, two sides** (
 
 - **Today:**
   - A "Taking bookings" pill pauses new bookings (`acceptingBookings`).
-  - A summary line, then a late customer with "Did they come?": They came, or No-show (allowed 15 minutes after the start). The no-show sheet states the deposit share kept after BOTA's 10%, and that the customer can dispute within 24 hours.
+  - A summary line, then a late customer with "Did they come?": They came, or No-show (allowed 15 minutes after the start). The no-show sheet says the deposit stays the business's (BOTA's 10% is taken once, when the customer books, never at no-show), and that the customer can dispute within 24 hours.
   - "Next up": Check in opens 15 minutes before the start, with the 4 code numbers or without them. Then Mark done.
   - "With you now", then a timeline with a now line and the lunch break, then "Earlier".
 - **Earnings:** the business's share of deposits for the week or month as violet bars, where Chapa pays it (or "is waiting" with Add if payout isn't set), and recent deposits. Money paid at the place isn't counted. An earnings summary endpoint is **new on the server**.

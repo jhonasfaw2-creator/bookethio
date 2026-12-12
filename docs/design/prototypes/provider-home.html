@@ -285,7 +285,7 @@ code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
    <tbody>
     <tr><td>Check in</td><td>From 15 minutes before the start. The owner can ask for the 4 numbers in the customer's code, or skip it. The booking becomes "with you now".</td></tr>
     <tr><td>Mark done</td><td>After the start. The customer is then asked to rate the visit.</td></tr>
-    <tr><td>No-show</td><td>From 15 minutes after the start (the late customer's grace). The business keeps the deposit, less BOTA's 10%. The customer is told and can say "I was there" within 24 hours.</td></tr>
+    <tr><td>No-show</td><td>From 15 minutes after the start (the late customer's grace). Nothing is taken: BOTA's 10% came off when the customer booked, and the business's share stays. The customer is told and can say "I was there" within 24 hours.</td></tr>
     <tr><td>They came</td><td>Same as check in, for someone who arrived late.</td></tr>
     <tr><td>Pause bookings</td><td>Stops new bookings; today's stay. (<code>acceptingBookings</code>)</td></tr>
     <tr><td>Earnings</td><td>The business's share of deposits and kept no-show deposits. What customers pay at the place isn't counted. <b>New on the server</b>: an earnings summary.</td></tr>
@@ -412,7 +412,7 @@ function todayHTML(){ const live=B.filter(b=>!['NS'].includes(b.st)), dep=B.redu
 const pausedHTML=()=>`<div class="paused">${ph('pause:fill',20)}<div class="m"><b>New bookings are paused</b>Today's bookings stay as they are.</div><button id="resume">Resume</button></div>`;
 function timeline(rest){ const rows=rest.map(b=>({m:b.min,h:trRow(b)})); rows.push({m:750,h:`<div class="tr brk"><span class="tm">12:30</span><span class="dot"></span><div class="m"><b>Lunch break</b><span>Until 13:30</span></div></div>`}); return rows.sort((a,b)=>a.m-b.m).map(r=>r.h).join(''); }
 function trRow(b){ const tag=b.st==='DONE'?'<span class="chip">Done</span>':b.st==='NS'?'<span class="chip">No-show</span>':b.vip?`<span class="chip dk">${ph('crown-simple:fill',12)}Premium</span>`:'';
- return `<div class="tr${b.st==='DONE'?' done':''}${b.st==='NS'?' ns':''}" data-id="${b.id}"><span class="tm">${hm(b.min)}</span><span class="dot"></span><div class="m"><b>${b.name}</b><span>${b.svc} · ${b.dur} min${b.st==='NS'?` · ${fmt(share(b.dep))} kept`:''}</span></div>${tag}</div>`; }
+ return `<div class="tr${b.st==='DONE'?' done':''}${b.st==='NS'?' ns':''}" data-id="${b.id}"><span class="tm">${hm(b.min)}</span><span class="dot"></span><div class="m"><b>${b.name}</b><span>${b.svc} · ${b.dur} min${b.st==='NS'?' · deposit kept':''}</span></div>${tag}</div>`; }
 function heroIn(b){ const inn=b.st==='IN', open=NOW>=b.min-15, mins=b.min-NOW;
  const rel=inn?`<span class="since" id="since">With you since ${b.since}</span>`:`<span class="chip v" id="rel">${mins>0?(mins<60?`in ${mins} min`:`in ${Math.floor(mins/60)} h ${mins%60} min`):'now'}</span>`;
  return `<div class="when"><b id="hT">${hm(b.min)}</b>${rel}</div>
@@ -437,12 +437,12 @@ function openPause(){ openSheet(`<h3>Pause new bookings?</h3><p>Customers can't 
  $('#pYes').addEventListener('click',async()=>{ await closeSheet(); paused=true; $('#pause').classList.add('off'); roll($('#pauseT'),'Paused'); $('#pausedBox').innerHTML=pausedHTML(); $('#resume').addEventListener('click',resume); if(!RM) gsap.from('#pausedBox .paused',{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginTop:0,duration:.4,ease:'emDec'}); toast('Paused. Nobody can book a new time.'); }); }
 async function resume(){ paused=false; $('#pause').classList.remove('off'); roll($('#pauseT'),'Taking bookings'); const p=$('#pausedBox .paused'); if(p&&!RM) await new Promise(r=>gsap.to(p,{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginTop:0,duration:.3,ease:'emAcc',onComplete:r})); $('#pausedBox').innerHTML=''; toast('Taking bookings again.'); }
 function openNoShow(b){ openSheet(`<h3>Mark ${b.name.split(' ')[0]} as a no-show?</h3><p>${b.svc} at ${hm(b.min)}. It's past the 15 minutes we give late customers.</p>
- <div class="box2">${ph('hand-coins:fill',20)}<span>You keep the deposit: <b>${fmt(share(b.dep))}</b> after BOTA's 10%.</span></div>
+ <div class="box2">${ph('hand-coins:fill',20)}<span>The <b>${fmt(share(b.dep))}</b> you got from the deposit stays yours.</span></div>
  <div class="box2 n" style="margin-top:10px">${ph('chat-circle-text:fill',20)}<span>${b.name.split(' ')[0]} gets a message and has 24 hours to say they were there. If they do, we check with you first.</span></div>
  <div class="twob"><button class="line2" id="nNo">Not yet</button><button class="ink" id="nYes">Mark no-show</button></div>`);
  $('#nNo').addEventListener('click',closeSheet);
  $('#nYes').addEventListener('click',async()=>{ await closeSheet(); const c=$(`.late[data-id="${b.id}"]`); if(c&&!RM) await new Promise(r=>gsap.to(c,{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginTop:0,borderWidth:0,duration:.4,ease:'emAcc',onComplete:r}));
-  b.st='NS'; renderToday(false); const row=$(`#tS .tr[data-id="${b.id}"]`); if(row&&!RM) gsap.fromTo(row,{opacity:0,x:30},{opacity:1,x:0,duration:.45,ease:'emDec'}); toast(`Marked. ${fmt(share(b.dep))} is yours.`); }); }
+  b.st='NS'; renderToday(false); const row=$(`#tS .tr[data-id="${b.id}"]`); if(row&&!RM) gsap.fromTo(row,{opacity:0,x:30},{opacity:1,x:0,duration:.45,ease:'emDec'}); toast('Marked. The deposit stays yours.'); }); }
 async function came(b){ const c=$(`.late[data-id="${b.id}"]`); if(c&&!RM) await new Promise(r=>gsap.to(c,{height:0,opacity:0,paddingTop:0,paddingBottom:0,marginTop:0,borderWidth:0,duration:.4,ease:'emAcc',onComplete:r}));
  b.st='IN'; b.since='10:21'; renderToday(false); const n=$(`.now[data-id="${b.id}"]`); if(n&&!RM) gsap.fromTo(n,{opacity:0,y:10},{opacity:1,y:0,...S15}); toast(`${b.name} checked in.`); }
 async function finish(b,el){ if(el&&!RM) await new Promise(r=>gsap.to(el,{height:0,opacity:0,paddingTop:0,paddingBottom:0,duration:.35,ease:'emAcc',onComplete:r})); b.st='DONE'; renderToday(false); toast(`Done. ${b.name} will be asked to rate the visit.`); }
@@ -553,7 +553,7 @@ const D={
 };
 const TRIES=[
  ['switch','Switch to your business','From the customer You tab: the B writes itself, then the business tabs rise in.'],
- ['noshow','Mark a no-show','Hana is 20 minutes late. The sheet says the deposit share you keep and that Hana can dispute it; the card folds into "Earlier".'],
+ ['noshow','Mark a no-show','Hana is 20 minutes late. The sheet says the deposit stays yours and that Hana can dispute it; the card folds into "Earlier".'],
  ['came','They came','The late card turns into "With you now".'],
  ['checkin','Check in and done','Check in Bethlehem with the 4 code numbers, Mark done; Rahel moves up and Check in waits until 15 minutes before.'],
  ['pause','Pause new bookings','For a full or closed day. Today\'s bookings stay.'],

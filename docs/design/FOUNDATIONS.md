@@ -222,7 +222,7 @@ Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source se
 Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt62aAHBtjVaZzZcXB). It is live, so you can scroll, tap, press and hold, and swipe it, and it has guided demos. Source: `docs/design/prototypes/home.html`.
 
 **Layout (v3, 2026-12-12; the owner's reference image is a starting point, not a copy):**
-- A short violet band: location in a glass pill, a glass bell, the avatar, then a greeting ("Selam, Hana" / "What would you like to book today?").
+- A short violet band: location in a glass pill, a glass bell, the avatar, then a one-line greeting ("Selam, Hana. What can we book?"). The band was shortened by a third so the next booking and all categories fit on the first screen.
 - The search field ("Search services, places or areas") sits on the band's bottom edge, half violet, half white.
 - The promo box and its illustration are removed.
 - Your next booking.
@@ -246,7 +246,7 @@ Prototype: [BOTA Home: interaction prototype](https://claude.ai/artifact/KH46Kt6
 - One colour per kind of business: barber slate, beauty pink, spa green, clinic blue, dental cyan, fitness orange, car care indigo, photo red, tutoring amber, More violet.
 - Used for the categories, the search Browse grid and photo placeholders. Glyph shapes come from Phosphor fill (MIT).
 - In Flutter, export each icon once as an SVG asset with the blur baked in, drawn with `flutter_svg`, so there is no live blur cost.
-- Tab bar: the selected tab sits in a brighter glass lens instead of a violet pill. Home and Bookings are solid glyphs filled with their colour gradient (violet, blue), grey when not selected, with a bounce on selection. You is the user's avatar.
+- Tab bar: the selected tab sits in a brighter glass lens instead of a violet pill. Home and Bookings are solid glyphs filled with the violet gradient, grey when not selected, with a bounce on selection. You is the user's avatar.
 - Small glyphs (bell, back, share) stay Phosphor 2.1.1 (MIT).
 
 **The owner's ideas, checked:**

@@ -44,11 +44,34 @@ class FirebasePushTokens implements PushTokens {
         settings.authorizationStatus == AuthorizationStatus.provisional;
   }
 
+  final StreamController<String> _addresses =
+      StreamController<String>.broadcast();
+  StreamSubscription<String>? _fids;
+  StreamSubscription<String>? _refreshes;
+
+  /// Gets this phone's push address: the registration token (FCM's
+  /// standard path, which the other apps on the owner's A06 use), or the
+  /// installation ID if the app is ever switched to that mode. The server
+  /// tells the two apart (`pushTarget`).
   @override
-  Future<void> register() => FirebaseMessaging.instance.register();
+  Future<void> register() async {
+    final FirebaseMessaging fcm = FirebaseMessaging.instance;
+    _fids ??= fcm.onRegistered.listen(_addresses.add);
+    try {
+      // ignore: deprecated_member_use
+      final String? token = await fcm.getToken();
+      if (token == null) throw StateError('No push token');
+      _addresses.add(token);
+      // ignore: deprecated_member_use
+      _refreshes ??= fcm.onTokenRefresh.listen(_addresses.add);
+    } catch (e) {
+      debugPrint('Push token unavailable, trying the installation ID: $e');
+      await fcm.register();
+    }
+  }
 
   @override
-  Stream<String> get onRegistered => FirebaseMessaging.instance.onRegistered;
+  Stream<String> get onRegistered => _addresses.stream;
 }
 
 /// Push notifications for the signed-in account.

@@ -7,12 +7,10 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Pushes that name no channel use the Bookings channel too. -->
-        <!-- Register for push by Firebase Installation ID, which replaces the
-             deprecated registration token:
-             https://firebase.google.com/docs/cloud-messaging/android/client -->
-        <meta-data
-            android:name="firebase_messaging_installation_id_enabled"
-            android:value="true" />
+        <!-- Push uses the registration token. The newer Firebase Installation
+             ID mode ("firebase_messaging_installation_id_enabled") failed on a
+             Samsung A06 with "FCM Registration failed!" and switches the token
+             off, so it stays off until it works on every phone we test. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="bookings" />

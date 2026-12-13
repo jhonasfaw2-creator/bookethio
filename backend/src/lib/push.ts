@@ -68,7 +68,7 @@ export class FcmPushSender implements PushSender {
         method: 'POST',
         data: {
           message: {
-            fid: token,
+            ...pushTarget(token),
             notification: { title: message.title, body: message.body },
             data: message.data,
             android: { priority: 'high', notification: { channel_id: 'bookings' } },
@@ -83,6 +83,17 @@ export class FcmPushSender implements PushSender {
       throw err;
     }
   }
+}
+
+/**
+ * Where FCM should deliver: a Firebase Installation ID goes in `fid`, a registration token in
+ * `token`. The app uses the FID when `register()` works and falls back to `getToken()` on phones
+ * where it fails (seen on a Samsung A06: "FCM Registration failed!"). An FID is always 22
+ * characters of [A-Za-z0-9_-] (firebase.google.com/docs/projects/manage-installations); a
+ * registration token is far longer and contains a colon.
+ */
+export function pushTarget(token: string): { fid: string } | { token: string } {
+  return /^[A-Za-z0-9_-]{22}$/.test(token) ? { fid: token } : { token };
 }
 
 /** Reads FCM_SERVICE_ACCOUNT: the key file's JSON, as is or base64-encoded. */

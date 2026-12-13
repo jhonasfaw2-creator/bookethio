@@ -77,6 +77,14 @@ final class BotaIcons {
     fontFamily: _fill,
   );
   static const IconData calendarDotsFill = IconData(0xe7b4, fontFamily: _fill);
+  static const IconData alarmFill = IconData(0xe006, fontFamily: _fill);
+  static const IconData arrowsClockwiseFill = IconData(
+    0xe094,
+    fontFamily: _fill,
+  );
+  static const IconData calendarXFill = IconData(0xe10c, fontFamily: _fill);
+  static const IconData gavelFill = IconData(0xea32, fontFamily: _fill);
+  static const IconData gearSixFill = IconData(0xe272, fontFamily: _fill);
   static const IconData questionFill = IconData(0xe3e8, fontFamily: _fill);
   static const IconData signOutFill = IconData(0xe42a, fontFamily: _fill);
   static const IconData trashFill = IconData(0xe4a6, fontFamily: _fill);

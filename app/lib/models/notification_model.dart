@@ -22,6 +22,17 @@ class AppNotification {
 
   bool get isRead => readAt != null;
 
+  /// The same notice, read at [at] (shown read before the server answers).
+  AppNotification readNow(DateTime at) => AppNotification(
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    createdAt: createdAt,
+    bookingId: bookingId,
+    readAt: at,
+  );
+
   factory AppNotification.fromApi(Map<String, dynamic> json) {
     return AppNotification(
       id: json['id'] as String,

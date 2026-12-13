@@ -54,7 +54,9 @@ void main() {
       _n('b', DateTime(2026, 12, 12, 10), read: true),
     ]);
     await tester.pumpWidget(
-      MaterialApp(home: NotificationsScreen(api: api, now: () => _now)),
+      MaterialApp(
+        home: NotificationsScreen(api: api, now: () => _now),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Today'), findsOneWidget);

@@ -1,61 +1,162 @@
-import '../services/photo_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/app_motion.dart';
+import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
+import '../design_system/widgets/glass_icon.dart';
+import '../design_system/widgets/grouped_fields.dart';
+import '../design_system/widgets/pen_loader.dart';
+import '../models/provider_models.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/photo_picker.dart';
 import '../services/provider_api.dart';
-import 'provider_root_shell.dart';
+import '../services/side_preference.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/location_selector_bar.dart' show DeliveryArea;
+import 'provider_root_shell.dart';
 
-// -----------------------------------------------------------------------------
-// ONBOARDING DATA (local UI state)
-// -----------------------------------------------------------------------------
-class ServiceItem {
-  String id;
-  String name;
-  int durationMinutes;
-  double priceETB;
+/// A kind of business the server knows, with its glass icon.
+typedef BusinessKind = ({String id, String name, GlassKind glass});
 
-  ServiceItem({
-    required this.id,
-    required this.name,
-    required this.durationMinutes,
-    required this.priceETB,
-  });
+const List<BusinessKind> kBusinessKinds = <BusinessKind>[
+  (id: 'barber', name: 'Barber', glass: GlassKind.barber),
+  (id: 'beauty', name: 'Beauty', glass: GlassKind.beauty),
+  (id: 'fitness', name: 'Fitness', glass: GlassKind.fitness),
+  (id: 'medical', name: 'Clinic', glass: GlassKind.clinic),
+  (id: 'auto', name: 'Car care', glass: GlassKind.car),
+  (id: 'photography', name: 'Photography', glass: GlassKind.photo),
+  (id: 'cleaning', name: 'Cleaning', glass: GlassKind.home),
+  (id: 'moving', name: 'Moving', glass: GlassKind.all),
+];
+
+/// One service on the menu, before the business exists.
+class DraftService {
+  const DraftService(this.name, this.minutes, this.priceETB);
+
+  final String name;
+  final int minutes;
+  final double priceETB;
 }
 
-class ProviderOnboardingData {
-  // Step 1
-  String businessName = '';
-  String category = 'barber';
-  String phoneNumber = '';
-  String description = '';
-  String location = 'Bole, Addis Ababa';
+/// Everything the three parts collect, sent in one go at Go live.
+class SignUpDraft {
+  String? kind;
+  String name = '';
+  String? area;
+  String otherArea = '';
+  String street = '';
+  String phone = '';
 
-  // Step 2: an optional cover photo, uploaded once the business exists.
-  PickedPhoto? coverPhoto;
+  /// Monday first, as the week reads on the screen.
+  final List<bool> openDays = <bool>[true, true, true, true, true, true, false];
+  TimeOfDay opens = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay closes = const TimeOfDay(hour: 19, minute: 0);
+  bool lunch = false;
+  TimeOfDay lunchFrom = const TimeOfDay(hour: 12, minute: 30);
+  TimeOfDay lunchTo = const TimeOfDay(hour: 13, minute: 30);
+  int capacity = 1;
 
-  // Step 3
-  List<ServiceItem> services = [];
+  final List<DraftService> services = <DraftService>[];
+  bool fixedDeposit = false;
+  int percent = 20;
+  int fixedETB = 100;
+  int cancelHours = 24;
 
-  // Step 4
-  List<String> workingDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  TimeOfDay openingTime = const TimeOfDay(hour: 8, minute: 30);
-  TimeOfDay closingTime = const TimeOfDay(hour: 19, minute: 0);
-  bool enableLunchBreak = true;
-  TimeOfDay breakStart = const TimeOfDay(hour: 13, minute: 0);
-  TimeOfDay breakEnd = const TimeOfDay(hour: 14, minute: 0);
-  List<String> daysOff = ['Sun'];
+  PayoutBank? bank;
+  String accountNumber = '';
+  String accountName = '';
+
+  PickedPhoto? cover;
+  PickedPhoto? face;
+  final List<PickedPhoto> more = <PickedPhoto>[];
+
+  String get location =>
+      area == null ? otherArea.trim() : (area == '' ? otherArea.trim() : area!);
+
+  DepositSetting get deposit => fixedDeposit
+      ? DepositSetting.fixed(fixedETB)
+      : DepositSetting.percent(percent);
+
+  bool get hasPayout =>
+      bank != null &&
+      accountNumber.trim().length >= 6 &&
+      accountName.trim().length >= 2;
+
+  /// Monday = 1 … Sunday = 0, as the server counts.
+  static int dayOfWeek(int mondayFirst) => (mondayFirst + 1) % 7;
+
+  static String hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  static int mins(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  String? get hoursProblem {
+    if (!openDays.contains(true)) return 'Pick at least one open day.';
+    if (mins(opens) >= mins(closes)) return 'Closing must be after opening.';
+    if (lunch &&
+        !(mins(lunchFrom) > mins(opens) &&
+            mins(lunchFrom) < mins(lunchTo) &&
+            mins(lunchTo) < mins(closes))) {
+      return 'The lunch break must fit inside opening hours.';
+    }
+    return null;
+  }
+
+  List<Map<String, dynamic>> workingHours() => <Map<String, dynamic>>[
+    for (int i = 0; i < 7; i++)
+      if (openDays[i])
+        <String, dynamic>{
+          'dayOfWeek': dayOfWeek(i),
+          'openTime': hhmm(opens),
+          'closeTime': hhmm(closes),
+          if (lunch) 'breakStart': hhmm(lunchFrom),
+          if (lunch) 'breakEnd': hhmm(lunchTo),
+        },
+  ];
 }
 
-// -----------------------------------------------------------------------------
-// PROVIDER ONBOARDING SCREEN
-// -----------------------------------------------------------------------------
+enum _Step {
+  intro1,
+  kind,
+  place,
+  hours,
+  intro2,
+  services,
+  deposit,
+  intro3,
+  payout,
+  photos,
+  review,
+}
+
+const List<List<_Step>> _parts = <List<_Step>>[
+  <_Step>[_Step.intro1, _Step.kind, _Step.place, _Step.hours],
+  <_Step>[_Step.intro2, _Step.services, _Step.deposit],
+  <_Step>[_Step.intro3, _Step.payout, _Step.photos, _Step.review],
+];
+
+const List<String> _weekdays = <String>[
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+/// Listing a business, in three parts with intros, progress, Back and Next
+/// (the Airbnb host pattern, from the approved provider sign-up v2). The
+/// business is created only at Go live, then the deposit, payout and photos
+/// are saved to it.
 class ProviderOnboardingScreen extends StatefulWidget {
-  final VoidCallback? onSetupComplete;
-
   const ProviderOnboardingScreen({super.key, this.onSetupComplete});
+
+  final VoidCallback? onSetupComplete;
 
   @override
   State<ProviderOnboardingScreen> createState() =>
@@ -63,190 +164,138 @@ class ProviderOnboardingScreen extends StatefulWidget {
 }
 
 class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
-  int _currentStep = 0;
-  final int _totalSteps = 5;
-  final ProviderOnboardingData _data = ProviderOnboardingData();
-  final _infoFormKey = GlobalKey<FormState>();
-  bool _publishing = false;
+  final SignUpDraft _d = SignUpDraft();
+  _Step _step = _Step.intro1;
+  bool _forward = true;
 
-  // ── Navigation ────────────────────────────────────────────────────────────
-  void _nextStep() {
-    if (_currentStep == 0) {
-      if (!_infoFormKey.currentState!.validate()) return;
-      _infoFormKey.currentState!.save();
-    }
-    if (_currentStep < _totalSteps - 1) {
-      setState(() => _currentStep++);
-    }
+  late final TextEditingController _name = TextEditingController();
+  late final TextEditingController _otherArea = TextEditingController();
+  late final TextEditingController _street = TextEditingController();
+  late final TextEditingController _phone = TextEditingController(
+    text: _localPhone(AuthService.instance.session?.phoneNumber),
+  );
+  late final TextEditingController _account = TextEditingController();
+  late final TextEditingController _holder = TextEditingController();
+
+  List<PayoutBank>? _banks;
+  bool _banksFailed = false;
+
+  static String _localPhone(String? e164) {
+    if (e164 == null) return '';
+    return e164.startsWith('+251') ? '0${e164.substring(4)}' : e164;
   }
 
-  void _prevStep() {
-    if (_currentStep > 0) setState(() => _currentStep--);
+  @override
+  void initState() {
+    super.initState();
+    for (final TextEditingController c in <TextEditingController>[
+      _name,
+      _otherArea,
+      _street,
+      _phone,
+      _account,
+      _holder,
+    ]) {
+      c.addListener(_sync);
+    }
+    _sync();
+    _loadBanks();
   }
 
-  void _goToStep(int i) => setState(() => _currentStep = i);
-
-  // ── Publish ───────────────────────────────────────────────────────────────
-  Future<void> _publishBusiness() async {
-    debugPrint('🔵 [publish] tapped. step=$_currentStep');
-
-    // Never call `_infoFormKey.currentState` here. By step 5 the Step 1 Form
-    // is unmounted, so `currentState` is null. All data was already saved
-    // into `_data` when the user left step 0.
-
-    if (_data.businessName.trim().isEmpty) {
-      debugPrint('❌ [publish] business name empty');
-      setState(() => _currentStep = 0);
-      _snack('Please enter a business name.');
-      return;
+  @override
+  void dispose() {
+    for (final TextEditingController c in <TextEditingController>[
+      _name,
+      _otherArea,
+      _street,
+      _phone,
+      _account,
+      _holder,
+    ]) {
+      c.dispose();
     }
+    super.dispose();
+  }
 
-    if (_data.phoneNumber.trim().isEmpty) {
-      debugPrint('❌ [publish] phone number empty');
-      setState(() => _currentStep = 0);
-      _snack('Please enter a phone number.');
-      return;
-    }
+  void _sync() => setState(() {
+    _d
+      ..name = _name.text
+      ..otherArea = _otherArea.text
+      ..street = _street.text
+      ..phone = _phone.text
+      ..accountNumber = _account.text
+      ..accountName = _holder.text;
+  });
 
-    final e164 = AuthService.normalizeEthiopianPhone(_data.phoneNumber);
-    debugPrint('📞 [publish] normalized phone: $e164');
-    if (e164 == null) {
-      debugPrint('❌ [publish] phone normalization failed');
-      setState(() => _currentStep = 0);
-      _snack('Enter a valid Ethiopian phone number.');
-      return;
-    }
-
-    debugPrint('📋 [publish] services count: ${_data.services.length}');
-    if (_data.services.isEmpty) {
-      setState(() => _currentStep = 2);
-      _snack('Add at least one service before publishing.');
-      return;
-    }
-
-    setState(() => _publishing = true);
-
+  Future<void> _loadBanks() async {
     try {
-      debugPrint('🚀 [publish] calling ProviderApi.createBusiness…');
-      final profile = await ProviderApi.instance.createBusiness(
-        businessName: _data.businessName.trim(),
-        categoryId: _data.category,
-        phone: e164,
-        location: _data.location,
-        description: _data.description.trim().isEmpty
-            ? null
-            : _data.description.trim(),
-        openTime: _data.openingTime.hour,
-        closeTime: _data.closingTime.hour,
-        services: [
-          for (final s in _data.services)
-            {
-              'name': s.name,
-              'durationMins': s.durationMinutes,
-              'priceETB': s.priceETB,
-            },
-        ],
-        workingHours: _buildWorkingHoursPayload(),
-      );
-      debugPrint('✅ [publish] created business id=${profile.id}');
-
-      final cover = _data.coverPhoto;
-      if (cover != null) {
-        try {
-          await ProviderApi.instance.setCover(cover.bytes, cover.filename);
-        } on ApiException {
-          // The business exists; the photo can be added from Business → Photos.
-          _snack('Business created. Add the cover photo again from Photos.');
-        }
-      }
-
-      if (!mounted) return;
-      setState(() => _publishing = false);
-      _goToProviderShell();
-    } on ApiException catch (e) {
-      debugPrint(
-        '❌ [publish] ApiException ${e.statusCode} ${e.code}: ${e.message}',
-      );
-
-      // The backend returns per-field failures under `details` for
-      // VALIDATION_ERROR, but the top-level message is always the generic
-      // "Validation failed". Print every field so the real cause is visible.
-      final details = e.details;
-      if (details != null && details.isNotEmpty) {
-        debugPrint('📋 [publish] validation details:');
-        for (final entry in details.entries) {
-          debugPrint('${entry.key}: ${entry.value}');
-        }
-      }
-
-      if (!mounted) return;
-      setState(() => _publishing = false);
-
-      // Already has a business — send them to the shell instead of an error.
-      if (e.code == 'BUSINESS_EXISTS') {
-        Navigator.of(context).pushAndRemoveUntil(
-          AppPageRoute<void>(builder: (_) => const ProviderRootShell()),
-          (Route<dynamic> route) => false,
-        );
-        return;
-      }
-
-      if (details != null && details.isNotEmpty) {
-        final fieldMessages = details.entries
-            .map((entry) {
-              final value = entry.value;
-              final text = value is List ? value.join('; ') : '$value';
-              return '${entry.key}: $text';
-            })
-            .join('\n');
-        _snack('${e.message}\n$fieldMessages');
-      } else {
-        _snack(e.message);
-      }
-    } catch (e) {
-      debugPrint('❌ [publish] unexpected error: $e');
-      if (!mounted) return;
-      setState(() => _publishing = false);
-      _snack('Something went wrong: $e');
+      final List<PayoutBank> banks = await ProviderApi.instance
+          .listPayoutBanks();
+      if (mounted) setState(() => _banks = banks);
+    } catch (_) {
+      if (mounted) setState(() => _banksFailed = true);
     }
   }
 
-  List<Map<String, dynamic>> _buildWorkingHoursPayload() {
-    const weekdayIndex = {
-      'Mon': 1,
-      'Tue': 2,
-      'Wed': 3,
-      'Thu': 4,
-      'Fri': 5,
-      'Sat': 6,
-      'Sun': 0,
-    };
+  int get _part => _parts.indexWhere((p) => p.contains(_step));
 
-    String fmt(TimeOfDay t) =>
-        '${t.hour.toString().padLeft(2, '0')}:'
-        '${t.minute.toString().padLeft(2, '0')}';
+  bool get _canNext => switch (_step) {
+    _Step.kind => _d.kind != null,
+    _Step.place =>
+      _d.name.trim().length >= 2 &&
+          _d.location.length >= 2 &&
+          AuthService.normalizeEthiopianPhone(_d.phone) != null,
+    _Step.hours => _d.hoursProblem == null,
+    _Step.services => _d.services.isNotEmpty,
+    _Step.photos => _d.cover != null,
+    _ => true,
+  };
 
-    return [
-      for (final day in _data.workingDays)
-        {
-          'dayOfWeek': weekdayIndex[day] ?? 1,
-          'openTime': fmt(_data.openingTime),
-          'closeTime': fmt(_data.closingTime),
-          if (_data.enableLunchBreak) ...{
-            'breakStart': fmt(_data.breakStart),
-            'breakEnd': fmt(_data.breakEnd),
-          },
-        },
-    ];
+  String get _nextLabel => switch (_step) {
+    _Step.intro1 || _Step.intro2 || _Step.intro3 => 'Start',
+    _Step.payout => _d.hasPayout ? 'Next' : 'Skip for now',
+    _Step.review => 'Go live',
+    _ => 'Next',
+  };
+
+  void _go(_Step to) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _forward = to.index > _step.index;
+      _step = to;
+    });
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _next() {
+    if (_step == _Step.review) {
+      _goLive();
+      return;
+    }
+    _go(_Step.values[_step.index + 1]);
   }
 
-  void _goToProviderShell() {
+  void _back() {
+    if (_step == _Step.intro1) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _go(_Step.values[_step.index - 1]);
+  }
+
+  Future<void> _goLive() async {
+    await Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: true,
+        pageBuilder: (_, _, _) => GoLiveScreen(draft: _d, onDone: _finish),
+        transitionsBuilder: (_, Animation<double> a, _, Widget child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
+  }
+
+  Future<void> _finish() async {
+    await SidePreference.instance.save(AppSide.business);
+    if (!mounted) return;
     if (widget.onSetupComplete != null) {
       widget.onSetupComplete!();
       return;
@@ -257,966 +306,1605 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
     );
   }
 
-  // ── Build ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    final bool reduce = AppMotion.reduceMotionOf(context);
+    return PopScope(
+      canPop: _step == _Step.intro1,
+      onPopInvokedWithResult: (bool didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
         backgroundColor: AppColors.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: _currentStep > 0
-            ? IconButton(
-                tooltip: 'Back',
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textPrimary,
-                ),
-                onPressed: _publishing ? null : _prevStep,
-              )
-            : IconButton(
-                tooltip: 'Close',
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.textPrimary,
-                ),
-                onPressed: _publishing ? null : () => Navigator.pop(context),
-              ),
-        title: Text(
-          'Step ${_currentStep + 1} of $_totalSteps',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          _buildProgressHeader(),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: _buildCurrentStepContent(),
-            ),
-          ),
-          _buildBottomNavigationBar(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressHeader() {
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: List.generate(_totalSteps, (index) {
-              final passed = index <= _currentStep;
-              return Expanded(
-                child: Container(
-                  height: 4,
-                  margin: EdgeInsets.only(
-                    right: index == _totalSteps - 1 ? 0 : 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: passed ? AppColors.primary : AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _getStepTitle(_currentStep),
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _getStepTitle(int step) {
-    switch (step) {
-      case 0:
-        return 'Business Information';
-      case 1:
-        return 'Business Photos';
-      case 2:
-        return 'Services & Pricing';
-      case 3:
-        return 'Working Hours';
-      case 4:
-        return 'Finish Setup';
-      default:
-        return '';
-    }
-  }
-
-  Widget _buildCurrentStepContent() {
-    switch (_currentStep) {
-      case 0:
-        return _buildStep1Info();
-      case 1:
-        return _buildStep2Photos();
-      case 2:
-        return _buildStep3Services();
-      case 3:
-        return _buildStep4Hours();
-      case 4:
-        return _buildStep5Summary();
-      default:
-        return const SizedBox();
-    }
-  }
-
-  // ── STEP 1 ────────────────────────────────────────────────────────────────
-  Widget _buildStep1Info() {
-    // Categories should be loaded dynamically, but for now using ID-name map
-    final categories = const [
-      {'id': 'barber', 'name': 'Barber'},
-      {'id': 'beauty', 'name': 'Beauty'},
-      {'id': 'fitness', 'name': 'Fitness'},
-      {'id': 'medical', 'name': 'Medical'},
-      {'id': 'auto', 'name': 'Auto'},
-      {'id': 'photography', 'name': 'Photography'},
-      {'id': 'cleaning', 'name': 'Cleaning'},
-    ];
-
-    return Form(
-      key: _infoFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildInputLabel('Business Name'),
-          TextFormField(
-            initialValue: _data.businessName,
-            decoration: _inputDecoration('e.g. Master Cut Barber Shop'),
-            validator: (v) =>
-                v == null || v.trim().isEmpty ? 'Enter business name' : null,
-            onSaved: (v) => _data.businessName = v!.trim(),
-          ),
-          const SizedBox(height: 16),
-          _buildInputLabel('Category'),
-          DropdownButtonFormField<String>(
-            initialValue: _data.category,
-            decoration: _inputDecoration('Select category'),
-            items: categories
-                .map(
-                  (cat) => DropdownMenuItem(
-                    value: cat['id'],
-                    child: Text(cat['name']!),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) => setState(() => _data.category = v!),
-          ),
-          const SizedBox(height: 16),
-          _buildInputLabel('Phone Number'),
-          TextFormField(
-            initialValue: _data.phoneNumber,
-            keyboardType: TextInputType.phone,
-            decoration: _inputDecoration('9XX XXX XXX or +2519XXXXXXXX'),
-            validator: (v) =>
-                AuthService.normalizeEthiopianPhone(v ?? '') == null
-                ? 'Enter a valid Ethiopian phone'
-                : null,
-            onSaved: (v) => _data.phoneNumber = v!.trim(),
-          ),
-          const SizedBox(height: 16),
-          _buildInputLabel('Location / Area'),
-          DropdownButtonFormField<String>(
-            initialValue: _data.location,
-            decoration: _inputDecoration('Select location'),
-            items: const [
-              DropdownMenuItem(
-                value: 'Bole, Addis Ababa',
-                child: Text('📍 Bole, Addis Ababa'),
-              ),
-              DropdownMenuItem(
-                value: 'Kazanchis, Addis Ababa',
-                child: Text('📍 Kazanchis, Addis Ababa'),
-              ),
-              DropdownMenuItem(
-                value: 'Piassa, Addis Ababa',
-                child: Text('📍 Piassa, Addis Ababa'),
-              ),
-              DropdownMenuItem(
-                value: 'Sarbet, Addis Ababa',
-                child: Text('📍 Sarbet, Addis Ababa'),
-              ),
-              DropdownMenuItem(
-                value: 'CMC, Addis Ababa',
-                child: Text('📍 CMC, Addis Ababa'),
-              ),
-            ],
-            onChanged: (v) => setState(() => _data.location = v!),
-          ),
-          const SizedBox(height: 16),
-          _buildInputLabel('Description'),
-          TextFormField(
-            initialValue: _data.description,
-            maxLines: 3,
-            decoration: _inputDecoration(
-              'Briefly describe your services, experience, and facilities...',
-            ),
-            onSaved: (v) => _data.description = v?.trim() ?? '',
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── STEP 2 ────────────────────────────────────────────────────────────────
-  Widget _buildStep2Photos() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.infoSoft,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Row(
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: 18,
-                color: AppColors.onInfoSoft,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'A cover photo helps customers choose you. You can add more photos later from Business → Photos.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.onInfoSoft,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildInputLabel('Cover Photo (optional)'),
-        _buildImagePickerBox(
-          title: _data.coverPhoto != null
-              ? 'Cover photo added'
-              : 'Add a cover photo',
-          subtitle: _data.coverPhoto != null
-              ? 'Tap to choose another'
-              : 'A wide photo of your place or your work',
-          icon: Icons.add_photo_alternate_rounded,
-          isUploaded: _data.coverPhoto != null,
-          onTap: () async {
-            final photo = await pickPhoto(context);
-            if (photo != null && mounted) {
-              setState(() => _data.coverPhoto = photo);
-            }
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildImagePickerBox({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool isUploaded,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isUploaded ? AppColors.successSoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isUploaded ? AppColors.success : AppColors.border,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isUploaded
-                    ? AppColors.success.withValues(alpha: 0.1)
-                    : AppColors.background,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isUploaded ? Icons.check_circle_rounded : icon,
-                color: isUploaded ? AppColors.success : AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: isUploaded
-                          ? AppColors.onSuccessSoft
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── STEP 3 ────────────────────────────────────────────────────────────────
-  Widget _buildStep3Services() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Services List',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              onPressed: _showAddServiceModal,
-              icon: const Icon(Icons.add, size: 18, color: AppColors.onPrimary),
-              label: const Text(
-                'Add Service',
-                style: TextStyle(
-                  color: AppColors.onPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (_data.services.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(24),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Text(
-              'No services yet. Tap "Add Service" to add your first service.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            ),
-          )
-        else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _data.services.length,
-            itemBuilder: (context, index) {
-              final service = _data.services[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
                 child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            service.name,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${service.durationMinutes} mins • ${service.priceETB.toStringAsFixed(0)} ETB',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  children: <Widget>[
                     IconButton(
-                      tooltip: 'Remove service',
-                      icon: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: AppColors.error,
-                        size: 20,
-                      ),
-                      onPressed: () =>
-                          setState(() => _data.services.removeAt(index)),
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(BotaIcons.x, size: 22),
                     ),
+                    const Spacer(),
+                    if (_step != _Step.intro1)
+                      Text(
+                        'Part ${_part + 1} of 3',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                   ],
                 ),
-              );
-            },
+              ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: AppMotion.durationOf(
+                    context,
+                    const Duration(milliseconds: 320),
+                  ),
+                  switchInCurve: AppMotion.emDec,
+                  switchOutCurve: AppMotion.emAcc,
+                  transitionBuilder: (Widget child, Animation<double> a) {
+                    if (reduce) return FadeTransition(opacity: a, child: child);
+                    final bool incoming = child.key == ValueKey<_Step>(_step);
+                    final double dx = (incoming == _forward) ? 0.08 : -0.08;
+                    return FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: Offset(dx, 0),
+                          end: Offset.zero,
+                        ).animate(a),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: ValueKey<_Step>(_step),
+                    child: _body(),
+                  ),
+                ),
+              ),
+              _Footer(
+                part: _part,
+                fill: List<double>.generate(3, (int i) {
+                  if (i < _part) return 1;
+                  if (i > _part) return 0;
+                  final List<_Step> p = _parts[i];
+                  return (p.indexOf(_step) + 1) / p.length;
+                }),
+                onBack: _step == _Step.intro1 ? null : _back,
+                nextLabel: _nextLabel,
+                onNext: _canNext ? _next : null,
+              ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 
-  void _showAddServiceModal() {
-    final nameCtrl = TextEditingController();
-    final durationCtrl = TextEditingController(text: '30');
-    final priceCtrl = TextEditingController(text: '300');
+  Widget _body() => switch (_step) {
+    _Step.intro1 => const _Intro(
+      part: 1,
+      title: 'Tell us about your business',
+      body:
+          'What you do, where you are and when you are open. Any business '
+          'that works by appointment can join. No licence needed.',
+      glass: GlassKind.book,
+    ),
+    _Step.intro2 => const _Intro(
+      part: 2,
+      title: 'Set up what you offer',
+      body:
+          'Your services with their time and price, and the deposit '
+          'customers pay to hold a time.',
+      glass: GlassKind.all,
+    ),
+    _Step.intro3 => const _Intro(
+      part: 3,
+      title: 'Add photos and go live',
+      body:
+          'Where your money goes, the photos customers see first, and one '
+          'last look before you go live.',
+      glass: GlassKind.photo,
+    ),
+    _Step.kind => _kind(),
+    _Step.place => _place(),
+    _Step.hours => _hours(),
+    _Step.services => _services(),
+    _Step.deposit => _deposit(),
+    _Step.payout => _payout(),
+    _Step.photos => _photos(),
+    _Step.review => _review(),
+  };
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  // ── Part 1 ───────────────────────────────────────────────────────────────
+
+  Widget _kind() => _Page(
+    title: 'What kind of business is it?',
+    children: <Widget>[
+      GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.95,
+        children: <Widget>[
+          for (final BusinessKind k in kBusinessKinds)
+            _KindTile(
+              kind: k,
+              selected: _d.kind == k.id,
+              onTap: () => setState(() => _d.kind = k.id),
+            ),
+        ],
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          top: 20,
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Add New Service',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+    ],
+  );
+
+  Widget _place() => _Page(
+    title: 'Where can customers find you?',
+    children: <Widget>[
+      GroupedFields(
+        fields: <GroupedField>[
+          GroupedField(
+            label: 'Business name',
+            controller: _name,
+            hint: 'Abebe Barbershop',
+            textInputAction: TextInputAction.next,
+          ),
+          GroupedField(
+            label: 'Phone for customers',
+            controller: _phone,
+            hint: '09…',
+            keyboardType: TextInputType.phone,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
+            ],
+          ),
+        ],
+      ),
+      const _Label('Area'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final DeliveryArea a in DeliveryArea.known.where(
+            (DeliveryArea a) => a.id != DeliveryArea.all.id,
+          ))
+            _Chip(
+              label: a.name,
+              selected: _d.area == a.name,
+              onTap: () => setState(() => _d.area = a.name),
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: nameCtrl,
-              decoration: _inputDecoration('Service Name (e.g. Beard Trim)'),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: durationCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: _inputDecoration('Duration (Mins)'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: priceCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: _inputDecoration('Price (ETB)'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  if (nameCtrl.text.trim().isEmpty) return;
-                  final duration = int.tryParse(durationCtrl.text);
-                  final price = double.tryParse(priceCtrl.text);
-                  if (duration == null || duration < 5 || duration > 480) {
-                    return;
-                  }
-                  if (price == null || price <= 0) return;
-                  setState(() {
-                    _data.services.add(
-                      ServiceItem(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        name: nameCtrl.text.trim(),
-                        durationMinutes: duration,
-                        priceETB: price,
-                      ),
-                    );
-                  });
-                  Navigator.pop(ctx);
-                },
-                child: const Text(
-                  'Save Service',
-                  style: TextStyle(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+          _Chip(
+            label: 'Another area',
+            selected: _d.area == '',
+            onTap: () => setState(() => _d.area = ''),
+          ),
+        ],
+      ),
+      if (_d.area == '') ...<Widget>[
+        const SizedBox(height: 12),
+        GroupedFields(
+          fields: <GroupedField>[
+            GroupedField(
+              label: 'Your area',
+              controller: _otherArea,
+              hint: 'Ayat',
             ),
           ],
         ),
+      ],
+      const _Label('Street or landmark (optional)'),
+      GroupedFields(
+        fields: <GroupedField>[
+          GroupedField(
+            label: 'Street or landmark',
+            controller: _street,
+            hint: 'Next to Edna Mall, 2nd floor',
+          ),
+        ],
       ),
-    );
-  }
+    ],
+  );
 
-  // ── STEP 4 ────────────────────────────────────────────────────────────────
-  Widget _buildStep4Hours() {
-    final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  Future<TimeOfDay?> _pick(TimeOfDay initial) =>
+      showTimePicker(context: context, initialTime: initial);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildInputLabel('Working Days'),
-        Wrap(
-          spacing: 8,
-          children: days.map((day) {
-            final selected = _data.workingDays.contains(day);
-            return FilterChip(
-              label: Text(day),
-              selected: selected,
-              selectedColor: AppColors.primary,
-              labelStyle: TextStyle(
-                color: selected ? AppColors.onPrimary : AppColors.textPrimary,
-                fontWeight: FontWeight.bold,
-              ),
-              onSelected: (sel) {
-                setState(() {
-                  if (sel) {
-                    _data.workingDays.add(day);
-                    _data.daysOff.remove(day);
-                  } else {
-                    _data.workingDays.remove(day);
-                    _data.daysOff.add(day);
-                  }
-                });
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 20),
-        _buildInputLabel('Operating Hours'),
+  Widget _hours() {
+    final String? problem = _d.hoursProblem;
+    return _Page(
+      title: 'When are you open?',
+      children: <Widget>[
+        for (int i = 0; i < 7; i++)
+          _SwitchLine(
+            label: _weekdays[i],
+            value: _d.openDays[i],
+            onChanged: (bool v) => setState(() => _d.openDays[i] = v),
+          ),
+        const _Label('Hours on open days'),
         Row(
-          children: [
+          children: <Widget>[
             Expanded(
-              child: _buildTimePickerTile(
-                'Opening',
-                _data.openingTime,
-                (t) => setState(() => _data.openingTime = t),
+              child: _TimeBox(
+                label: 'Opens',
+                time: _d.opens,
+                onTap: () async {
+                  final TimeOfDay? t = await _pick(_d.opens);
+                  if (t != null) setState(() => _d.opens = t);
+                },
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildTimePickerTile(
-                'Closing',
-                _data.closingTime,
-                (t) => setState(() => _data.closingTime = t),
+              child: _TimeBox(
+                label: 'Closes',
+                time: _d.closes,
+                onTap: () async {
+                  final TimeOfDay? t = await _pick(_d.closes);
+                  if (t != null) setState(() => _d.closes = t);
+                },
               ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Daily Lunch / Break Time',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          subtitle: const Text(
-            'Block automatic bookings during break time',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          value: _data.enableLunchBreak,
-          activeThumbColor: AppColors.primary,
-          onChanged: (v) => setState(() => _data.enableLunchBreak = v),
+        const SizedBox(height: 8),
+        _SwitchLine(
+          label: 'Lunch break',
+          value: _d.lunch,
+          onChanged: (bool v) => setState(() => _d.lunch = v),
         ),
-        if (_data.enableLunchBreak)
+        if (_d.lunch)
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
-                child: _buildTimePickerTile(
-                  'Break Start',
-                  _data.breakStart,
-                  (t) => setState(() => _data.breakStart = t),
+                child: _TimeBox(
+                  label: 'From',
+                  time: _d.lunchFrom,
+                  onTap: () async {
+                    final TimeOfDay? t = await _pick(_d.lunchFrom);
+                    if (t != null) setState(() => _d.lunchFrom = t);
+                  },
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildTimePickerTile(
-                  'Break End',
-                  _data.breakEnd,
-                  (t) => setState(() => _data.breakEnd = t),
+                child: _TimeBox(
+                  label: 'To',
+                  time: _d.lunchTo,
+                  onTap: () async {
+                    final TimeOfDay? t = await _pick(_d.lunchTo);
+                    if (t != null) setState(() => _d.lunchTo = t);
+                  },
                 ),
               ),
             ],
           ),
+        if (problem != null) _Note(problem, error: true),
+        const _Label('Customers at the same time'),
+        _Stepper(
+          value: _d.capacity,
+          caption: _d.capacity == 1
+              ? 'One customer at a time'
+              : '${_d.capacity} chairs, rooms or staff',
+          onChanged: (int v) => setState(() => _d.capacity = v.clamp(1, 50)),
+        ),
       ],
     );
   }
 
-  Widget _buildTimePickerTile(
-    String title,
-    TimeOfDay time,
-    ValueChanged<TimeOfDay> onSelected,
-  ) {
-    return InkWell(
-      onTap: () async {
-        final picked = await showTimePicker(
-          context: context,
-          initialTime: time,
-        );
-        if (picked != null) onSelected(picked);
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+  // ── Part 2 ───────────────────────────────────────────────────────────────
+
+  Future<void> _addService([int? index]) async {
+    final DraftService? s = await showModalBottomSheet<DraftService>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          _ServiceSheet(initial: index == null ? null : _d.services[index]),
+    );
+    if (s == null) return;
+    setState(() {
+      if (index == null) {
+        _d.services.add(s);
+      } else {
+        _d.services[index] = s;
+      }
+    });
+  }
+
+  Widget _services() => _Page(
+    title: 'What can customers book?',
+    subtitle:
+        'Add each service with its time and price. You can change them any time.',
+    children: <Widget>[
+      for (int i = 0; i < _d.services.length; i++)
+        _ServiceLine(
+          service: _d.services[i],
+          onEdit: () => _addService(i),
+          onRemove: () => setState(() => _d.services.removeAt(i)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
+      const SizedBox(height: 12),
+      BotaButton(
+        label: _d.services.isEmpty ? 'Add a service' : 'Add another',
+        style: BotaButtonStyle.ghost,
+        icon: BotaIcons.plus,
+        onPressed: () => _addService(),
+      ),
+    ],
+  );
+
+  Widget _deposit() {
+    final double price = _d.services.isEmpty ? 300 : _d.services.first.priceETB;
+    final String service = _d.services.isEmpty
+        ? 'a service'
+        : _d.services.first.name;
+    final double dep = _d.deposit.depositFor(price);
+    return _Page(
+      title: 'The deposit',
+      subtitle: 'Customers pay it to hold a time. It stops empty chairs.',
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _Chip(
+                label: 'Part of the price',
+                selected: !_d.fixedDeposit,
+                wide: true,
+                onTap: () => setState(() => _d.fixedDeposit = false),
               ),
             ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  time.format(context),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Chip(
+                label: 'A fixed amount',
+                selected: _d.fixedDeposit,
+                wide: true,
+                onTap: () => setState(() => _d.fixedDeposit = true),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        if (!_d.fixedDeposit) ...<Widget>[
+          Text(
+            '${_d.percent}%',
+            style: AppTypography.display.copyWith(
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Slider(
+            value: _d.percent.toDouble(),
+            min: 10,
+            max: 100,
+            divisions: 18,
+            label: '${_d.percent}%',
+            onChanged: (double v) => setState(() => _d.percent = v.round()),
+          ),
+        ] else
+          _Stepper(
+            value: _d.fixedETB,
+            step: 50,
+            caption: 'ETB ${_d.fixedETB}',
+            onChanged: (int v) =>
+                setState(() => _d.fixedETB = v.clamp(50, 100000)),
+          ),
+        _Note(
+          'For $service at ETB ${price.toStringAsFixed(0)}, the customer pays '
+          'ETB ${dep.toStringAsFixed(0)} now and ETB ${(price - dep).toStringAsFixed(0)} at your place.',
+          violet: true,
+        ),
+        const _Label('Free cancelling until this long before'),
+        Row(
+          children: <Widget>[
+            for (final int h in const <int>[12, 24, 48]) ...<Widget>[
+              Expanded(
+                child: _Chip(
+                  label: '$h hours',
+                  selected: _d.cancelHours == h,
+                  wide: true,
+                  onTap: () => setState(() => _d.cancelHours = h),
                 ),
-                const Icon(
-                  Icons.access_time,
-                  size: 16,
-                  color: AppColors.textSecondary,
+              ),
+              if (h != 48) const SizedBox(width: 8),
+            ],
+          ],
+        ),
+        const _Note(
+          'BOTA keeps 10% of each deposit. The rest is yours. If a customer '
+          'cancels in time, the deposit goes back to them. If they cancel late '
+          'or don\'t come, you keep your share. Deposits are at least 10% of '
+          'the price and ETB 50.',
+        ),
+      ],
+    );
+  }
+
+  // ── Part 3 ───────────────────────────────────────────────────────────────
+
+  Widget _payout() {
+    final List<PayoutBank> banks = _banks ?? const <PayoutBank>[];
+    final List<PayoutBank> wallets = banks
+        .where((b) => b.type == 'mobile_money')
+        .toList();
+    final List<PayoutBank> realBanks = banks
+        .where((b) => b.type != 'mobile_money')
+        .toList();
+    return _Page(
+      title: 'Where should Chapa send your money?',
+      subtitle:
+          'Your share of each deposit goes here. You can add it later in Business › Payout.',
+      children: <Widget>[
+        if (_banks == null && !_banksFailed)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(
+              child: PenLoader(size: 48, semanticsLabel: 'Loading banks'),
+            ),
+          )
+        else if (banks.isEmpty)
+          const _Note(
+            'Payouts can be set up after you go live, from Business › Payout.',
+          )
+        else ...<Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final PayoutBank b in <PayoutBank>[
+                ...wallets,
+                ...realBanks.take(6),
+              ])
+                _Chip(
+                  label: b.name,
+                  selected: _d.bank?.slug == b.slug,
+                  onTap: () => setState(() => _d.bank = b),
                 ),
+            ],
+          ),
+          if (realBanks.length > 6) ...<Widget>[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue:
+                  realBanks.skip(6).any((b) => b.slug == _d.bank?.slug)
+                  ? _d.bank!.slug
+                  : null,
+              hint: const Text('Another bank'),
+              items: <DropdownMenuItem<String>>[
+                for (final PayoutBank b in realBanks.skip(6))
+                  DropdownMenuItem<String>(value: b.slug, child: Text(b.name)),
+              ],
+              onChanged: (String? slug) => setState(
+                () => _d.bank = realBanks.firstWhere((b) => b.slug == slug),
+              ),
+            ),
+          ],
+          if (_d.bank != null) ...<Widget>[
+            const SizedBox(height: 16),
+            GroupedFields(
+              fields: <GroupedField>[
+                GroupedField(
+                  label: _d.bank!.type == 'mobile_money'
+                      ? 'Phone number'
+                      : 'Account number',
+                  controller: _account,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                ),
+                GroupedField(label: 'Name on the account', controller: _holder),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // ── STEP 5 ────────────────────────────────────────────────────────────────
-  Widget _buildStep5Summary() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Review Your Business Profile',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Double check your information before publishing.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 16),
-        _buildSummaryCard(
-          stepIndex: 0,
-          title: 'Business Details',
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _data.businessName.isEmpty
-                    ? 'Unnamed Business'
-                    : _data.businessName,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${_data.category} • ${_data.location}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                _data.phoneNumber.isEmpty ? '—' : _data.phoneNumber,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        _buildSummaryCard(
-          stepIndex: 2,
-          title: 'Services (${_data.services.length})',
-          content: Column(
-            children: _data.services
-                .map(
-                  (s) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          s.name,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '${s.priceETB.toStringAsFixed(0)} ETB (${s.durationMinutes}m)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        _buildSummaryCard(
-          stepIndex: 3,
-          title: 'Working Hours',
-          content: Text(
-            '${_data.workingDays.join(", ")}\n'
-            '${_data.openingTime.format(context)} - ${_data.closingTime.format(context)}',
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
-          ),
-        ),
+        ],
       ],
     );
   }
 
-  Widget _buildSummaryCard({
-    required int stepIndex,
-    required String title,
-    required Widget content,
-  }) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              TextButton(
-                onPressed: _publishing ? null : () => _goToStep(stepIndex),
-                child: const Text(
-                  'Edit',
-                  style: TextStyle(fontSize: 12, color: AppColors.primary),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 10),
-          content,
-        ],
-      ),
-    );
+  Future<void> _pickInto(void Function(PickedPhoto p) put) async {
+    final PickedPhoto? p = await pickPhoto(context);
+    if (p != null && mounted) setState(() => put(p));
   }
 
-  // ── BOTTOM BAR ────────────────────────────────────────────────────────────
-  Widget _buildBottomNavigationBar() {
-    final isLast = _currentStep == _totalSteps - 1;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+  Widget _photos() => _Page(
+    title: 'Add your photos',
+    subtitle: 'The cover is what customers see first. The rest are optional.',
+    children: <Widget>[
+      _CoverPicker(
+        cover: _d.cover,
+        face: _d.face,
+        onCover: () => _pickInto((p) => _d.cover = p),
+        onFace: () => _pickInto((p) => _d.face = p),
       ),
-      child: Row(
-        children: [
-          if (_currentStep > 0) ...[
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _publishing ? null : _prevStep,
-              child: const Text(
-                'Back',
-                style: TextStyle(color: AppColors.textPrimary),
+      const SizedBox(height: 44),
+      Row(
+        children: <Widget>[
+          for (int i = 0; i < 4; i++) ...<Widget>[
+            Expanded(
+              child: _PhotoSlot(
+                photo: i < _d.more.length ? _d.more[i] : null,
+                enabled: i <= _d.more.length,
+                onTap: () => _pickInto((p) {
+                  if (i < _d.more.length) {
+                    _d.more[i] = p;
+                  } else {
+                    _d.more.add(p);
+                  }
+                }),
               ),
             ),
-            const SizedBox(width: 12),
+            if (i < 3) const SizedBox(width: 8),
           ],
-          Expanded(
-            child: SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  disabledBackgroundColor: AppColors.primary.withValues(
-                    alpha: 0.5,
-                  ),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _publishing
-                    ? null
-                    : (isLast ? _publishBusiness : _nextStep),
-                child: _publishing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.onPrimary,
-                        ),
-                      )
-                    : Text(
-                        isLast ? 'Publish My Business' : 'Continue',
-                        style: const TextStyle(
-                          color: AppColors.onPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-              ),
-            ),
-          ),
         ],
       ),
+    ],
+  );
+
+  Widget _review() {
+    final BusinessKind? k = kBusinessKinds
+        .where((x) => x.id == _d.kind)
+        .firstOrNull;
+    final List<String> days = <String>[
+      for (int i = 0; i < 7; i++)
+        if (_d.openDays[i]) _weekdays[i],
+    ];
+    String t(TimeOfDay x) => SignUpDraft.hhmm(x);
+    return _Page(
+      title: 'One last look',
+      children: <Widget>[
+        _ReviewBlock(
+          title: 'About your business',
+          lines: <String>[
+            '${_d.name.trim()} · ${k?.name ?? ''}',
+            [
+              _d.location,
+              if (_d.street.trim().isNotEmpty) _d.street.trim(),
+            ].join(', '),
+            '${days.join(', ')} · ${t(_d.opens)} to ${t(_d.closes)}'
+                '${_d.lunch ? ', lunch ${t(_d.lunchFrom)} to ${t(_d.lunchTo)}' : ''}',
+            _d.capacity == 1
+                ? 'One customer at a time'
+                : '${_d.capacity} customers at a time',
+          ],
+          onEdit: () => _go(_Step.kind),
+        ),
+        _ReviewBlock(
+          title: 'What you offer',
+          lines: <String>[
+            for (final DraftService s in _d.services)
+              '${s.name} · ${s.minutes} min · ETB ${s.priceETB.toStringAsFixed(0)}',
+            'Deposit: ${_d.deposit.label} · free cancelling ${_d.cancelHours} hours before',
+          ],
+          onEdit: () => _go(_Step.services),
+        ),
+        _ReviewBlock(
+          title: 'Photos and payout',
+          lines: <String>[
+            '${1 + (_d.face == null ? 0 : 1) + _d.more.length} photo${_d.more.isEmpty && _d.face == null ? '' : 's'}',
+            _d.hasPayout
+                ? 'Payout: ${_d.bank!.name} ·••• ${_d.accountNumber.substring(_d.accountNumber.length - 4)}'
+                : 'Payout: not set yet. Add it later in Business › Payout.',
+          ],
+          attention: !_d.hasPayout,
+          onEdit: () => _go(_Step.payout),
+        ),
+        const _Note(
+          'You are listed as soon as you go live. The Verified badge comes '
+          'after BOTA checks your business.',
+        ),
+      ],
     );
   }
+}
 
-  // ── HELPERS ───────────────────────────────────────────────────────────────
-  Widget _buildInputLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
-          color: AppColors.textPrimary,
+// ── Go live ─────────────────────────────────────────────────────────────────
+
+/// Saves everything: the business first, then its deposit and capacity,
+/// payout and photos. Only the first call can fail the whole thing; a later
+/// failure is named on "You're on BOTA" so it can be fixed from Business.
+class GoLiveScreen extends StatefulWidget {
+  const GoLiveScreen({
+    super.key,
+    required this.draft,
+    required this.onDone,
+    this.api,
+  });
+
+  final SignUpDraft draft;
+  final Future<void> Function() onDone;
+  final ProviderApi? api;
+
+  @override
+  State<GoLiveScreen> createState() => _GoLiveScreenState();
+}
+
+class _GoLiveScreenState extends State<GoLiveScreen> {
+  bool _done = false;
+  String? _error;
+  final List<String> _later = <String>[];
+
+  ProviderApi get _api => widget.api ?? ProviderApi.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _run() async {
+    setState(() {
+      _error = null;
+      _later.clear();
+    });
+    final SignUpDraft d = widget.draft;
+    final DateTime started = DateTime.now();
+    try {
+      await _api.createBusiness(
+        businessName: d.name.trim(),
+        categoryId: d.kind!,
+        phone: AuthService.normalizeEthiopianPhone(d.phone)!,
+        location: d.location,
+        fullAddress: d.street.trim().isEmpty ? null : d.street.trim(),
+        openTime: d.opens.hour,
+        closeTime: d.closes.minute > 0
+            ? (d.closes.hour + 1).clamp(1, 24)
+            : d.closes.hour,
+        services: <Map<String, dynamic>>[
+          for (final DraftService s in d.services)
+            <String, dynamic>{
+              'name': s.name,
+              'durationMins': s.minutes,
+              'priceETB': s.priceETB,
+            },
+        ],
+        workingHours: d.workingHours(),
+      );
+    } on ApiException catch (e) {
+      if (e.code != 'BUSINESS_EXISTS') {
+        if (mounted) setState(() => _error = e.message);
+        return;
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Could not reach BOTA. Check your connection and try again.',
+        );
+      }
+      return;
+    }
+
+    Future<void> attempt(String what, Future<Object?> Function() call) async {
+      try {
+        await call();
+      } catch (_) {
+        _later.add(what);
+      }
+    }
+
+    await attempt(
+      'the deposit',
+      () => _api.updateBusiness(
+        deposit: d.deposit,
+        cancelWindowHours: d.cancelHours,
+        capacity: d.capacity,
+      ),
+    );
+    if (d.hasPayout) {
+      await attempt(
+        'the payout',
+        () => _api.setPayout(
+          bankSlug: d.bank!.slug,
+          accountNumber: d.accountNumber.trim(),
+          accountName: d.accountName.trim(),
+        ),
+      );
+    }
+    if (d.cover != null) {
+      await attempt(
+        'the cover photo',
+        () => _api.setCover(d.cover!.bytes, d.cover!.filename),
+      );
+    }
+    for (final PickedPhoto p in <PickedPhoto>[
+      if (d.face != null) d.face!,
+      ...d.more,
+    ]) {
+      await attempt('a photo', () => _api.addGalleryPhoto(p.bytes, p.filename));
+    }
+
+    // Let the B finish writing once, so the moment reads.
+    final Duration spent = DateTime.now().difference(started);
+    const Duration minimum = Duration(milliseconds: 1400);
+    if (spent < minimum) await Future<void>.delayed(minimum - spent);
+    if (mounted) setState(() => _done = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SignUpDraft d = widget.draft;
+    final List<String> later = _later.toSet().toList();
+    return PopScope(
+      canPop: _error != null,
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: AnimatedSwitcher(
+              duration: AppMotion.durationOf(
+                context,
+                const Duration(milliseconds: 360),
+              ),
+              child: _error != null
+                  ? Column(
+                      key: const ValueKey<String>('error'),
+                      children: <Widget>[
+                        const Spacer(),
+                        Text(
+                          'Could not go live',
+                          style: AppTypography.screenTitle,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const Spacer(),
+                        BotaButton(label: 'Try again', onPressed: _run),
+                        const SizedBox(height: 8),
+                        BotaButton(
+                          label: 'Back to the review',
+                          style: BotaButtonStyle.ghost,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    )
+                  : !_done
+                  ? Column(
+                      key: const ValueKey<String>('busy'),
+                      children: <Widget>[
+                        const Spacer(),
+                        const PenLoader(size: 84, semanticsLabel: 'Going live'),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Putting ${d.name.trim()} on BOTA',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.titleMedium.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                      ],
+                    )
+                  : Column(
+                      key: const ValueKey<String>('done'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        const Spacer(),
+                        const Center(
+                          child: BotaGlassIcon(GlassKind.book, size: 88),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          "You're on BOTA",
+                          textAlign: TextAlign.center,
+                          style: AppTypography.screenTitle,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Customers can find and book ${d.name.trim()} now. The '
+                          'Verified badge comes after our check.',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        if (!d.hasPayout)
+                          const _Note(
+                            'Add where Chapa sends your money in Business › Payout, '
+                            'so your share of deposits reaches you.',
+                            violet: true,
+                          ),
+                        if (later.isNotEmpty)
+                          _Note(
+                            'We could not save ${later.join(', ')}. Add it again from the Business tab.',
+                          ),
+                        const Spacer(),
+                        BotaButton(
+                          label: 'Open Today',
+                          onPressed: () => widget.onDone(),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
         ),
       ),
     );
   }
+}
 
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(
-        fontSize: 13,
-        color: AppColors.textPlaceholder,
+// ── Parts ───────────────────────────────────────────────────────────────────
+
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.part,
+    required this.fill,
+    required this.nextLabel,
+    this.onBack,
+    this.onNext,
+  });
+
+  final int part;
+  final List<double> fill;
+  final String nextLabel;
+  final VoidCallback? onBack;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Row(
+        children: <Widget>[
+          for (int i = 0; i < 3; i++) ...<Widget>[
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: fill[i]),
+                  duration: AppMotion.durationOf(
+                    context,
+                    const Duration(milliseconds: 420),
+                  ),
+                  curve: AppMotion.emDec,
+                  builder: (_, double v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 4,
+                    color: AppColors.textPrimary,
+                    backgroundColor: AppColors.border,
+                  ),
+                ),
+              ),
+            ),
+            if (i < 2) const SizedBox(width: 4),
+          ],
+        ],
       ),
-      filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.border),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+        child: Row(
+          children: <Widget>[
+            if (onBack != null)
+              TextButton(
+                onPressed: onBack,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  textStyle: AppTypography.button.copyWith(
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+                child: const Text('Back'),
+              ),
+            const Spacer(),
+            SizedBox(
+              width: 170,
+              child: BotaButton(label: nextLabel, onPressed: onNext),
+            ),
+          ],
+        ),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.border),
+    ],
+  );
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro({
+    required this.part,
+    required this.title,
+    required this.body,
+    required this.glass,
+  });
+
+  final int part;
+  final String title;
+  final String body;
+  final GlassKind glass;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        BotaGlassIcon(glass, size: 72),
+        const SizedBox(height: 28),
+        Text(
+          'Step $part',
+          style: AppTypography.labelLarge.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          header: true,
+          child: Text(title, style: AppTypography.screenTitle),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          body,
+          style: AppTypography.bodyLarge.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 80),
+      ],
+    ),
+  );
+}
+
+class _Page extends StatelessWidget {
+  const _Page({required this.title, this.subtitle, required this.children});
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+    children: <Widget>[
+      Semantics(
+        header: true,
+        child: Text(title, style: AppTypography.screenTitle),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      if (subtitle != null) ...<Widget>[
+        const SizedBox(height: 8),
+        Text(
+          subtitle!,
+          style: AppTypography.bodyLarge.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+      const SizedBox(height: 22),
+      ...children,
+    ],
+  );
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 10),
+    child: Text(
+      text,
+      style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text, {this.violet = false, this.error = false});
+
+  final String text;
+  final bool violet;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 16),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: error
+          ? AppColors.errorSoft
+          : violet
+          ? AppColors.primarySoft
+          : AppColors.surfaceAlt,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(
+      text,
+      style: AppTypography.bodyMedium.copyWith(
+        color: error ? AppColors.onErrorSoft : AppColors.textPrimary,
+      ),
+    ),
+  );
+}
+
+class _KindTile extends StatelessWidget {
+  const _KindTile({
+    required this.kind,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final BusinessKind kind;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: kind.name,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.durationOf(
+          context,
+          const Duration(milliseconds: 200),
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primarySoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            BotaGlassIcon(kind.glass, size: 48, lite: true),
+            const SizedBox(height: 8),
+            Text(
+              kind.name,
+              style: AppTypography.labelLarge.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.wide = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.durationOf(
+          context,
+          const Duration(milliseconds: 180),
+        ),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.textPrimary : AppColors.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: selected ? AppColors.textPrimary : AppColors.borderStrong,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTypography.labelLarge.copyWith(
+                  color: selected ? AppColors.surface : AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: wide ? 14 : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SwitchLine extends StatelessWidget {
+  const _SwitchLine({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: Row(
+      children: <Widget>[
+        Expanded(child: Text(label, style: AppTypography.bodyLarge)),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    ),
+  );
+}
+
+class _TimeBox extends StatelessWidget {
+  const _TimeBox({
+    required this.label,
+    required this.time,
+    required this.onTap,
+  });
+
+  final String label;
+  final TimeOfDay time;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderStrong),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              label,
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(time.format(context), style: AppTypography.titleMedium),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.value,
+    required this.caption,
+    required this.onChanged,
+    this.step = 1,
+  });
+
+  final int value;
+  final String caption;
+  final int step;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Expanded(child: Text(caption, style: AppTypography.bodyLarge)),
+      _Round(
+        icon: Icons.remove,
+        label: 'Less',
+        onTap: () => onChanged(value - step),
+      ),
+      SizedBox(
+        width: 48,
+        child: Text(
+          step == 1 ? '$value' : '',
+          textAlign: TextAlign.center,
+          style: AppTypography.titleMedium,
+        ),
+      ),
+      _Round(
+        icon: BotaIcons.plus,
+        label: 'More',
+        onTap: () => onChanged(value + step),
+      ),
+    ],
+  );
+}
+
+class _Round extends StatelessWidget {
+  const _Round({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    style: IconButton.styleFrom(
+      side: const BorderSide(color: AppColors.borderStrong),
+      fixedSize: const Size(44, 44),
+    ),
+    icon: Icon(icon, size: 18, color: AppColors.textPrimary),
+  );
+}
+
+class _ServiceLine extends StatelessWidget {
+  const _ServiceLine({
+    required this.service,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final DraftService service;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onEdit,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  service.name,
+                  style: AppTypography.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '${service.minutes} min · ETB ${service.priceETB.toStringAsFixed(0)}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Remove ${service.name}',
+            onPressed: onRemove,
+            icon: const Icon(
+              BotaIcons.x,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ServiceSheet extends StatefulWidget {
+  const _ServiceSheet({this.initial});
+
+  final DraftService? initial;
+
+  @override
+  State<_ServiceSheet> createState() => _ServiceSheetState();
+}
+
+class _ServiceSheetState extends State<_ServiceSheet> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initial?.name,
+  );
+  late final TextEditingController _price = TextEditingController(
+    text: widget.initial?.priceETB.toStringAsFixed(0),
+  );
+  late int _minutes = widget.initial?.minutes ?? 30;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            widget.initial == null ? 'Add a service' : 'Edit service',
+            style: AppTypography.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          GroupedFields(
+            fields: <GroupedField>[
+              GroupedField(label: 'Name', controller: _name, hint: 'Haircut'),
+              GroupedField(
+                label: 'Price',
+                controller: _price,
+                prefix: 'ETB',
+                keyboardType: TextInputType.number,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+              ),
+            ],
+          ),
+          const _Label('How long it takes'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final int m in const <int>[15, 30, 45, 60, 90, 120])
+                _Chip(
+                  label: m < 60
+                      ? '$m min'
+                      : (m % 60 == 0 ? '${m ~/ 60} h' : '1 h 30'),
+                  selected: _minutes == m,
+                  onTap: () => setState(() => _minutes = m),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          ListenableBuilder(
+            listenable: Listenable.merge(<Listenable>[_name, _price]),
+            builder: (_, _) {
+              final double? p = double.tryParse(_price.text);
+              final bool valid = _name.text.trim().isNotEmpty && p != null;
+              return BotaButton(
+                label: 'Save',
+                onPressed: valid
+                    ? () => Navigator.of(
+                        context,
+                      ).pop(DraftService(_name.text.trim(), _minutes, p))
+                    : null,
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+}
+
+class _CoverPicker extends StatelessWidget {
+  const _CoverPicker({
+    this.cover,
+    this.face,
+    required this.onCover,
+    required this.onFace,
+  });
+
+  final PickedPhoto? cover;
+  final PickedPhoto? face;
+  final VoidCallback onCover;
+  final VoidCallback onFace;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 190,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        Positioned.fill(
+          child: Semantics(
+            button: true,
+            label: cover == null
+                ? 'Add a cover photo'
+                : 'Change the cover photo',
+            child: GestureDetector(
+              onTap: onCover,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(20),
+                  image: cover == null
+                      ? null
+                      : DecorationImage(
+                          image: MemoryImage(Uint8List.fromList(cover!.bytes)),
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                alignment: Alignment.center,
+                child: cover == null
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            BotaIcons.imageFill,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Add a cover',
+                            style: AppTypography.labelLarge.copyWith(
+                              color: AppColors.primaryHover,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 16,
+          bottom: -34,
+          child: Semantics(
+            button: true,
+            label: face == null
+                ? 'Add a profile photo'
+                : 'Change the profile photo',
+            child: GestureDetector(
+              onTap: onFace,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surfaceAlt,
+                  border: Border.all(color: AppColors.surface, width: 4),
+                  image: face == null
+                      ? null
+                      : DecorationImage(
+                          image: MemoryImage(Uint8List.fromList(face!.bytes)),
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                alignment: Alignment.center,
+                child: face == null
+                    ? const Icon(BotaIcons.plus, color: AppColors.textSecondary)
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({this.photo, required this.enabled, required this.onTap});
+
+  final PickedPhoto? photo;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 1,
+    child: Semantics(
+      button: true,
+      enabled: enabled,
+      label: photo == null ? 'Add a photo' : 'Change this photo',
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(14),
+            image: photo == null
+                ? null
+                : DecorationImage(
+                    image: MemoryImage(Uint8List.fromList(photo!.bytes)),
+                    fit: BoxFit.cover,
+                  ),
+          ),
+          child: photo == null
+              ? Icon(
+                  BotaIcons.plus,
+                  color: enabled ? AppColors.textSecondary : AppColors.border,
+                )
+              : null,
+        ),
+      ),
+    ),
+  );
+}
+
+class _ReviewBlock extends StatelessWidget {
+  const _ReviewBlock({
+    required this.title,
+    required this.lines,
+    required this.onEdit,
+    this.attention = false,
+  });
+
+  final String title;
+  final List<String> lines;
+  final VoidCallback onEdit;
+  final bool attention;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: AppColors.border)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: AppTypography.titleSmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (int i = 0; i < lines.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    lines[i],
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: attention && i == lines.length - 1
+                          ? AppColors.primaryHover
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        TextButton(
+          onPressed: onEdit,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.textPrimary,
+            textStyle: AppTypography.labelLarge.copyWith(
+              decoration: TextDecoration.underline,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          child: const Text('Edit'),
+        ),
+      ],
+    ),
+  );
 }

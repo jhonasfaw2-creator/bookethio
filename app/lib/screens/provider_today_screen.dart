@@ -695,6 +695,7 @@ class _Label extends StatelessWidget {
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar(
     this.name, {
+    super.key,
     this.size = 40,
     this.background = AppColors.primarySoft,
   });

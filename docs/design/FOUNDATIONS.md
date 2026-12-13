@@ -372,7 +372,9 @@ Prototype: `docs/design/prototypes/bookings.html`. Everything after "You're book
 
 Motion: the Upcoming/Past pill springs across and the lists slide the same way; the large title hands over to a glass bar; stars fill one by one; Reduce motion turns every move into a 150 ms fade.
 
-### Provider sign-up (proposed 2026-12-12)
+### Provider sign-up (built 2026-12-13)
+
+Built in `provider_onboarding_screen.dart`. Not built yet: the "Other" kind and premium services (both need the server, step 6). Phone sign-in before the first part is the existing customer sign-in.
 
 Prototype: `docs/design/prototypes/provider.html`. Open listing: any business that works by appointment, no licence needed. There are three parts with a progress bar each, and Back and Next at the bottom (Airbnb host pattern):
 

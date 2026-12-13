@@ -4,6 +4,15 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Provider sign-up (UI redesign, step 5 of 5, part 3).** Follows the approved provider sign-up v2.
+- Three parts, each opening with an intro ("Step 1: Tell us about your business"), a three-segment progress bar, and Back and Next at the bottom.
+- **Part 1:** kind of business as glass-icon tiles; name, the phone from sign-in, area chips or "Another area", and an optional street or landmark; a switch per day, one opening and closing time, an optional lunch break, and how many customers at the same time.
+- **Part 2:** services from a sheet (name, price, length chips); the deposit as part of the price (10 to 100%) or a fixed amount, with a live example in birr, the free-cancel window (12, 24 or 48 hours) and the rules in one grey box.
+- **Part 3:** payout to telebirr or a bank, optional with "Skip for now"; the cover with the profile photo over its corner and up to 4 more (only the cover is required); a review with Edit on each part.
+- **Go live:** the pen-line B while the business, deposit, capacity, payout and photos are saved, then "You're on BOTA" with a payout reminder if it was skipped. A later save that fails is named there instead of failing the sign-up.
+- Not built yet, waiting on the server: the "Other" kind with its own name, and premium services.
+- 5 new tests; 202 app tests pass.
+
 **Provider side: Business tab (UI redesign, step 5 of 5, part 2).** Follows the approved provider home prototype.
 - A page card with the cover (or the category's glass icon), the profile photo on its edge, name, category and area, Verified or "Waiting for review", and View page, which opens the page as customers see it.
 - One list of settings rows, each with its current value: Services (on offer and paused), Hours, Deposit, Payout ("Not set yet" in violet until an account is added), Photos, Share your page, and Instant booking.

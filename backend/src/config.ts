@@ -23,6 +23,11 @@ export interface Config {
       }
     | { provider: 'geezsms'; token: string; shortcodeId: string | undefined }
     | undefined;
+  /**
+   * A sign-in for the App Store and Google Play reviewers, who can't receive Ethiopian SMS:
+   * this one number always gets this code, and no SMS is sent. Unset: off.
+   */
+  storeReview: { phone: string; code: string } | undefined;
   logLevel: (typeof LOG_LEVELS)[number];
   corsOrigins: string[];
   sentryDsn: string | undefined;
@@ -69,6 +74,17 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().min(1).default('30d'),
     REFRESH_TOKEN_TTL: z.string().min(1).default('60d'),
     SMS_PROVIDER: z.enum(['mock', 'afromessage', 'geezsms']).default('mock'),
+    STORE_REVIEW_PHONE: z
+      .string()
+      .regex(/^\+2519\d{8}$/, 'must look like +2519XXXXXXXX')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    STORE_REVIEW_CODE: z
+      .string()
+      .regex(/^\d{6}$/, 'must be 6 digits')
+      .refine((c) => !/^(\d)\1{5}$/.test(c) && c !== '123456', 'pick a code that is hard to guess')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     AFROMESSAGE_TOKEN: z.string().optional(),
     /** The sender name AfroMessage verified for BOTA. */
     AFROMESSAGE_SENDER: z
@@ -131,6 +147,12 @@ const envSchema = z
     const need = (key: keyof typeof env, why: string) => {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: `is required ${why}` });
     };
+    if (env.STORE_REVIEW_PHONE && !env.STORE_REVIEW_CODE) {
+      need('STORE_REVIEW_CODE', 'with STORE_REVIEW_PHONE');
+    }
+    if (env.STORE_REVIEW_CODE && !env.STORE_REVIEW_PHONE) {
+      need('STORE_REVIEW_PHONE', 'with STORE_REVIEW_CODE');
+    }
     if (env.SMS_PROVIDER === 'afromessage') {
       need('AFROMESSAGE_TOKEN', 'with SMS_PROVIDER=afromessage');
       // Testing may use AfroMessage's own sender; real customers see BOTA's verified name.
@@ -228,6 +250,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
               shortcodeId: e.GEEZSMS_SHORTCODE_ID,
             }
           : undefined,
+    storeReview:
+      e.STORE_REVIEW_PHONE && e.STORE_REVIEW_CODE
+        ? { phone: e.STORE_REVIEW_PHONE, code: e.STORE_REVIEW_CODE }
+        : undefined,
     logLevel: e.LOG_LEVEL,
     corsOrigins: (e.CORS_ORIGINS ?? '')
       .split(',')

@@ -191,3 +191,24 @@ describe('sms', () => {
     ).toBe('geezsms');
   });
 });
+
+describe('store review sign-in', () => {
+  test('off unless both the number and the code are set', () => {
+    expect(loadConfig(valid).storeReview).toBeUndefined();
+    expect(
+      loadConfig({ ...valid, STORE_REVIEW_PHONE: '+251900000777', STORE_REVIEW_CODE: '480317' })
+        .storeReview,
+    ).toEqual({ phone: '+251900000777', code: '480317' });
+    expect(issuesOf({ ...valid, STORE_REVIEW_PHONE: '+251900000777' })).toContain(
+      'STORE_REVIEW_CODE: is required with STORE_REVIEW_PHONE',
+    );
+  });
+  test('refuses an easy code and a number that is not Ethiopian', () => {
+    expect(
+      issuesOf({ ...valid, STORE_REVIEW_PHONE: '+251900000777', STORE_REVIEW_CODE: '111111' }),
+    ).toContain('STORE_REVIEW_CODE: pick a code that is hard to guess');
+    expect(
+      issuesOf({ ...valid, STORE_REVIEW_PHONE: '+15551234567', STORE_REVIEW_CODE: '480317' }),
+    ).toContain('STORE_REVIEW_PHONE: must look like +2519XXXXXXXX');
+  });
+});

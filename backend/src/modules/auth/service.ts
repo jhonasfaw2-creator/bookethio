@@ -46,7 +46,11 @@ export class AuthService {
 
   async sendOtp(rawPhone: string): Promise<{ delivery: 'mock' | 'sms' }> {
     const phone = requirePhone(rawPhone);
-    const code = generateOtp();
+    // The store reviewers' number gets its fixed code and no SMS (config.storeReview).
+    const reviewCode =
+      this.deps.config.storeReview?.phone === phone ? this.deps.config.storeReview.code : null;
+    const forReviewer = reviewCode !== null;
+    const code = reviewCode ?? generateOtp();
     const now = this.now();
 
     const codeId = await this.deps.db.transaction(async (tx) => {
@@ -104,6 +108,7 @@ export class AuthService {
       return row?.id;
     });
 
+    if (forReviewer) return { delivery: this.deps.sms.kind };
     try {
       await this.deps.sms.sendOtp(phone, code);
     } catch (err) {

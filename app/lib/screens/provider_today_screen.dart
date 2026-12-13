@@ -11,14 +11,16 @@ import '../models/provider_models.dart';
 import '../models/service_model.dart' show formatEtb;
 import '../services/api_client.dart';
 import '../services/links.dart';
+import '../widgets/reason_chips.dart';
 import '../widgets/bota_tab_bar.dart';
 
 /// Sends one status for a booking; the server has the final say.
 typedef AdvanceBooking =
     Future<ProviderAppointmentModel> Function(
       ProviderAppointmentModel booking,
-      ProviderAppointmentStatus next,
-    );
+      ProviderAppointmentStatus next, {
+      String? reason,
+    });
 
 /// BOTA's share of each deposit (server `PLATFORM_FEE_PERCENT`, default 10).
 const double kBotaFeeShare = 0.10;
@@ -197,11 +199,12 @@ class ProviderTodayScreen extends StatelessWidget {
   Future<bool> _send(
     BuildContext context,
     ProviderAppointmentModel a,
-    ProviderAppointmentStatus next,
-  ) async {
+    ProviderAppointmentStatus next, {
+    String? reason,
+  }) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
-      await onAdvance(a, next);
+      await onAdvance(a, next, reason: reason);
       HapticFeedback.mediumImpact();
       return true;
     } on ApiException catch (e) {
@@ -260,18 +263,22 @@ class ProviderTodayScreen extends StatelessWidget {
     BuildContext context,
     ProviderAppointmentModel a,
   ) async {
-    final bool? yes = await _sheet(
+    final String? reason = await showBusinessCancelSheet(
       context,
       title: 'Decline this request?',
       body:
           '${a.customerName} asked for ${a.serviceName} on '
           '${_dayName(a.start)} at ${a.formattedStart}. They get a message '
           'and can book another time.',
-      keep: 'Keep it',
       act: 'Decline',
     );
-    if (yes == true && context.mounted) {
-      await _send(context, a, ProviderAppointmentStatus.declined);
+    if (reason != null && context.mounted) {
+      await _send(
+        context,
+        a,
+        ProviderAppointmentStatus.declined,
+        reason: reason.isEmpty ? null : reason,
+      );
     }
   }
 

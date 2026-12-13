@@ -35,12 +35,12 @@ const list = async (token: string, query = '') => {
   expect(res.statusCode).toBe(200);
   return providerAppointmentsContract.parse(res.json()).bookings;
 };
-const setStatus = (token: string, id: string, status: string) =>
+const setStatus = (token: string, id: string, status: string, reason?: string) =>
   t.app.inject({
     method: 'PATCH',
     url: `${url}/${id}`,
     headers: bearer(token),
-    payload: { status },
+    payload: { status, ...(reason ? { reason } : {}) },
   });
 const notesOf = (userId: string) =>
   t.db.select().from(notifications).where(eq(notifications.userId, userId));
@@ -90,6 +90,8 @@ describe('GET /providers/me/bookings', () => {
         status: 'PENDING',
         notes: 'Beard too',
         bookedBy: null,
+        cancelledBy: null,
+        cancelReason: null,
       },
     ]);
   });
@@ -191,6 +193,16 @@ describe('PATCH /providers/me/bookings/:id', () => {
     expect(row?.status).toBe('DECLINED');
     const [note] = await notesOf(customer.user.id);
     expect(note).toMatchObject({ type: 'BOOKING_DECLINED' });
+  });
+
+  test('a decline reason reaches the customer', async () => {
+    const { p, customer, booking } = await scene();
+    const res = await setStatus(p.token, booking.id, 'DECLINED', 'Fully booked that day');
+    const a = providerAppointmentContract.parse(res.json());
+    expect(a.cancelledBy).toBe('business');
+    expect(a.cancelReason).toBe('Fully booked that day');
+    const [note] = await notesOf(customer.user.id);
+    expect(note?.body).toContain('Reason: Fully booked that day.');
   });
 
   test('cancelling a confirmed booking before it starts tells the customer', async () => {

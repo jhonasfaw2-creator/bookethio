@@ -55,6 +55,18 @@ const CUSTOMER_STATUS: Record<BookingStatus, CustomerBooking['status']> = {
   EXPIRED: 'expired',
 };
 
+/** " Reason: …" for a notification, or nothing. */
+export function reasonText(reason: string | undefined | null): string {
+  return reason ? ` Reason: ${reason.replace(/[.\s]+$/, '')}.` : '';
+}
+
+/** "you" or "business" for a cancelled or declined booking, from the customer's side. */
+function whoCancelled(b: Booking): 'you' | 'business' | null {
+  if (b.status === 'DECLINED') return 'business';
+  if (b.status !== 'CANCELLED') return null;
+  return b.cancelledBy === 'PROVIDER' ? 'business' : 'you';
+}
+
 export function toCustomerBooking(
   b: Booking,
   business: Pick<Business, 'id' | 'name' | 'location' | 'phone' | 'fullAddress'>,
@@ -82,6 +94,8 @@ export function toCustomerBooking(
     guestName: b.guestName,
     guestPhone: b.guestPhone,
     canReview: isReviewable(b, review !== null, now),
+    cancelledBy: whoCancelled(b),
+    cancelReason: b.cancelReason,
     review,
     deposit: depositView(b, facts, now),
   };
@@ -327,6 +341,7 @@ export class BookingService {
             .set({
               status: 'CANCELLED',
               cancelledBy: 'CUSTOMER',
+              cancelReason: body.reason ?? null,
               paymentDueBy: null,
               updatedAt: now,
             })
@@ -354,7 +369,7 @@ export class BookingService {
                 userId: business.ownerId,
                 type: 'BOOKING_CANCELLED',
                 title: 'Booking cancelled',
-                body: `${whoIsComing(customer, booking.guestName)} cancelled ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${deposit}`,
+                body: `${whoIsComing(customer, booking.guestName)} cancelled ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${reasonText(body.reason)}${deposit}`,
                 bookingId: booking.id,
               },
               now,

@@ -311,6 +311,8 @@ export const bookings = pgTable(
     guestName: text('guest_name'),
     guestPhone: text('guest_phone'),
     cancelledBy: cancelledBy('cancelled_by'),
+    /** Why it was cancelled or declined, as the person who did it said. */
+    cancelReason: text('cancel_reason'),
     /** A request (PENDING) must be answered by this time, or it expires. Null otherwise. */
     respondBy: timestamp('respond_by', { withTimezone: true }),
     /**

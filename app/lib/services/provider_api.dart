@@ -226,11 +226,12 @@ class ProviderApi {
   /// Updates one booking's status. Returns the updated appointment.
   Future<ProviderAppointmentModel> updateBookingStatus(
     String id,
-    ProviderAppointmentStatus status,
-  ) async {
+    ProviderAppointmentStatus status, {
+    String? reason,
+  }) async {
     final json = await _api.patch(
       '/providers/me/bookings/$id',
-      body: {'status': status.apiValue},
+      body: {'status': status.apiValue, 'reason': ?reason},
     );
     return ProviderAppointmentModel.fromApi(json);
   }

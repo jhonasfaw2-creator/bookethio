@@ -284,11 +284,13 @@ class _ProviderRootShellState extends State<ProviderRootShell>
   // ── Mutations ─────────────────────────────────────────────────────────────
   Future<ProviderAppointmentModel> _advanceStatus(
     ProviderAppointmentModel appointment,
-    ProviderAppointmentStatus next,
-  ) async {
+    ProviderAppointmentStatus next, {
+    String? reason,
+  }) async {
     final updated = await ProviderApi.instance.updateBookingStatus(
       appointment.id,
       next,
+      reason: reason,
     );
     if (!mounted) return updated;
     setState(() {
@@ -718,8 +720,8 @@ class _ProviderRootShellState extends State<ProviderRootShell>
           builder: (context, setPage) => ProviderBookingsScreen(
             appointments: _appointments,
             onOpenAppointment: _openAppointment,
-            onAdvanceStatus: (a, next) async {
-              final updated = await _advanceStatus(a, next);
+            onAdvanceStatus: (a, next, {String? reason}) async {
+              final updated = await _advanceStatus(a, next, reason: reason);
               setPage(() {});
               return updated;
             },

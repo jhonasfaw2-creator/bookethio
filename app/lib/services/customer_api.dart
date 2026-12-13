@@ -121,10 +121,13 @@ class CustomerApi {
     return list.map(CustomerBookingModel.fromApi).toList();
   }
 
-  Future<CustomerBookingModel> cancelBooking(String id) async {
+  Future<CustomerBookingModel> cancelBooking(
+    String id, {
+    String? reason,
+  }) async {
     final json = await _api.patch(
       '/me/bookings/$id',
-      body: {'status': 'CANCELLED'},
+      body: {'status': 'CANCELLED', 'reason': ?reason},
     );
     return CustomerBookingModel.fromApi(json);
   }

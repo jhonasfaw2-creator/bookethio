@@ -77,6 +77,9 @@ export const customerBookingResponse = z.object({
   guestPhone: z.string().nullable(),
   /** True for a completed visit from the last 30 days with no review yet. */
   canReview: z.boolean(),
+  /** Who cancelled ("you" or the business), and why, once cancelled or declined. */
+  cancelledBy: z.enum(['you', 'business']).nullable(),
+  cancelReason: z.string().nullable(),
   review: z.object({ rating: z.number(), comment: z.string().nullable() }).nullable(),
   /** The deposit (decision 24); null for a booking without one. */
   deposit: z
@@ -111,11 +114,16 @@ export const customerBookingsResponse = z.object({ bookings: z.array(customerBoo
 
 export const bookingIdParams = z.object({ id: z.string() });
 
+/** A short reason for cancelling or declining, shown to the other side. */
+export const cancelReason = z.string().trim().min(1).max(200);
+
 /** Either cancel (`{ status: 'CANCELLED' }`) or move (`{ scheduledAt }`), never both. */
 export const changeMyBookingBody = z
   .object({
     status: z.literal('CANCELLED').optional(),
     scheduledAt: z.iso.datetime({ offset: true }).optional(),
+    /** Why, when cancelling; shown to the business. */
+    reason: cancelReason.optional(),
   })
   .superRefine((d, ctx) => {
     if ((d.status === undefined) === (d.scheduledAt === undefined)) {
@@ -173,6 +181,9 @@ export const providerAppointmentResponse = z.object({
   bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
   /** Deposit the customer paid online; 0 when none. */
   depositPaidETB: z.number(),
+  /** Who cancelled, and why, for a cancelled or declined booking. */
+  cancelledBy: z.enum(['customer', 'business']).nullable(),
+  cancelReason: z.string().nullable(),
 });
 export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
 
@@ -182,6 +193,8 @@ export const providerAppointmentsResponse = z.object({
 
 export const providerChangeBody = z.object({
   status: z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED', 'DECLINED']),
+  /** Why, when cancelling or declining; shown to the customer. */
+  reason: cancelReason.optional(),
 });
 export type ProviderChangeBody = z.infer<typeof providerChangeBody>;
 

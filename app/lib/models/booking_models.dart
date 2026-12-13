@@ -172,6 +172,8 @@ final class CustomerBookingModel {
     this.canReview = false,
     this.myRating,
     this.deposit,
+    this.cancelledByBusiness,
+    this.cancelReason,
   });
 
   final String id;
@@ -199,6 +201,13 @@ final class CustomerBookingModel {
 
   /// The deposit, when the business asks for one; null otherwise.
   final DepositInfo? deposit;
+
+  /// For a cancelled or declined booking: true when the business did it,
+  /// false when the customer did; null otherwise.
+  final bool? cancelledByBusiness;
+
+  /// Why it was cancelled or declined, as that side said.
+  final String? cancelReason;
 
   /// Booked but not paid yet: the customer still has to pay to keep it.
   bool get needsPayment => status == BookingStatus.awaitingPayment;
@@ -282,6 +291,12 @@ final class CustomerBookingModel {
           status == 'pending' ||
           (status == 'confirmed' && (deposit == null || deposit.canMove)),
       deposit: deposit,
+      cancelledByBusiness: switch (json['cancelledBy']) {
+        'business' => true,
+        'you' => false,
+        _ => null,
+      },
+      cancelReason: json['cancelReason'] as String?,
       canReview: json['canReview'] == true,
       myRating: (json['review'] as Map<String, dynamic>?)?['rating'] as int?,
     );

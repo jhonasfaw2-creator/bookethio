@@ -13,19 +13,21 @@ import '../widgets/settings_parts.dart';
 typedef AdvanceStatus =
     Future<ProviderAppointmentModel> Function(
       ProviderAppointmentModel appointment,
-      ProviderAppointmentStatus status,
-    );
+      ProviderAppointmentStatus status, {
+      String? reason,
+    });
 
 /// Sends [action] through [advance] and shows the server's refusal, if any.
 Future<void> runProviderAction(
   BuildContext context,
   AdvanceStatus? advance,
   ProviderAppointmentModel appointment,
-  ProviderAction action,
-) async {
+  ProviderAction action, {
+  String? reason,
+}) async {
   if (advance == null) return;
   try {
-    await advance(appointment, action.target);
+    await advance(appointment, action.target, reason: reason);
   } on ApiException catch (error) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -113,8 +115,13 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
               group: g,
               appointments: groups[g]!,
               onOpen: widget.onOpenAppointment,
-              onAction: (a, action) =>
-                  runProviderAction(context, widget.onAdvanceStatus, a, action),
+              onAction: (a, action, {String? reason}) => runProviderAction(
+                context,
+                widget.onAdvanceStatus,
+                a,
+                action,
+                reason: reason,
+              ),
             ),
         ],
       ),
@@ -133,7 +140,11 @@ class _BookingList extends StatelessWidget {
   final ProviderBookingGroup group;
   final List<ProviderAppointmentModel> appointments;
   final void Function(ProviderAppointmentModel)? onOpen;
-  final Future<void> Function(ProviderAppointmentModel, ProviderAction)
+  final Future<void> Function(
+    ProviderAppointmentModel,
+    ProviderAction, {
+    String? reason,
+  })
   onAction;
 
   @override
@@ -176,7 +187,8 @@ class _BookingList extends StatelessWidget {
           key: ValueKey(a.id),
           appointment: a,
           onTap: onOpen == null ? null : () => onOpen!(a),
-          onAction: (action) => onAction(a, action),
+          onAction: (action, {String? reason}) =>
+              onAction(a, action, reason: reason),
         );
       },
     );

@@ -68,6 +68,8 @@ export const customerBookingContract = z.object({
   }),
   guestName: z.string().nullable(),
   guestPhone: z.string().nullable(),
+  cancelledBy: z.enum(['you', 'business']).nullable(),
+  cancelReason: z.string().nullable(),
 });
 export type CustomerBookingContract = z.infer<typeof customerBookingContract>;
 
@@ -95,6 +97,8 @@ export const providerAppointmentContract = z.object({
   ]),
   notes: z.string().nullable(),
   bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
+  cancelledBy: z.enum(['customer', 'business']).nullable(),
+  cancelReason: z.string().nullable(),
 });
 export type ProviderAppointmentContract = z.infer<typeof providerAppointmentContract>;
 

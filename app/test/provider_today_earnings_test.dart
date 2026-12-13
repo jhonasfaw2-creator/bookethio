@@ -48,7 +48,7 @@ Widget today(List<ProviderAppointmentModel> list) => MaterialApp(
   home: ProviderTodayScreen(
     business: business,
     appointments: list,
-    onAdvance: (a, s) async => a,
+    onAdvance: (a, s, {String? reason}) async => a,
     onSetAccepting: (_) async {},
     onRefresh: () async {},
     onOpenAppointment: (_) {},

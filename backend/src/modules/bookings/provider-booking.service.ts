@@ -1,3 +1,4 @@
+import { reasonText } from './booking.service.js';
 import { and, asc, eq, gte, lt, ne, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import {
@@ -109,6 +110,15 @@ export function toAppointment(
     notes: b.notes,
     bookedBy: b.guestName ? holder : null,
     depositPaidETB: santimToEtb(depositPaidSantim),
+    cancelledBy:
+      b.status === 'DECLINED'
+        ? 'business'
+        : b.status === 'CANCELLED'
+          ? b.cancelledBy === 'PROVIDER'
+            ? 'business'
+            : 'customer'
+          : null,
+    cancelReason: b.cancelReason,
   };
 }
 
@@ -168,6 +178,7 @@ export class ProviderBookingService {
         .set({
           status: to,
           cancelledBy: to === 'CANCELLED' ? 'PROVIDER' : null,
+          cancelReason: to === 'CANCELLED' || to === 'DECLINED' ? (body.reason ?? null) : null,
           ...(to === 'NO_SHOW' && { noShowAt: now }),
           respondBy: null,
           // A request accepted late skips the reminders that came due while it waited.
@@ -198,7 +209,7 @@ export class ProviderBookingService {
             userId: customer.id,
             type: rule.tell.type,
             title: rule.tell.title,
-            body: `${business.name} ${rule.tell.verb} your ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${refundNote}`,
+            body: `${business.name} ${rule.tell.verb} your ${service.name} on ${formatAddisDateTime(booking.startsAt)}.${to === 'CANCELLED' || to === 'DECLINED' ? reasonText(body.reason) : ''}${refundNote}`,
             bookingId: booking.id,
           },
           now,

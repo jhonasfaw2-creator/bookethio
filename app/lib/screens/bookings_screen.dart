@@ -21,6 +21,7 @@ import '../services/links.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/booking_flow_parts.dart';
 import '../widgets/rate_visit_sheet.dart';
+import '../widgets/reason_chips.dart';
 import 'pay_deposit_screen.dart' show PayDepositScreen, formatDayTime;
 import 'tab_screens.dart' show DisputeDialog, cancelConsequence, depositSummary;
 import 'time_sheet.dart';
@@ -172,7 +173,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
   }
 
   Future<CustomerBookingModel?> _cancel(CustomerBookingModel booking) async {
-    final bool? sure = await showModalBottomSheet<bool>(
+    // Null keeps the booking; otherwise the reason picked ('' for none).
+    final String? reason = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -183,10 +185,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
       ),
       builder: (_) => CancelSheet(booking: booking, now: _now),
     );
-    if (sure != true || !mounted) return null;
+    if (reason == null || !mounted) return null;
     try {
       final CustomerBookingModel updated = await CustomerApi.instance
-          .cancelBooking(booking.id);
+          .cancelBooking(booking.id, reason: reason.isEmpty ? null : reason);
       if (!mounted) return null;
       HapticFeedback.heavyImpact();
       _replace(updated);
@@ -1506,13 +1508,23 @@ class _PastItem extends StatelessWidget {
     }
 
     final String? money = depositSummary(b, now);
-    final String what = switch (b.status) {
-      BookingStatus.declined => 'The business said no',
-      BookingStatus.expired => "The business didn't answer in time",
-      _ => 'Cancelled',
-    };
+    final String what = cancelLine(b);
     return Text(money == null ? what : '$what · $money', style: small);
   }
+}
+
+/// Who ended a booking and why: "You cancelled · My plans changed",
+/// "The business cancelled · Closed that day", "The business said no".
+String cancelLine(CustomerBookingModel b) {
+  final String head = switch (b.status) {
+    BookingStatus.declined => 'The business said no',
+    BookingStatus.expired => "The business didn't answer in time",
+    _ when b.cancelledByBusiness == true => 'The business cancelled',
+    _ when b.cancelledByBusiness == false => 'You cancelled',
+    _ => 'Cancelled',
+  };
+  final String? why = b.cancelReason;
+  return why == null || why.isEmpty ? head : '$head · $why';
 }
 
 /// Five stars right in the list. They fill one by one up to the one tapped,
@@ -1702,6 +1714,11 @@ class _BookingPageState extends State<BookingPage> {
             ),
           ),
         if (upcoming && b.reference != null) _Code(reference: b.reference!),
+        if (b.status == BookingStatus.cancelled ||
+            b.status == BookingStatus.declined) ...<Widget>[
+          const FlowTitle('What happened'),
+          FlowText(cancelLine(b)),
+        ],
         if (booked && d != null && d.paid) _FreeCancel(deposit: d, now: now),
         if (d != null) ...<Widget>[
           const FlowTitle('Payment'),
@@ -2167,15 +2184,31 @@ class _Place extends StatelessWidget {
 }
 
 /// "Cancel this booking?" with what happens to the money said first.
-class CancelSheet extends StatelessWidget {
+/// The reasons a customer can give; the business sees the one picked.
+const List<String> kCustomerCancelReasons = <String>[
+  'My plans changed',
+  'I booked by mistake',
+  'I found another time',
+  "I'm not feeling well",
+];
+
+class CancelSheet extends StatefulWidget {
   const CancelSheet({super.key, required this.booking, required this.now});
 
   final CustomerBookingModel booking;
   final DateTime now;
 
   @override
+  State<CancelSheet> createState() => _CancelSheetState();
+}
+
+class _CancelSheetState extends State<CancelSheet> {
+  String? _reason;
+
+  @override
   Widget build(BuildContext context) {
-    final CustomerBookingModel b = booking;
+    final CustomerBookingModel b = widget.booking;
+    final DateTime now = widget.now;
     final DepositInfo? d = b.deposit;
     final bool paid = d != null && d.paid;
     final bool early = paid && d.freeCancelAt(now);
@@ -2242,6 +2275,19 @@ class CancelSheet extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 18),
+            Text(
+              'Why? (optional)',
+              style: AppTypography.labelLarge.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ReasonChips(
+              reasons: kCustomerCancelReasons,
+              selected: _reason,
+              onSelected: (String? r) => setState(() => _reason = r),
+            ),
             const SizedBox(height: 20),
             Row(
               children: <Widget>[
@@ -2249,13 +2295,13 @@ class CancelSheet extends StatelessWidget {
                   child: BotaButton(
                     label: 'Keep it',
                     style: BotaButtonStyle.ghost,
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
+                    onPressed: () => Navigator.of(context).pop(_reason ?? ''),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.error,
                       foregroundColor: Colors.white,

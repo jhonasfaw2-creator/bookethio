@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../models/provider_booking_rules.dart';
 import '../models/provider_models.dart';
+import 'reason_chips.dart';
 import '../models/service_model.dart' show formatEtb;
 
 /// One booking as the provider sees it: who, what, when, its real status,
@@ -21,7 +22,8 @@ class ProviderAppointmentCard extends StatefulWidget {
 
   final ProviderAppointmentModel appointment;
   final VoidCallback? onTap;
-  final Future<void> Function(ProviderAction action)? onAction;
+  final Future<void> Function(ProviderAction action, {String? reason})?
+  onAction;
 
   /// The clock, for tests. Defaults to [DateTime.now].
   final DateTime? now;
@@ -35,10 +37,32 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
   ProviderAction? _busy;
 
   Future<void> _run(ProviderAction action) async {
-    if (action.needsConfirmation && !await _confirm(action)) return;
+    String? reason;
+    if (action == ProviderAction.decline || action == ProviderAction.cancel) {
+      final String name = widget.appointment.customerName;
+      final double deposit = widget.appointment.depositPaidETB;
+      final String? picked = await showBusinessCancelSheet(
+        context,
+        title: action == ProviderAction.decline
+            ? 'Decline this request?'
+            : 'Cancel this booking?',
+        body: action == ProviderAction.decline
+            ? "$name will be told you can't take it."
+            : deposit > 0
+            ? '$name will be told and gets the ${formatEtb(deposit)} '
+                  'deposit back in full.'
+            : '$name will be told the booking is cancelled.',
+        act: action.label,
+      );
+      if (picked == null) return;
+      reason = picked.isEmpty ? null : picked;
+    } else if (action.needsConfirmation && !await _confirm(action)) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _busy = action);
     try {
-      await widget.onAction!(action);
+      await widget.onAction!(action, reason: reason);
     } finally {
       if (mounted) setState(() => _busy = null);
     }

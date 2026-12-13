@@ -38,7 +38,7 @@ void main() {
               DateTime(2026, 12, 11, 17, 30),
             ),
             now: now,
-            onAction: (a) async => sent.add(a),
+            onAction: (a, {String? reason}) async => sent.add(a),
           ),
         ),
       );
@@ -56,7 +56,7 @@ void main() {
           ProviderAppointmentCard(
             appointment: appt('a', ProviderAppointmentStatus.pending, now),
             now: now,
-            onAction: (a) async => sent.add(a),
+            onAction: (a, {String? reason}) async => sent.add(a),
           ),
         ),
       );
@@ -69,7 +69,7 @@ void main() {
 
       await tester.tap(find.text('Decline'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Decline'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
       await tester.pumpAndSettle();
       expect(sent, [ProviderAction.decline]);
     });
@@ -82,7 +82,7 @@ void main() {
           ProviderAppointmentCard(
             appointment: appt('a', ProviderAppointmentStatus.noShow, now),
             now: now,
-            onAction: (_) async {},
+            onAction: (_, {String? reason}) async {},
           ),
         ),
       );

@@ -59,6 +59,17 @@ class _AppointmentDetailsSheet extends StatelessWidget {
             _DetailRow(label: 'Price', value: appointment.formattedPrice),
             if (appointment.notes != null)
               _DetailRow(label: 'Notes', value: appointment.notes!),
+            if (appointment.cancelledByCustomer != null)
+              _DetailRow(
+                label: appointment.cancelledByCustomer!
+                    ? 'Cancelled by'
+                    : 'Ended by',
+                value: appointment.cancelledByCustomer!
+                    ? 'The customer'
+                    : 'You',
+              ),
+            if ((appointment.cancelReason ?? '').isNotEmpty)
+              _DetailRow(label: 'Reason', value: appointment.cancelReason!),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,

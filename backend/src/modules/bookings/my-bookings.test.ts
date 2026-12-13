@@ -118,6 +118,28 @@ describe('cancelling', () => {
     expect(again.statusCode).toBe(201);
   });
 
+  test('the reason goes to the business and both sides see who cancelled', async () => {
+    const { p, c, booking } = await scene();
+    const res = await change(c.token, booking.id, {
+      status: 'CANCELLED',
+      reason: 'Plans changed',
+    });
+    const b = customerBookingContract.parse(res.json());
+    expect(b.cancelledBy).toBe('you');
+    expect(b.cancelReason).toBe('Plans changed');
+    const [note] = await notesOf(p.owner.id);
+    expect(note?.body).toContain('Reason: Plans changed.');
+  });
+
+  test('a reason is kept short', async () => {
+    const { c, booking } = await scene();
+    const res = await change(c.token, booking.id, {
+      status: 'CANCELLED',
+      reason: 'x'.repeat(201),
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
   test('not once it has started, and not twice', async () => {
     const { c, booking } = await scene();
     const twice = await scene();

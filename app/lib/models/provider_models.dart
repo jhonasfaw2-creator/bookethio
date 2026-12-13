@@ -368,6 +368,8 @@ final class ProviderAppointmentModel {
     this.notes,
     this.depositPaidETB = 0,
     this.reference,
+    this.cancelledByCustomer,
+    this.cancelReason,
   });
 
   final String id;
@@ -403,6 +405,12 @@ final class ProviderAppointmentModel {
   /// The deposit the customer paid upfront; 0 when none. Kept by the
   /// business on a late cancel or a no-show.
   final double depositPaidETB;
+
+  /// For a cancelled or declined booking: true when the customer did it.
+  final bool? cancelledByCustomer;
+
+  /// Why it was cancelled or declined.
+  final String? cancelReason;
 
   /// Derived end time.
   DateTime get end => start.add(Duration(minutes: durationMinutes));
@@ -455,6 +463,12 @@ final class ProviderAppointmentModel {
       notes: json['notes'] as String?,
       depositPaidETB: parseDouble(json['depositPaidETB']),
       reference: json['reference'] as String?,
+      cancelledByCustomer: switch (json['cancelledBy']) {
+        'customer' => true,
+        'business' => false,
+        _ => null,
+      },
+      cancelReason: json['cancelReason'] as String?,
     );
   }
 
@@ -481,6 +495,8 @@ final class ProviderAppointmentModel {
       notes: notes ?? this.notes,
       depositPaidETB: depositPaidETB,
       reference: reference,
+      cancelledByCustomer: cancelledByCustomer,
+      cancelReason: cancelReason,
     );
   }
 

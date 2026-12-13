@@ -4,6 +4,13 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Server additions (step 6), part 1.**
+- **"Other" kind of business:** a new `other` category. A business that picks it gives its own name ("Tailor"), which customers see in place of the category's name in lists and on its page. Sign-up has an "Other" tile that asks "What do you do?".
+- **Premium services:** a service can be premium with up to 10 things it includes. The business page shows each one on its own dark card above the other services, with "Book premium". Sign-up's service sheet has a Premium switch and "What's included".
+- **Earnings from the server:** `GET /providers/me/earnings?range=week|month` sums the business's share (the deposit less BOTA's fee) of every deposit paid, by the Addis day it was paid. Deposits given back are left out; ones kept after a late cancel or a no-show count. The Earnings tab now reads it instead of working it out in the app.
+- Migrations `0020_other_premium` and `0021_seed_other_category`.
+- 8 new server tests (549 pass); app tests updated (203 pass).
+
 **Provider sign-up (UI redesign, step 5 of 5, part 3).** Follows the approved provider sign-up v2.
 - Three parts, each opening with an intro ("Step 1: Tell us about your business"), a three-segment progress bar, and Back and Next at the bottom.
 - **Part 1:** kind of business as glass-icon tiles; name, the phone from sign-in, area chips or "Another area", and an optional street or landmark; a switch per day, one opening and closing time, an optional lunch break, and how many customers at the same time.

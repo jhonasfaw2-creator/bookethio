@@ -134,74 +134,57 @@ void main() {
   });
 
   group('Earnings', () {
-    final list = [
-      // Monday of this week, kept: 90% of 100.
-      appt(
-        'a',
-        'A',
-        DateTime(2026, 12, 7, 10),
-        ProviderAppointmentStatus.completed,
-        deposit: 100,
-      ),
-      // Today, no-show: the business keeps its share.
-      appt(
-        'b',
-        'B',
-        DateTime(2026, 12, 10, 11),
-        ProviderAppointmentStatus.noShow,
-        deposit: 50,
-      ),
-      // Cancelled: left out.
-      appt(
-        'c',
-        'C',
-        DateTime(2026, 12, 9, 11),
-        ProviderAppointmentStatus.cancelled,
-        deposit: 40,
-      ),
-      // Last week: outside the week, inside the month.
-      appt(
-        'd',
-        'D',
-        DateTime(2026, 12, 2, 11),
-        ProviderAppointmentStatus.completed,
-        deposit: 200,
-      ),
-      // Last month: left out of both.
-      appt(
-        'e',
-        'E',
-        DateTime(2026, 11, 28, 11),
-        ProviderAppointmentStatus.completed,
-        deposit: 500,
-      ),
-    ];
+    final Map<String, dynamic> week = <String, dynamic>{
+      'range': 'week',
+      'totalETB': 135,
+      'bars': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'label': 'Mon',
+          'from': '2026-12-07',
+          'amountETB': 90,
+        },
+        <String, dynamic>{
+          'label': 'Tue',
+          'from': '2026-12-08',
+          'amountETB': 45,
+        },
+        for (final String d in <String>['Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+          <String, dynamic>{'label': d, 'from': '2026-12-09', 'amountETB': 0},
+      ],
+      'recent': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'bookingId': 'b1',
+          'reference': 'BE-1',
+          'customerName': 'Dawit Bekele',
+          'serviceName': 'Beard trim',
+          'status': 'NO_SHOW',
+          'startsAt': '2026-12-08T08:00:00.000Z',
+          'paidAt': '2026-12-08T06:00:00.000Z',
+          'shareETB': 45,
+        },
+      ],
+    };
 
-    test('week sums the share after the 10% fee, by day', () {
-      final s = EarningsSummary.week(list, now);
+    test('reads the server summary', () {
+      final s = EarningsSummary.fromApi(week);
+      expect(s.total, 135);
       expect(s.bars, hasLength(7));
-      expect(s.bars[0].amountETB, closeTo(90, 0.001));
-      expect(s.bars[3].amountETB, closeTo(45, 0.001));
-      expect(s.bars[2].amountETB, 0);
-      expect(s.total, closeTo(135, 0.001));
+      expect(s.bars.first.amountETB, 90);
+      expect(s.recent.single.customerName, 'Dawit Bekele');
+      expect(s.recent.single.shareETB, 45);
     });
 
-    test('month uses four spans and skips other months', () {
-      final s = EarningsSummary.month(list, now);
-      expect(s.bars.map((b) => b.label), ['1–7', '8–14', '15–21', '22–31']);
-      expect(s.bars[0].amountETB, closeTo(180 + 90, 0.001));
-      expect(s.bars[1].amountETB, closeTo(45, 0.001));
-      expect(s.total, closeTo(315, 0.001));
-      expect(s.recent.first.id, 'b');
-    });
-
-    testWidgets('shows the total and asks for a payout account', (
+    testWidgets('shows the total, the payout ask and kept no-shows', (
       tester,
     ) async {
+      final List<bool> asked = <bool>[];
       await tester.pumpWidget(
         MaterialApp(
           home: ProviderEarningsScreen(
-            appointments: list,
+            load: ({required bool month}) async {
+              asked.add(month);
+              return EarningsSummary.fromApi(week);
+            },
             loadPayout: () async =>
                 const PayoutInfo(available: true, ready: false),
             onOpenPayout: () {},
@@ -211,8 +194,14 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Earnings'), findsOneWidget);
+      expect(asked, <bool>[false]);
+      expect(find.text('ETB 135'), findsOneWidget);
       expect(find.textContaining('waiting for you'), findsOneWidget);
+      expect(find.text('No-show, deposit kept'), findsOneWidget);
+
+      await tester.tap(find.text('This month'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(asked, <bool>[false, true]);
     });
   });
 }

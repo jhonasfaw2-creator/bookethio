@@ -620,7 +620,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                 onNotifications: _openNotifications,
               ),
               ProviderEarningsScreen(
-                appointments: _appointments,
+                load: ProviderApi.instance.getEarnings,
                 loadPayout: ProviderApi.instance.getPayout,
                 onOpenPayout: () => _openPayments(business),
               ),

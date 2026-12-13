@@ -10,15 +10,6 @@ import '../models/service_model.dart' show formatEtb;
 import '../widgets/bota_tab_bar.dart';
 import 'provider_today_screen.dart' show InitialsAvatar, kBotaFeeShare;
 
-/// The deposit statuses whose money stays with the business: the visit is
-/// coming, happening, done, or the customer didn't come.
-const Set<ProviderAppointmentStatus> _kept = <ProviderAppointmentStatus>{
-  ProviderAppointmentStatus.confirmed,
-  ProviderAppointmentStatus.inProgress,
-  ProviderAppointmentStatus.completed,
-  ProviderAppointmentStatus.noShow,
-};
-
 /// One bar: a label and the business's share for that span.
 @immutable
 class EarningsBar {
@@ -28,107 +19,71 @@ class EarningsBar {
   final double amountETB;
 }
 
-/// The business's share of deposits for a week or a month, worked out from
-/// its bookings by visit day. Cancellations are left out: the booking list
-/// doesn't say whether the deposit was refunded.
+/// One deposit paid in the period, with the business's share of it.
+@immutable
+class EarningsEntry {
+  const EarningsEntry({
+    required this.customerName,
+    required this.serviceName,
+    required this.status,
+    required this.paidAt,
+    required this.shareETB,
+  });
+
+  factory EarningsEntry.fromApi(Map<String, dynamic> json) => EarningsEntry(
+    customerName: json['customerName'] as String? ?? 'Customer',
+    serviceName: json['serviceName'] as String? ?? '',
+    status: json['status'] as String? ?? '',
+    paidAt: DateTime.parse(json['paidAt'] as String).toLocal(),
+    shareETB: (json['shareETB'] as num?)?.toDouble() ?? 0,
+  );
+
+  final String customerName;
+  final String serviceName;
+
+  /// The booking's status now, as the server spells it ("NO_SHOW").
+  final String status;
+  final DateTime paidAt;
+  final double shareETB;
+}
+
+/// The business's share of deposits for a week (Mon to Sun) or a month (four
+/// spans), from `GET /providers/me/earnings`: by the day each was paid,
+/// refunds left out.
 @immutable
 class EarningsSummary {
-  const EarningsSummary({required this.bars, required this.recent});
+  const EarningsSummary({
+    required this.bars,
+    required this.recent,
+    required this.total,
+  });
+
+  factory EarningsSummary.fromApi(Map<String, dynamic> json) => EarningsSummary(
+    total: (json['totalETB'] as num?)?.toDouble() ?? 0,
+    bars: <EarningsBar>[
+      for (final Map<String, dynamic> b
+          in (json['bars'] as List? ?? const <dynamic>[])
+              .cast<Map<String, dynamic>>())
+        EarningsBar(
+          b['label'] as String? ?? '',
+          (b['amountETB'] as num?)?.toDouble() ?? 0,
+        ),
+    ],
+    recent: <EarningsEntry>[
+      for (final Map<String, dynamic> r
+          in (json['recent'] as List? ?? const <dynamic>[])
+              .cast<Map<String, dynamic>>())
+        EarningsEntry.fromApi(r),
+    ],
+  );
 
   final List<EarningsBar> bars;
-  final List<ProviderAppointmentModel> recent;
-
-  double get total => bars.fold<double>(0, (s, b) => s + b.amountETB);
-
-  static double shareOf(ProviderAppointmentModel a) =>
-      _kept.contains(a.status) ? a.depositPaidETB * (1 - kBotaFeeShare) : 0;
-
-  /// Monday to Sunday of the week holding [now].
-  static EarningsSummary week(
-    List<ProviderAppointmentModel> all,
-    DateTime now,
-  ) {
-    final DateTime monday = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(Duration(days: now.weekday - 1));
-    const List<String> names = <String>[
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
-    ];
-    final List<double> sums = List<double>.filled(7, 0);
-    for (final ProviderAppointmentModel a in all) {
-      final int d = DateTime(
-        a.start.year,
-        a.start.month,
-        a.start.day,
-      ).difference(monday).inDays;
-      if (d >= 0 && d < 7) sums[d] += shareOf(a);
-    }
-    return EarningsSummary(
-      bars: <EarningsBar>[
-        for (int i = 0; i < 7; i++) EarningsBar(names[i], sums[i]),
-      ],
-      recent: _recent(all, monday, monday.add(const Duration(days: 7))),
-    );
-  }
-
-  /// The month holding [now], in spans of 1 to 7, 8 to 14, 15 to 21 and
-  /// 22 to the end.
-  static EarningsSummary month(
-    List<ProviderAppointmentModel> all,
-    DateTime now,
-  ) {
-    final int last = DateTime(now.year, now.month + 1, 0).day;
-    final List<(int, int)> spans = <(int, int)>[
-      (1, 7),
-      (8, 14),
-      (15, 21),
-      (22, last),
-    ];
-    final List<double> sums = List<double>.filled(4, 0);
-    for (final ProviderAppointmentModel a in all) {
-      if (a.start.year != now.year || a.start.month != now.month) continue;
-      for (int i = 0; i < 4; i++) {
-        if (a.start.day >= spans[i].$1 && a.start.day <= spans[i].$2) {
-          sums[i] += shareOf(a);
-        }
-      }
-    }
-    return EarningsSummary(
-      bars: <EarningsBar>[
-        for (int i = 0; i < 4; i++)
-          EarningsBar('${spans[i].$1}–${spans[i].$2}', sums[i]),
-      ],
-      recent: _recent(
-        all,
-        DateTime(now.year, now.month),
-        DateTime(now.year, now.month + 1),
-      ),
-    );
-  }
-
-  static List<ProviderAppointmentModel> _recent(
-    List<ProviderAppointmentModel> all,
-    DateTime from,
-    DateTime to,
-  ) =>
-      all
-          .where(
-            (a) =>
-                shareOf(a) > 0 &&
-                !a.start.isBefore(from) &&
-                a.start.isBefore(to),
-          )
-          .toList()
-        ..sort((a, b) => b.start.compareTo(a.start));
+  final List<EarningsEntry> recent;
+  final double total;
 }
+
+/// Loads the summary for this week, or this month when [month].
+typedef LoadEarnings = Future<EarningsSummary> Function({required bool month});
 
 /// Earnings on the business side, from the approved prototype: the share of
 /// deposits after BOTA's cut as violet bars for the week or the month,
@@ -136,13 +91,13 @@ class EarningsSummary {
 class ProviderEarningsScreen extends StatefulWidget {
   const ProviderEarningsScreen({
     super.key,
-    required this.appointments,
+    required this.load,
     required this.loadPayout,
     required this.onOpenPayout,
     this.clock,
   });
 
-  final List<ProviderAppointmentModel> appointments;
+  final LoadEarnings load;
   final Future<PayoutInfo> Function() loadPayout;
 
   /// Opens the deposit and payout settings.
@@ -158,10 +113,33 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
   int? _selected;
   PayoutInfo? _payout;
 
+  /// Week and month, each loaded once and again on pull to refresh.
+  final Map<bool, EarningsSummary> _sums = <bool, EarningsSummary>{};
+  String? _error;
+
   @override
   void initState() {
     super.initState();
     _loadPayout();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final bool month = _month;
+    setState(() => _error = null);
+    try {
+      final EarningsSummary sum = await widget.load(month: month);
+      if (mounted) setState(() => _sums[month] = sum);
+    } on Exception {
+      if (mounted && month == _month) {
+        setState(() => _error = 'Could not load your earnings.');
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    _sums.clear();
+    await Future.wait(<Future<void>>[_load(), _loadPayout()]);
   }
 
   Future<void> _loadPayout() async {
@@ -177,9 +155,16 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
   Widget build(BuildContext context) {
     final DateTime now = widget.clock?.call() ?? DateTime.now();
     final EdgeInsets pad = MediaQuery.paddingOf(context);
-    final EarningsSummary sum = _month
-        ? EarningsSummary.month(widget.appointments, now)
-        : EarningsSummary.week(widget.appointments, now);
+    final EarningsSummary sum =
+        _sums[_month] ??
+        EarningsSummary(
+          total: 0,
+          recent: const <EarningsEntry>[],
+          bars: <EarningsBar>[
+            for (int i = 0; i < (_month ? 4 : 7); i++) const EarningsBar('', 0),
+          ],
+        );
+    final bool loading = _sums[_month] == null && _error == null;
     final int selected =
         _selected ??
         (_month ? ((now.day - 1) ~/ 7).clamp(0, 3) : now.weekday - 1);
@@ -190,7 +175,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
       body: RefreshIndicator(
         color: AppColors.primary,
         edgeOffset: pad.top,
-        onRefresh: _loadPayout,
+        onRefresh: _refresh,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
@@ -230,6 +215,7 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     _month = m;
                     _selected = null;
                   });
+                  if (_sums[m] == null) _load();
                 },
               ),
               const SizedBox(height: 18),
@@ -238,8 +224,8 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                 transitionBuilder: (child, animation) =>
                     FadeTransition(opacity: animation, child: child),
                 child: Text(
-                  formatEtb(sum.total),
-                  key: ValueKey<String>('${_month}_${sum.total}'),
+                  loading ? 'ETB …' : formatEtb(sum.total),
+                  key: ValueKey<String>('${_month}_${loading}_${sum.total}'),
                   style: AppTypography.display.copyWith(
                     fontSize: 40,
                     height: 46 / 40,
@@ -278,7 +264,20 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                   ),
                 ),
               ),
-              if (sum.recent.isEmpty)
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(child: Text(_error!, style: _muted(14))),
+                      TextButton(
+                        onPressed: _load,
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (!loading && sum.recent.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(
@@ -288,13 +287,13 @@ class _ProviderEarningsScreenState extends State<ProviderEarningsScreen> {
                     style: _muted(14),
                   ),
                 ),
-              for (final ProviderAppointmentModel a in sum.recent.take(10))
-                _RecentRow(booking: a),
+              for (final EarningsEntry e in sum.recent.take(10))
+                _RecentRow(entry: e),
               const SizedBox(height: 14),
               Text(
                 "What customers pay at your place isn't counted here. "
-                'Worked out from your bookings by visit day; cancelled '
-                'bookings are left out.',
+                'Deposits count on the day they were paid; ones given back '
+                'are left out.',
                 style: _muted(13),
               ),
             ],
@@ -559,33 +558,30 @@ class _PayoutCard extends StatelessWidget {
 }
 
 class _RecentRow extends StatelessWidget {
-  const _RecentRow({required this.booking});
+  const _RecentRow({required this.entry});
 
-  final ProviderAppointmentModel booking;
+  final EarningsEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    final ProviderAppointmentModel a = booking;
-    final double share = EarningsSummary.shareOf(a);
-    final String what = switch (a.status) {
-      ProviderAppointmentStatus.noShow => 'No-show, deposit kept',
-      ProviderAppointmentStatus.cancelled => 'Cancelled',
-      ProviderAppointmentStatus.declined => 'Declined',
-      ProviderAppointmentStatus.expired => 'Not answered',
-      _ => '${a.serviceName} deposit',
+    final EarningsEntry e = entry;
+    final String what = switch (e.status) {
+      'NO_SHOW' => 'No-show, deposit kept',
+      'CANCELLED' => 'Cancelled late, deposit kept',
+      _ => e.serviceName.isEmpty ? 'Deposit' : '${e.serviceName} deposit',
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: <Widget>[
-          InitialsAvatar(a.customerName),
+          InitialsAvatar(e.customerName),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  a.customerName,
+                  e.customerName,
                   style: AppTypography.titleSmall.copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -596,13 +592,11 @@ class _RecentRow extends StatelessWidget {
             ),
           ),
           Text(
-            share > 0 ? '+ ${formatEtb(share)}' : '—',
+            '+ ${formatEtb(e.shareETB)}',
             style: AppTypography.titleSmall.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: share > 0
-                  ? AppColors.textPrimary
-                  : AppColors.textSecondary,
+              color: AppColors.textPrimary,
             ),
           ),
         ],

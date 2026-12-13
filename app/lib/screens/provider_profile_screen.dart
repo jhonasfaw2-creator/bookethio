@@ -910,16 +910,156 @@ class _ServicesList extends StatelessWidget {
         ),
       );
     }
+    final List<ServiceModel> premium = services
+        .where((ServiceModel s) => s.isPremium)
+        .toList();
+    final List<ServiceModel> regular = services
+        .where((ServiceModel s) => !s.isPremium)
+        .toList();
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        for (int i = 0; i < services.length; i++)
+        for (final ServiceModel s in premium)
+          _PremiumCard(service: s, onBook: () => onAdd(s)),
+        for (int i = 0; i < regular.length; i++)
           _ServiceRow(
-            service: services[i],
+            service: regular[i],
             first: i == 0,
-            added: services[i].id == addedServiceId,
-            onAdd: () => onAdd(services[i]),
+            added: regular[i].id == addedServiceId,
+            onAdd: () => onAdd(regular[i]),
           ),
       ],
+    );
+  }
+}
+
+/// A premium service on its own dark card, above the others: what it
+/// includes, its price and deposit, and Book (the booking prototype's VIP
+/// card, named "premium" as in the sign-up).
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.service, required this.onBook});
+
+  final ServiceModel service;
+  final VoidCallback onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    final String meta = <String>[
+      service.formattedDuration,
+      service.formattedPrice,
+      if (service.formattedDeposit != null)
+        '${service.formattedDeposit} to book',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: 'Book premium ${service.name}, $meta',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onBook,
+        child: Container(
+          margin: const EdgeInsets.only(top: 6, bottom: 10),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            // Violet light in the top corner over near-black ink: with a
+            // gradient set, BoxDecoration ignores color, so the ink is the
+            // gradient's last stop.
+            gradient: const RadialGradient(
+              center: Alignment.topRight,
+              radius: 1.2,
+              colors: <Color>[Color(0xFF5A348B), Color(0xFF17151C)],
+              stops: <double>[0, 0.55],
+            ),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x2417151C),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                height: 26,
+                constraints: const BoxConstraints(maxWidth: 96),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FFFFFFF),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'PREMIUM',
+                  style: AppTypography.labelSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: const Color(0xFFEBDDFB),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                service.name,
+                style: AppTypography.titleMedium.copyWith(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              Text(
+                meta,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: const Color(0xB3FFFFFF),
+                ),
+              ),
+              if (service.included.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                for (final String item in service.included)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(
+                          BotaIcons.check,
+                          size: 14,
+                          color: Color(0xFFC9A7F5),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: const Color(0xE6FFFFFF),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 8),
+              Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Book premium',
+                  style: AppTypography.labelLarge.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF17151C),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

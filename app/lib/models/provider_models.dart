@@ -737,6 +737,8 @@ final class ProviderServiceModel {
     required this.durationMinutes,
     required this.priceETB,
     this.isActive = true,
+    this.isPremium = false,
+    this.included = const <String>[],
   });
 
   final String id;
@@ -746,6 +748,12 @@ final class ProviderServiceModel {
 
   /// Whether the service is currently offered for booking.
   final bool isActive;
+
+  /// Shown on its own dark card on the business page, with [included].
+  final bool isPremium;
+
+  /// What a premium service includes ("Hot towel").
+  final List<String> included;
 
   /// "45 min" / "1 hr 30 min".
   String get formattedDuration {
@@ -777,6 +785,8 @@ final class ProviderServiceModel {
       durationMinutes: parseInt(json['durationMins']),
       priceETB: parseDouble(json['priceETB']),
       isActive: (json['isActive'] as bool?) ?? true,
+      isPremium: (json['isPremium'] as bool?) ?? false,
+      included: (json['included'] as List?)?.cast<String>() ?? const <String>[],
     );
   }
 
@@ -786,6 +796,8 @@ final class ProviderServiceModel {
     int? durationMinutes,
     double? priceETB,
     bool? isActive,
+    bool? isPremium,
+    List<String>? included,
   }) {
     return ProviderServiceModel(
       id: id ?? this.id,
@@ -793,6 +805,8 @@ final class ProviderServiceModel {
       durationMinutes: durationMinutes ?? this.durationMinutes,
       priceETB: priceETB ?? this.priceETB,
       isActive: isActive ?? this.isActive,
+      isPremium: isPremium ?? this.isPremium,
+      included: included ?? this.included,
     );
   }
 

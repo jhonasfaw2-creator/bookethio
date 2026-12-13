@@ -374,7 +374,7 @@ Motion: the Upcoming/Past pill springs across and the lists slide the same way; 
 
 ### Provider sign-up (built 2026-12-13)
 
-Built in `provider_onboarding_screen.dart`. Not built yet: the "Other" kind and premium services (both need the server, step 6). Phone sign-in before the first part is the existing customer sign-in.
+Built in `provider_onboarding_screen.dart`. The "Other" kind and premium services were added with the server on 2026-12-13. Phone sign-in before the first part is the existing customer sign-in.
 
 Prototype: `docs/design/prototypes/provider.html`. Open listing: any business that works by appointment, no licence needed. There are three parts with a progress bar each, and Back and Next at the bottom (Airbnb host pattern):
 
@@ -404,7 +404,7 @@ New on the server: an "Other" category with its own name; a premium flag and inc
 
 ### Provider home (Today, Earnings and Business built 2026-12-13)
 
-Built in `provider_today_screen.dart`, `provider_earnings_screen.dart`, `side_switch.dart` and `side_preference.dart`. Earnings is worked out in the app from the bookings until the server has an earnings endpoint. Not built yet: the lunch break on the timeline and under Hours (the server stores no breaks).
+Built in `provider_today_screen.dart`, `provider_earnings_screen.dart`, `side_switch.dart` and `side_preference.dart`. Earnings comes from `GET /providers/me/earnings` (by the day each deposit was paid). Not built yet: the lunch break on the timeline and under Hours (the server stores no breaks).
 
 Prototype: `docs/design/prototypes/provider-home.html`. **One app, two sides** (owner agreed): everyone starts as a customer. The You tab offers "List your business", which becomes "Switch to your business" once they have one. The switch writes the pen-line B, then shows the business tabs: Today, Earnings and Business. "Switch to booking" goes back, and the app opens on the side used last.
 

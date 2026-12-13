@@ -31,20 +31,55 @@ const List<BusinessKind> kBusinessKinds = <BusinessKind>[
   (id: 'photography', name: 'Photography', glass: GlassKind.photo),
   (id: 'cleaning', name: 'Cleaning', glass: GlassKind.home),
   (id: 'moving', name: 'Moving', glass: GlassKind.all),
+  (id: 'other', name: 'Other', glass: GlassKind.book),
 ];
+
+/// The kind the server calls "other": the business names it itself.
+const String kOtherKind = 'other';
 
 /// One service on the menu, before the business exists.
 class DraftService {
-  const DraftService(this.name, this.minutes, this.priceETB);
+  const DraftService(
+    this.name,
+    this.minutes,
+    this.priceETB, {
+    this.premium = false,
+    this.included = const <String>[],
+  });
 
   final String name;
   final int minutes;
   final double priceETB;
+
+  /// A premium service gets its own dark card, listing [included].
+  final bool premium;
+  final List<String> included;
+
+  Map<String, dynamic> toApi() => <String, dynamic>{
+    'name': name,
+    'durationMins': minutes,
+    'priceETB': priceETB,
+    'isPremium': premium,
+    'included': premium ? included : const <String>[],
+  };
 }
+
+/// "Hot towel, head massage" → ["Hot towel", "Head massage"], at most 10.
+List<String> splitIncluded(String text) => text
+    .split(RegExp(r'[,\n]'))
+    .map((String s) => s.trim())
+    .where((String s) => s.isNotEmpty)
+    .map((String s) => s.length > 60 ? s.substring(0, 60) : s)
+    .map((String s) => s[0].toUpperCase() + s.substring(1))
+    .take(10)
+    .toList();
 
 /// Everything the three parts collect, sent in one go at Go live.
 class SignUpDraft {
   String? kind;
+
+  /// With [kOtherKind]: what the business does, in its own words.
+  String customKind = '';
   String name = '';
   String? area;
   String otherArea = '';
@@ -169,6 +204,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   bool _forward = true;
 
   late final TextEditingController _name = TextEditingController();
+  late final TextEditingController _customKind = TextEditingController();
   late final TextEditingController _otherArea = TextEditingController();
   late final TextEditingController _street = TextEditingController();
   late final TextEditingController _phone = TextEditingController(
@@ -190,6 +226,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
     super.initState();
     for (final TextEditingController c in <TextEditingController>[
       _name,
+      _customKind,
       _otherArea,
       _street,
       _phone,
@@ -206,6 +243,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   void dispose() {
     for (final TextEditingController c in <TextEditingController>[
       _name,
+      _customKind,
       _otherArea,
       _street,
       _phone,
@@ -220,6 +258,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   void _sync() => setState(() {
     _d
       ..name = _name.text
+      ..customKind = _customKind.text
       ..otherArea = _otherArea.text
       ..street = _street.text
       ..phone = _phone.text
@@ -240,7 +279,9 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   int get _part => _parts.indexWhere((p) => p.contains(_step));
 
   bool get _canNext => switch (_step) {
-    _Step.kind => _d.kind != null,
+    _Step.kind =>
+      _d.kind != null &&
+          (_d.kind != kOtherKind || _d.customKind.trim().length >= 2),
     _Step.place =>
       _d.name.trim().length >= 2 &&
           _d.location.length >= 2 &&
@@ -443,6 +484,18 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             ),
         ],
       ),
+      if (_d.kind == kOtherKind) ...<Widget>[
+        const _Label('What do you do?'),
+        GroupedFields(
+          fields: <GroupedField>[
+            GroupedField(
+              label: 'Your kind of business',
+              controller: _customKind,
+              hint: 'Tailor, tutor, henna…',
+            ),
+          ],
+        ),
+      ],
     ],
   );
 
@@ -861,7 +914,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
         _ReviewBlock(
           title: 'About your business',
           lines: <String>[
-            '${_d.name.trim()} · ${k?.name ?? ''}',
+            '${_d.name.trim()} · ${_d.kind == kOtherKind ? _d.customKind.trim() : (k?.name ?? '')}',
             [
               _d.location,
               if (_d.street.trim().isNotEmpty) _d.street.trim(),
@@ -948,6 +1001,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       await _api.createBusiness(
         businessName: d.name.trim(),
         categoryId: d.kind!,
+        customCategory: d.kind == kOtherKind ? d.customKind.trim() : null,
         phone: AuthService.normalizeEthiopianPhone(d.phone)!,
         location: d.location,
         fullAddress: d.street.trim().isEmpty ? null : d.street.trim(),
@@ -956,12 +1010,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
             ? (d.closes.hour + 1).clamp(1, 24)
             : d.closes.hour,
         services: <Map<String, dynamic>>[
-          for (final DraftService s in d.services)
-            <String, dynamic>{
-              'name': s.name,
-              'durationMins': s.minutes,
-              'priceETB': s.priceETB,
-            },
+          for (final DraftService s in d.services) s.toApi(),
         ],
         workingHours: d.workingHours(),
       );
@@ -1588,6 +1637,16 @@ class _ServiceLine extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                if (service.premium)
+                  Text(
+                    'Premium · ${service.included.join(', ')}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.primaryHover,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 Text(
                   '${service.minutes} min · ETB ${service.priceETB.toStringAsFixed(0)}',
                   style: AppTypography.bodySmall.copyWith(
@@ -1629,11 +1688,16 @@ class _ServiceSheetState extends State<_ServiceSheet> {
     text: widget.initial?.priceETB.toStringAsFixed(0),
   );
   late int _minutes = widget.initial?.minutes ?? 30;
+  late bool _premium = widget.initial?.premium ?? false;
+  late final TextEditingController _included = TextEditingController(
+    text: widget.initial?.included.join(', '),
+  );
 
   @override
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _included.dispose();
     super.dispose();
   }
 
@@ -1684,18 +1748,48 @@ class _ServiceSheetState extends State<_ServiceSheet> {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
+          _SwitchLine(
+            label: 'Premium service',
+            value: _premium,
+            onChanged: (bool v) => setState(() => _premium = v),
+          ),
+          if (_premium)
+            GroupedFields(
+              fields: <GroupedField>[
+                GroupedField(
+                  label: "What's included",
+                  controller: _included,
+                  hint: 'Hot towel, head massage',
+                ),
+              ],
+            ),
           const SizedBox(height: 22),
           ListenableBuilder(
-            listenable: Listenable.merge(<Listenable>[_name, _price]),
+            listenable: Listenable.merge(<Listenable>[
+              _name,
+              _price,
+              _included,
+            ]),
             builder: (_, _) {
               final double? p = double.tryParse(_price.text);
-              final bool valid = _name.text.trim().isNotEmpty && p != null;
+              final List<String> inc = splitIncluded(_included.text);
+              final bool valid =
+                  _name.text.trim().isNotEmpty &&
+                  p != null &&
+                  (!_premium || inc.isNotEmpty);
               return BotaButton(
                 label: 'Save',
                 onPressed: valid
-                    ? () => Navigator.of(
-                        context,
-                      ).pop(DraftService(_name.text.trim(), _minutes, p))
+                    ? () => Navigator.of(context).pop(
+                        DraftService(
+                          _name.text.trim(),
+                          _minutes,
+                          p,
+                          premium: _premium,
+                          included: inc,
+                        ),
+                      )
                     : null,
               );
             },

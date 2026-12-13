@@ -12,6 +12,8 @@ final class ServiceModel {
     required this.priceETB,
     this.description,
     this.depositETB,
+    this.isPremium = false,
+    this.included = const <String>[],
   });
 
   final String id;
@@ -31,6 +33,12 @@ final class ServiceModel {
 
   /// What the customer pays upfront to book; null when booking is free.
   final double? depositETB;
+
+  /// A premium service: its own dark card on the business page.
+  final bool isPremium;
+
+  /// What a premium service includes ("Hot towel").
+  final List<String> included;
 
   /// "ETB 50" for the deposit, or null when there is none.
   String? get formattedDeposit =>
@@ -69,6 +77,8 @@ final class ServiceModel {
       depositETB: json['depositETB'] == null
           ? null
           : parseDouble(json['depositETB']),
+      isPremium: (json['isPremium'] as bool?) ?? false,
+      included: (json['included'] as List?)?.cast<String>() ?? const <String>[],
     );
   }
 
@@ -87,6 +97,8 @@ final class ServiceModel {
       priceETB: priceETB ?? this.priceETB,
       description: description ?? this.description,
       depositETB: depositETB ?? this.depositETB,
+      isPremium: isPremium,
+      included: included,
     );
   }
 

@@ -1,3 +1,4 @@
+import '../screens/provider_earnings_screen.dart' show EarningsSummary;
 import '../models/provider_models.dart';
 import '../models/review_model.dart';
 import 'api_client.dart';
@@ -28,6 +29,7 @@ class ProviderApi {
     required String categoryId,
     required String phone,
     required String location,
+    String? customCategory,
     String? fullAddress,
     String? description,
     int openTime = 8,
@@ -39,6 +41,7 @@ class ProviderApi {
     final body = <String, dynamic>{
       'businessName': businessName,
       'categoryId': categoryId,
+      'customCategory': customCategory,
       'phone': phone,
       'location': location,
       'fullAddress': fullAddress,
@@ -92,6 +95,16 @@ class ProviderApi {
     return ProviderBusinessModel.fromApi(json);
   }
 
+  // ── Earnings ──
+
+  /// The business's share of deposits paid this week, or this month.
+  Future<EarningsSummary> getEarnings({required bool month}) async =>
+      EarningsSummary.fromApi(
+        await _api.get(
+          '/providers/me/earnings?range=${month ? 'month' : 'week'}',
+        ),
+      );
+
   // ── Payouts ───────────────────────────────────────────────────────────────
 
   Future<PayoutInfo> getPayout() async =>
@@ -132,6 +145,8 @@ class ProviderApi {
     required int durationMins,
     required double priceETB,
     bool isActive = true,
+    bool isPremium = false,
+    List<String> included = const <String>[],
   }) async {
     final json = await _api.post(
       '/providers/me/services',
@@ -140,6 +155,8 @@ class ProviderApi {
         'durationMins': durationMins,
         'priceETB': priceETB,
         'isActive': isActive,
+        'isPremium': isPremium,
+        'included': included,
       },
     );
     return ProviderServiceModel.fromApi(json);
@@ -151,6 +168,8 @@ class ProviderApi {
     int? durationMins,
     double? priceETB,
     bool? isActive,
+    bool? isPremium,
+    List<String>? included,
   }) async {
     final json = await _api.patch(
       '/providers/me/services/$id',
@@ -159,6 +178,8 @@ class ProviderApi {
         'durationMins': ?durationMins,
         'priceETB': ?priceETB,
         'isActive': ?isActive,
+        'isPremium': ?isPremium,
+        'included': ?included,
       },
     );
     return ProviderServiceModel.fromApi(json);

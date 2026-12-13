@@ -20,6 +20,7 @@ class FakeApi implements ProviderApi {
     required String categoryId,
     required String phone,
     required String location,
+    String? customCategory,
     String? fullAddress,
     String? description,
     int openTime = 8,
@@ -31,6 +32,7 @@ class FakeApi implements ProviderApi {
     created = <String, Object?>{
       'name': businessName,
       'category': categoryId,
+      'custom': customCategory,
       'phone': phone,
       'location': location,
       'street': fullAddress,
@@ -129,12 +131,46 @@ void main() {
       expect(d.hoursProblem, 'Pick at least one open day.');
     });
 
+    test('what a premium service includes is split and tidied', () {
+      expect(splitIncluded('hot towel,  head massage\n, '), <String>[
+        'Hot towel',
+        'Head massage',
+      ]);
+      const s = DraftService('Royal shave', 60, 900);
+      expect(s.toApi()['isPremium'], isFalse);
+      expect(s.toApi()['included'], isEmpty);
+    });
+
     test('another area is used as typed', () {
       final d = draft()
         ..area = ''
         ..otherArea = '  Ayat ';
       expect(d.location, 'Ayat');
     });
+  });
+
+  testWidgets('Other asks what the business does before Next', (tester) async {
+    tester.view.physicalSize = const Size(430, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: ProviderOnboardingScreen()),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Other'));
+    await tester.pump();
+    expect(find.text('What do you do?'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('What kind of business is it?'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText).first, 'Tailor');
+    await tester.pump();
+    await tester.tap(find.text('Next'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Where can customers find you?'), findsOneWidget);
   });
 
   group('Sign-up screens', () {
@@ -172,6 +208,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(api.created!['category'], 'barber');
+      expect(api.created!['custom'], isNull);
       expect(api.created!['phone'], '+251911223344');
       expect(api.created!['location'], 'Bole');
       expect(api.created!['street'], 'Next to Edna Mall');

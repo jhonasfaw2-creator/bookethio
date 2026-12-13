@@ -4,6 +4,17 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Pre-launch pass (owner's list, steps 1 to 8).**
+- **Push:** the app now registers with the standard Firebase token (the newer installation-ID mode failed on the A06 and blocked the token); the server sends to either kind of address. On the A06 the phone still couldn't reach Firebase Installations ("service unavailable"), which points to the phone's network (Private DNS, VPN or data saver); to check on the phone.
+- **Search** redrawn from the approved Home prototype: recent searches, quick filters (Near me, Free today, Top rated, Under ETB 500), a Browse grid of glass icons and compact result rows. Every business page and admin page now has the BOTA header (round back button, bold title).
+- **Add to calendar** on the booking page and on "You're booked" (the phone's own calendar opens, filled in), and **Call** the business from the booking. Bookings now carry the business phone and address.
+- **Notifications list** redrawn: grouped by Today, Yesterday and Earlier, unread dot, mark read at once, settings gear.
+- **Deposit and payout page** made minimal: three choice pills, one field, a one-line example; free cancellation and "Where your money goes" as rows; the payout account opens in its own sheet.
+- **Name and legal:** "BookEthio" removed from everything people see. Privacy policy and terms rewritten for deposits through Chapa, payout accounts, push, photos and add to calendar. The code screen now says codes last 5 minutes, as the server does (it said 2).
+- **Cancel reasons:** customers and businesses pick an optional reason; it is stored, sent to the other side and shown with who cancelled.
+- **Locations:** businesses pin their spot from the phone (sign-up and Business tab); Search has Near me, which explains first, then asks for location, sorts nearest first and shows "1.2 km". Uses geolocator 14.1.2; no map yet (Google Maps needs a key from the owner).
+- **Motion:** pulling Home writes the Ribbon B as one pen line; holding a business card offers Book, Save, Share and Directions.
+
 **Fixes from the owner's first full run on the A06.**
 - **One service sheet** for sign-up and the Business tab (add and edit): name and price, how long it takes as pills, and a Premium switch with "What's included" items as chips. It scrolls inside the space the keyboard leaves and Save stays above the keyboard, so nothing typed is hidden. Premium can now be turned on or changed after sign-up, and a service can be deleted from the same sheet.
 - **Payout:** choose a mobile wallet (telebirr) or a bank account first; banks open a searchable list. Same picker at sign-up and in Business › Payout. When Chapa refuses an account the app now says why ("Chapa says this isn't a valid Hijra Bank account number"). Chapa's test key only offers its test banks; telebirr and CBE appear with the live key.

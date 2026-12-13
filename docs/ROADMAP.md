@@ -24,11 +24,14 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Support email, then set it in `app/lib/config/support_config.dart`.
 
 ### App work still open
-- [ ] **Precise locations** (owner to decide: before or after launch, about a day). A "Pin your place" step at sign-up (current location plus a draggable map pin; the typed area stays as the label), location permission for customers, "near me" sorting and "1.2 km away" on cards. Needs coordinates on the server and a map provider (Google Maps key, or OpenStreetMap).
-- [ ] **Add to calendar** on a booking (owner: required before launch).
-- [ ] **Notifications list** (the bell on Home): still the old look.
-- [ ] **Deposit settings page** (Business › Deposit): the top part is still the old look; the payout part is redrawn.
-- [ ] **Admin screens** (only the BOTA team sees them): old look; optional before launch.
+- [x] **Locations** (2026-12-13): phone-GPS pin for businesses, Near me with distance for customers. Left: a map to drag the pin (needs a Google Maps key, or a paid tile host).
+- [ ] ~~Precise locations~~ (owner to decide: before or after launch, about a day). A "Pin your place" step at sign-up (current location plus a draggable map pin; the typed area stays as the label), location permission for customers, "near me" sorting and "1.2 km away" on cards. Needs coordinates on the server and a map provider (Google Maps key, or OpenStreetMap).
+- [x] **Add to calendar** on a booking, and Call the business.
+- [x] **Notifications list** redrawn.
+- [x] **Deposit and payout page** made minimal.
+- [ ] **Admin screens** (only the BOTA team sees them): BOTA headers done; bodies still the old look; optional before launch.
+- [ ] **Push on the A06:** the phone couldn't reach Firebase Installations; check its Private DNS, VPN or data saver, then confirm a push arrives.
+- [ ] Motion still to build: tab bar shrinking on scroll, card growing into the business page.
 - [ ] Any other overflow the owner finds on the A06 (the app logs each one with its location).
 - [ ] Owner's full run on the phone, start to finish, as a new customer and a new business.
 

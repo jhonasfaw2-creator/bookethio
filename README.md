@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**About 80% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
+**About 86% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[████████████████░░░░]  80%
+[█████████████████░░░]  86%
 ```
 
 | Phase | Work | Status |
@@ -29,17 +29,15 @@ Any business can join and is listed right away. No trade license is needed; veri
 | Work | Status |
 |---|---|
 | Redesign: Home, booking, Bookings, business side, first launch, sign-in, You and settings, service sheet, payout | ✅ |
-| Fixes from the owner's phone run (overflows, keyboard over fields) | ⏳ in progress |
-| Add to calendar | ⏳ |
-| Notifications list, deposit settings page: still the old look | ⏳ |
-| Precise locations: map pin, "near me", distance on cards | ❓ owner deciding (before or after launch) |
-| Admin screens: old look (team only) | ⏳ optional |
+| Fixes from the owner's phone run, push, Search, calendar, call, notifications list, payout page, cancel reasons, locations, motion | ✅ (push still to check on the A06's network) |
+| Locations: phone GPS pin, Near me, distance ✅; a map to drag the pin | ⏳ needs a Google Maps key |
+| Admin screens: BOTA headers ✅; bodies still the old look (team only) | optional |
 | Hosting: server, database, photos, domain, HTTPS, backups | ⏳ not started |
 | Live Chapa key (telebirr, CBE and real bank accounts appear) | ⏳ needs hosting |
 | AfroMessage out of beta, "BOTA" sender name | ⏳ needs business license |
 | Final name and app ID (`com.example` is refused by Google Play) | ⏳ |
 | Store listings: description, screenshots, icon sizes, feature graphic | ⏳ next |
-| Privacy policy, terms and support email online | ⏳ needs hosting |
+| Privacy policy and terms rewritten ✅; online with the support email | ⏳ needs hosting |
 | Google Play account (personal needs 12 testers for 14 days) | ❓ owner deciding |
 | iOS build on a Mac and App Store submission | ⏳ not started |
 

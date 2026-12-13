@@ -16,6 +16,7 @@ export const testConfig: Config = {
   smsProvider: 'mock',
   sms: undefined,
   storeReview: undefined,
+  trustProxy: 0,
   logLevel: 'silent',
   corsOrigins: [],
   sentryDsn: undefined,

@@ -3,6 +3,7 @@ import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import { verifyAccessToken } from './lib/auth/jwt.js';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -43,8 +44,10 @@ export interface AppDeps {
   sms: SmsSender;
   /** Current time. Injected so tests can move the clock. Default: real time. */
   now?: () => Date;
-  /** Requests per minute per IP. Default 100. */
+  /** Requests per minute per signed-in account. Default 120. */
   rateLimitMax?: number;
+  /** Requests per minute per address for people not signed in. Default 600. */
+  rateLimitAnonMax?: number;
   /** OTP requests per minute per IP. Default 30. */
   otpRateLimitMax?: number;
   /** Where photos are kept. Default: a folder on disk (config.uploadDir). */
@@ -69,6 +72,9 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: loggerOptions(config),
     bodyLimit: ONE_MIB,
+    // Behind the HTTPS proxy, take the visitor's address from X-Forwarded-For.
+    // Trust exactly that many hops, nearest first (Fastify's hop-count rule).
+    trustProxy: (_address: string, hop: number) => hop < config.trustProxy,
     requestIdHeader: 'x-request-id',
     genReqId: () => randomUUID(),
   });
@@ -91,8 +97,25 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   });
   await app.register(compress);
   await app.register(multipart, { limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 0 } });
+  // Signed-in requests count per account (a verified token, so a made-up one can't dodge the
+  // limit); everyone else per address, with room for the many people Ethiopian mobile
+  // networks put behind one shared address (carrier-grade NAT, RFC 6598).
+  const perUser = deps.rateLimitMax ?? 120;
+  const perAddress = deps.rateLimitAnonMax ?? deps.rateLimitMax ?? 600;
   await app.register(rateLimit, {
-    max: deps.rateLimitMax ?? 100,
+    keyGenerator: async (request) => {
+      const header = request.headers.authorization;
+      if (header?.startsWith('Bearer ')) {
+        try {
+          const claims = await verifyAccessToken(config.jwtSecret, header.slice(7), new Date());
+          return `user:${claims.userId}`;
+        } catch {
+          // Not a valid token: count it by address like any other anonymous request.
+        }
+      }
+      return `ip:${request.ip}`;
+    },
+    max: (_request, key) => (key.startsWith('user:') ? perUser : perAddress),
     timeWindow: '1 minute',
     errorResponseBuilder: (_request, context) =>
       new AppError(429, 'RATE_LIMITED', 'Too many requests. Please try again shortly.', {

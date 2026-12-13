@@ -29,6 +29,12 @@ export interface Config {
    */
   storeReview: { phone: string; code: string } | undefined;
   logLevel: (typeof LOG_LEVELS)[number];
+  /**
+   * How many proxies sit in front of the server (the HTTPS proxy when hosted). With 0 the
+   * server sees the proxy's address for everyone, so per-address limits would lump every
+   * user together. Fastify: fastify.dev/docs/latest/Reference/Server/#trustproxy
+   */
+  trustProxy: number;
   corsOrigins: string[];
   sentryDsn: string | undefined;
   /** Folder where uploaded photos are kept, until hosting picks cloud storage. */
@@ -102,6 +108,7 @@ const envSchema = z
       .or(z.literal('').transform(() => undefined)),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     CORS_ORIGINS: z.string().optional(),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     SENTRY_DSN: z.string().optional(),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
     FCM_SERVICE_ACCOUNT: z.string().optional(),
@@ -255,6 +262,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         ? { phone: e.STORE_REVIEW_PHONE, code: e.STORE_REVIEW_CODE }
         : undefined,
     logLevel: e.LOG_LEVEL,
+    trustProxy: e.TRUST_PROXY,
     corsOrigins: (e.CORS_ORIGINS ?? '')
       .split(',')
       .map((origin) => origin.trim())

@@ -189,6 +189,11 @@ class CustomerApi {
   // ── Reviews ───────────────────────────────────────────────────────────────
 
   /// A business's reviews, newest first. Public.
+  /// Reports a review as offensive, spam or sharing personal details.
+  Future<void> reportReview(String reviewId, String reason) async {
+    await _api.post('/reviews/$reviewId/report', body: {'reason': reason});
+  }
+
   Future<List<ReviewModel>> listProviderReviews(
     String providerId, {
     int limit = 20,

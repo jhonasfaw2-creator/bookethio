@@ -40,6 +40,17 @@ class AdminApi implements AdminPaymentsSource {
 
   Future<Map<String, dynamic>> reports() => _api.get('/admin/reports');
 
+  /// Reviews people reported, most reported first, waiting for a decision.
+  Future<List<Map<String, dynamic>>> reportedReviews() async {
+    final json = await _api.get('/admin/reviews/reported');
+    return (json['reviews'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Hides a reported review, or keeps it; either way its reports are settled.
+  Future<void> moderateReview(String id, {required bool hidden}) async {
+    await _api.patch('/admin/reviews/$id', body: {'hidden': hidden});
+  }
+
   Future<List<AdminUser>> users({String? query, AdminUserRole? role}) async {
     final json = await _api.get(
       _path('/admin/users', {

@@ -216,3 +216,83 @@ test('deleting an account removes its reviews and corrects the rating', async ()
   expect(await rating(v.provider.business.id)).toEqual({ avg: 0, count: 0 });
   expect((await publicReviews(v.provider.business.id)).json()).toMatchObject({ total: 0 });
 });
+
+describe('reporting a review (App Store Guideline 1.2)', () => {
+  const report = (token: string, reviewId: string, reason = 'Rude or offensive') =>
+    t.app.inject({
+      method: 'POST',
+      url: `/reviews/${reviewId}/report`,
+      headers: bearer(token),
+      payload: { reason },
+    });
+  const reporter = async (name: string) =>
+    tokenFor(t, await createUser(t, { role: 'CUSTOMER', name }));
+
+  async function reviewed() {
+    const visit = await completedVisit();
+    const res = await review(visit.token, visit.booking.id, { rating: 1, comment: 'Awful.' });
+    return { ...visit, reviewId: res.json<{ id: string }>().id };
+  }
+
+  test('three different people hide it, and it leaves the rating', async () => {
+    const { provider, reviewId } = await reviewed();
+    expect((await rating(provider.business.id)).count).toBe(1);
+    const a = await reporter('A');
+    expect((await report(a, reviewId)).statusCode).toBe(204);
+    // The same person reporting again counts once.
+    await report(a, reviewId);
+    await report(await reporter('B'), reviewId, 'Spam or fake');
+    expect((await publicReviews(provider.business.id)).json<{ total: number }>().total).toBe(1);
+    await report(await reporter('C'), reviewId);
+    expect((await publicReviews(provider.business.id)).json<{ total: number }>().total).toBe(0);
+    expect((await rating(provider.business.id)).count).toBe(0);
+  });
+
+  test('an admin sees the reports and decides', async () => {
+    const { provider, reviewId } = await reviewed();
+    await report(await reporter('A'), reviewId, 'Shares personal details');
+    const admin = await tokenFor(t, await createUser(t, { role: 'ADMIN', name: 'Admin' }));
+    const list = await t.app.inject({
+      method: 'GET',
+      url: '/admin/reviews/reported',
+      headers: bearer(admin),
+    });
+    expect(list.json()).toMatchObject({
+      reviews: [{ id: reviewId, reports: 1, hidden: false, reasons: ['Shares personal details'] }],
+    });
+
+    const hide = await t.app.inject({
+      method: 'PATCH',
+      url: `/admin/reviews/${reviewId}`,
+      headers: bearer(admin),
+      payload: { hidden: true },
+    });
+    expect(hide.statusCode).toBe(204);
+    expect((await publicReviews(provider.business.id)).json<{ total: number }>().total).toBe(0);
+    const after = await t.app.inject({
+      method: 'GET',
+      url: '/admin/reviews/reported',
+      headers: bearer(admin),
+    });
+    expect(after.json<{ reviews: unknown[] }>().reviews).toHaveLength(0);
+  });
+
+  test('only real reasons, a real review, signed in; customers cannot moderate', async () => {
+    const { reviewId, token } = await reviewed();
+    expect((await report(token, reviewId, 'I just dislike it')).statusCode).toBe(400);
+    expect((await report(token, '00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+    const anon = await t.app.inject({
+      method: 'POST',
+      url: `/reviews/${reviewId}/report`,
+      payload: { reason: 'Spam or fake' },
+    });
+    expect(anon.statusCode).toBe(401);
+    const sneaky = await t.app.inject({
+      method: 'PATCH',
+      url: `/admin/reviews/${reviewId}`,
+      headers: bearer(token),
+      payload: { hidden: true },
+    });
+    expect(sneaky.statusCode).toBe(403);
+  });
+});

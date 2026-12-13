@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import 'report_review.dart';
 import '../design_system/app_typography.dart';
 import '../models/review_model.dart';
 import 'shimmer_skeleton.dart';
@@ -322,6 +323,7 @@ class _ReviewCard extends StatelessWidget {
               ),
             ),
           ],
+          ReportReviewButton(reviewId: review.id),
         ],
       ),
     );

@@ -6,7 +6,9 @@ import '../../design_system/app_colors.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../design_system/bota_icons.dart';
 import '../../widgets/settings_parts.dart';
+import 'admin_reviews_screen.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
@@ -58,6 +60,17 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SettingsRow(
+              icon: BotaIcons.warningCircle,
+              title: 'Reported reviews',
+              value: 'Hide or keep reviews people reported',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AdminReviewsScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             const AdminSectionHeader(
               title: 'Platform Metrics',
               subtitle: 'Current database totals',

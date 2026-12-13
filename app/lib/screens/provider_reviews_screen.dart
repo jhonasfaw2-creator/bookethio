@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../widgets/report_review.dart';
 import '../design_system/app_typography.dart';
 import '../models/review_model.dart';
 import '../services/api_client.dart';
@@ -160,6 +161,7 @@ class _ReviewTile extends StatelessWidget {
                   label: const Text('Reply'),
                 ),
               ),
+            ReportReviewButton(reviewId: review.id),
           ],
         ),
       ),

@@ -11,12 +11,14 @@ export type AuditAction =
   | 'REFUND_RETRIED'
   | 'REFUND_RESOLVED'
   | 'DISPUTE_DECIDED'
-  | 'PAYOUT_RECORDED';
+  | 'PAYOUT_RECORDED'
+  | 'REVIEW_HIDDEN'
+  | 'REVIEW_KEPT';
 
 export interface AuditEntry {
   adminId: string;
   action: AuditAction;
-  entityType: 'USER' | 'BUSINESS' | 'CATEGORY' | 'REFUND' | 'DISPUTE';
+  entityType: 'USER' | 'BUSINESS' | 'CATEGORY' | 'REFUND' | 'DISPUTE' | 'REVIEW';
   entityId: string;
   /** Ids and statuses only, never personal data. */
   details?: Record<string, unknown>;

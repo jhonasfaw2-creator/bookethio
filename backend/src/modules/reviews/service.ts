@@ -1,14 +1,27 @@
-import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
-import { businesses, reviews, users, type Review, type User } from '../../db/schema.js';
+import {
+  businesses,
+  reviewReports,
+  reviews,
+  users,
+  type Review,
+  type User,
+} from '../../db/schema.js';
+import { recordAudit } from '../admin/audit.js';
 import { AppError, conflict } from '../../lib/errors.js';
 import { isUuid } from '../../lib/uuid.js';
 import { lockBooking } from '../bookings/booking.service.js';
 import { findVisibleBusiness } from '../providers/public.service.js';
 import { businessNotFound } from '../providers/business.service.js';
 import { isReviewable } from './eligibility.js';
-import type { CreateReviewBody, ReviewResponse } from './schemas.js';
+import {
+  HIDE_AFTER_REPORTS,
+  type CreateReviewBody,
+  type ReportedReview,
+  type ReviewResponse,
+} from './schemas.js';
 
 const notReviewable = () =>
   conflict('NOT_REVIEWABLE', 'Only completed visits from the last 30 days can be reviewed.');
@@ -39,8 +52,9 @@ export async function recomputeRating(exec: Executor, businessId: string): Promi
   await exec
     .update(businesses)
     .set({
-      ratingAvg: sql`coalesce((select round(avg(${reviews.rating})::numeric, 1) from ${reviews} where ${reviews.businessId} = ${businessId}), 0)`,
-      ratingCount: sql`(select count(*) from ${reviews} where ${reviews.businessId} = ${businessId})::int`,
+      // Hidden reviews (reported, or hidden by an admin) leave the rating too.
+      ratingAvg: sql`coalesce((select round(avg(${reviews.rating})::numeric, 1) from ${reviews} where ${reviews.businessId} = ${businessId} and ${reviews.hiddenAt} is null), 0)`,
+      ratingCount: sql`(select count(*) from ${reviews} where ${reviews.businessId} = ${businessId} and ${reviews.hiddenAt} is null)::int`,
     })
     .where(eq(businesses.id, businessId));
 }
@@ -83,7 +97,7 @@ export class ReviewService {
   async listForBusiness(businessId: string, limit: number, offset: number) {
     const business = await findVisibleBusiness(this.deps.db, businessId);
     if (!business) throw businessNotFound();
-    const mine = eq(reviews.businessId, business.id);
+    const mine = and(eq(reviews.businessId, business.id), isNull(reviews.hiddenAt));
     const [rows, [total]] = await Promise.all([
       this.deps.db
         .select({ review: reviews, name: users.name })
@@ -120,6 +134,93 @@ export class ReviewService {
         .returning();
       if (!updated) throw reviewNotFound();
       return toReview(updated, found.name);
+    });
+  }
+
+  /**
+   * Someone reports a review. Once per person (a second report changes nothing). After
+   * [HIDE_AFTER_REPORTS] different people, it is hidden until an admin decides.
+   */
+  async report(reporter: User, reviewId: string, reason: string): Promise<void> {
+    if (!isUuid(reviewId)) throw reviewNotFound();
+    const now = this.now();
+    await this.deps.db.transaction(async (tx) => {
+      const [review] = await tx
+        .select()
+        .from(reviews)
+        .where(eq(reviews.id, reviewId))
+        .for('update');
+      if (!review) throw reviewNotFound();
+      await tx
+        .insert(reviewReports)
+        .values({ reviewId, reporterId: reporter.id, reason, createdAt: now })
+        .onConflictDoNothing();
+      const [n] = await tx
+        .select({ n: count() })
+        .from(reviewReports)
+        .where(eq(reviewReports.reviewId, reviewId));
+      if (review.hiddenAt === null && (n?.n ?? 0) >= HIDE_AFTER_REPORTS) {
+        await tx.update(reviews).set({ hiddenAt: now }).where(eq(reviews.id, reviewId));
+        await recomputeRating(tx, review.businessId);
+      }
+    });
+  }
+
+  /** Reviews with reports still waiting for a decision, most reported first. */
+  async reported(): Promise<ReportedReview[]> {
+    const rows = await this.deps.db
+      .select({
+        review: reviews,
+        author: users.name,
+        businessName: businesses.name,
+        reports: count(reviewReports.id),
+        reasons: sql<string[]>`array_agg(distinct ${reviewReports.reason})`,
+        last: max(reviewReports.createdAt),
+      })
+      .from(reviewReports)
+      .innerJoin(reviews, eq(reviews.id, reviewReports.reviewId))
+      .innerJoin(users, eq(users.id, reviews.customerId))
+      .innerJoin(businesses, eq(businesses.id, reviews.businessId))
+      .groupBy(reviews.id, users.name, businesses.name)
+      .orderBy(desc(count(reviewReports.id)), desc(max(reviewReports.createdAt)))
+      .limit(100);
+    return rows.map((r) => ({
+      id: r.review.id,
+      businessId: r.review.businessId,
+      businessName: r.businessName,
+      authorName: shortName(r.author),
+      rating: r.review.rating,
+      comment: r.review.comment,
+      hidden: r.review.hiddenAt !== null,
+      reports: r.reports,
+      reasons: r.reasons,
+      lastReportedAt: (r.last ?? r.review.createdAt).toISOString(),
+    }));
+  }
+
+  /** An admin hides a review or keeps it; either way its reports are settled. */
+  async moderate(admin: User, reviewId: string, hidden: boolean): Promise<void> {
+    if (!isUuid(reviewId)) throw reviewNotFound();
+    const now = this.now();
+    await this.deps.db.transaction(async (tx) => {
+      const [review] = await tx
+        .update(reviews)
+        .set({ hiddenAt: hidden ? now : null })
+        .where(eq(reviews.id, reviewId))
+        .returning();
+      if (!review) throw reviewNotFound();
+      await tx.delete(reviewReports).where(eq(reviewReports.reviewId, reviewId));
+      await recomputeRating(tx, review.businessId);
+      await recordAudit(
+        tx,
+        {
+          adminId: admin.id,
+          action: hidden ? 'REVIEW_HIDDEN' : 'REVIEW_KEPT',
+          entityType: 'REVIEW',
+          entityId: reviewId,
+        },
+        now,
+      );
     });
   }
 }

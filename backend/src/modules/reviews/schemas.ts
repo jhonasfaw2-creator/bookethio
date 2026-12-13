@@ -39,3 +39,31 @@ export const reviewListResponse = z.object({
 });
 
 export const reviewIdParams = z.object({ id: z.string() });
+
+/** Why someone reports a review (App Store Guideline 1.2). */
+export const REPORT_REASONS = [
+  'Rude or offensive',
+  'Spam or fake',
+  'Shares personal details',
+  'Something else',
+] as const;
+export const reportBody = z.object({ reason: z.enum(REPORT_REASONS) });
+
+/** A review hides itself once this many different people report it. */
+export const HIDE_AFTER_REPORTS = 3;
+
+export const reportedReview = z.object({
+  id: z.string(),
+  businessId: z.string(),
+  businessName: z.string(),
+  authorName: z.string(),
+  rating: z.number(),
+  comment: z.string().nullable(),
+  hidden: z.boolean(),
+  reports: z.number().int(),
+  reasons: z.array(z.string()),
+  lastReportedAt: z.string(),
+});
+export type ReportedReview = z.infer<typeof reportedReview>;
+export const reportedReviewsResponse = z.object({ reviews: z.array(reportedReview) });
+export const moderateBody = z.object({ hidden: z.boolean() });

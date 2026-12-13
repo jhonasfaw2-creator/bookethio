@@ -419,6 +419,8 @@ export const reviews = pgTable(
     comment: text('comment'),
     reply: text('reply'),
     repliedAt: timestamp('replied_at', { withTimezone: true }),
+    /** Hidden from everyone after reports (3 or more) or by an admin; out of the rating. */
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -426,6 +428,29 @@ export const reviews = pgTable(
     index('reviews_business_created_idx').on(t.businessId, t.createdAt.desc()),
   ],
 );
+
+/**
+ * Someone saying a review is offensive, spam or shares personal details (App Store Review
+ * Guideline 1.2: a way to report user content, and a timely response). One per person.
+ */
+export const reviewReports = pgTable(
+  'review_reports',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('review_reports_once').on(t.reviewId, t.reporterId)],
+);
+export type ReviewReport = typeof reviewReports.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
 
 export const devicePlatform = pgEnum('device_platform', ['android', 'ios', 'web']);

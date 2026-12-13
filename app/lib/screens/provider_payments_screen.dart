@@ -106,6 +106,28 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
   bool _saving = false;
   String? _depositError;
   ProviderBusinessModel? _saved;
+  PayoutInfo? _payout;
+  String? _payoutError;
+
+  @override
+  void initState() {
+    super.initState();
+    _percent.addListener(_typed);
+    _amount.addListener(_typed);
+    _loadPayout();
+  }
+
+  void _typed() => setState(() => _depositError = null);
+
+  Future<void> _loadPayout() async {
+    setState(() => _payoutError = null);
+    try {
+      final PayoutInfo info = await widget.payments.loadPayout();
+      if (mounted) setState(() => _payout = info);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _payoutError = e.message);
+    }
+  }
 
   @override
   void dispose() {
@@ -114,7 +136,7 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
     super.dispose();
   }
 
-  /// The setting as typed, or null with [_depositError] set.
+  /// The setting as typed, or null when it isn't valid.
   DepositSetting? _setting() {
     switch (_kind) {
       case DepositKind.full:
@@ -133,8 +155,7 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
   }
 
   String get _settingProblem => switch (_kind) {
-    DepositKind.percent =>
-      'Enter a percent from ${DepositSetting.minPercent} to 100.',
+    DepositKind.percent => 'Use ${DepositSetting.minPercent} to 100 percent.',
     DepositKind.fixed => 'Enter an amount in birr, like 100.',
     DepositKind.full => '',
   };
@@ -166,127 +187,173 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
     }
   }
 
+  Future<void> _pickWindow() async {
+    final int? h = await showChoiceSheet<int>(
+      context,
+      title: 'Free cancellation',
+      current: _window,
+      choices: <Choice<int>>[
+        for (final int h in cancelWindowChoices)
+          Choice<int>(h, cancelWindowLabel(h)),
+      ],
+    );
+    if (h != null && mounted) setState(() => _window = h);
+  }
+
+  Future<void> _openPayout() async {
+    final PayoutInfo? info = await showModalBottomSheet<PayoutInfo>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.backdrop,
+      builder: (_) => PayoutSheet(payments: widget.payments, current: _payout),
+    );
+    if (info != null && mounted) {
+      setState(() => _payout = info);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payout account saved.')));
+    }
+  }
+
+  String get _payoutValue {
+    final PayoutInfo? p = _payout;
+    if (_payoutError != null) return "Couldn't load. Tap to try again.";
+    if (p == null) return 'Loading…';
+    if (!p.available) return 'Opens once online payments are on';
+    if (!p.hasAccount) return 'Not set yet. Tap to add.';
+    return '${p.bankName} ····${p.accountNumberEnd}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final DepositSetting? setting = _setting();
     final double? price = widget.examplePriceETB;
+    final PayoutInfo? payout = _payout;
+    final EdgeInsets pad = MediaQuery.paddingOf(context);
     return PopScope<ProviderBusinessModel?>(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, _) {
         if (!didPop) Navigator.of(context).pop(_saved);
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         appBar: const BotaAppBar(title: 'Deposit and payout'),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        body: Column(
           children: <Widget>[
-            Text('Deposit to book', style: AppTypography.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Customers pay this when they book, and the booking is '
-              'confirmed right away. The rest is paid at your business.',
-              style: AppTypography.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<DepositKind>(
-              segments: const <ButtonSegment<DepositKind>>[
-                ButtonSegment(
-                  value: DepositKind.percent,
-                  label: Text('Percent'),
-                ),
-                ButtonSegment(value: DepositKind.fixed, label: Text('Amount')),
-                ButtonSegment(
-                  value: DepositKind.full,
-                  label: Text('Full price'),
-                ),
-              ],
-              selected: <DepositKind>{_kind},
-              onSelectionChanged: (Set<DepositKind> s) => setState(() {
-                _kind = s.first;
-                _depositError = null;
-              }),
-            ),
-            const SizedBox(height: 12),
-            if (_kind == DepositKind.percent)
-              TextField(
-                controller: _percent,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'Percent of the price',
-                  suffixText: '%',
-                ),
-                onChanged: (_) => setState(() => _depositError = null),
-              )
-            else if (_kind == DepositKind.fixed)
-              TextField(
-                controller: _amount,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'Amount',
-                  prefixText: 'ETB ',
-                ),
-                onChanged: (_) => setState(() => _depositError = null),
-              ),
-            const SizedBox(height: 8),
-            Text(
-              'The smallest deposit is ${DepositSetting.minPercent}% of the price '
-              'and at least ETB ${DepositSetting.minETB}, never more than the price.',
-              style: AppTypography.bodySmall,
-            ),
-            if (price != null && price > 0 && setting != null) ...<Widget>[
-              const SizedBox(height: 12),
-              _Example(priceETB: price, depositETB: setting.depositFor(price)),
-            ],
-            const SizedBox(height: 24),
-            Text('Free cancellation', style: AppTypography.titleMedium),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              initialValue: _window,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Customers can cancel for free',
-              ),
-              items: <DropdownMenuItem<int>>[
-                for (final int h in cancelWindowChoices)
-                  DropdownMenuItem<int>(
-                    value: h,
-                    child: Text(cancelWindowLabel(h)),
+            Expanded(
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                children: <Widget>[
+                  Text(
+                    'Deposit to book',
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-              ],
-              onChanged: (int? h) => setState(() => _window = h ?? _window),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Earlier, they get the deposit back or can move the booking once. '
-              'Later, or if they don\'t come, you keep the deposit.',
-              style: AppTypography.bodySmall,
-            ),
-            if (_depositError != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Text(
-                _depositError!,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.error,
-                ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      for (final (DepositKind k, String label)
+                          in const <(DepositKind, String)>[
+                            (DepositKind.percent, 'Percent'),
+                            (DepositKind.fixed, 'Amount'),
+                            (DepositKind.full, 'Full price'),
+                          ]) ...<Widget>[
+                        if (k != DepositKind.percent) const SizedBox(width: 8),
+                        Expanded(
+                          child: _KindPill(
+                            label: label,
+                            selected: _kind == k,
+                            onTap: () => setState(() {
+                              HapticFeedback.selectionClick();
+                              _kind = k;
+                              _depositError = null;
+                            }),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (_kind != DepositKind.full) ...<Widget>[
+                    const SizedBox(height: 12),
+                    GroupedFields(
+                      errorText: _depositError,
+                      fields: <GroupedField>[
+                        if (_kind == DepositKind.percent)
+                          GroupedField(
+                            label: 'Percent of the price (%)',
+                            controller: _percent,
+                            hint: '${DepositSetting.minPercent}',
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                          )
+                        else
+                          GroupedField(
+                            label: 'Amount',
+                            controller: _amount,
+                            hint: '${DepositSetting.minETB}',
+                            prefix: 'ETB',
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (price != null && price > 0 && setting != null)
+                    _Example(
+                      priceETB: price,
+                      depositETB: setting.depositFor(price),
+                    ),
+                  const SizedBox(height: 10),
+                  SettingsRow(
+                    icon: BotaIcons.clockFill,
+                    title: 'Free cancellation',
+                    value: cancelWindowLabel(_window),
+                    onTap: _pickWindow,
+                  ),
+                  SettingsRow(
+                    icon: BotaIcons.walletFill,
+                    title: 'Where your money goes',
+                    value: _payoutValue,
+                    attention:
+                        payout != null &&
+                        payout.available &&
+                        !payout.hasAccount,
+                    divider: false,
+                    onTap: _payoutError != null
+                        ? _loadPayout
+                        : payout != null && payout.available
+                        ? _openPayout
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You get 90% of each deposit. BOTA keeps 10%.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: Text(_saving ? 'Saving…' : 'Save deposit settings'),
             ),
-            const Divider(height: 48),
-            _PayoutSection(payments: widget.payments),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, pad.bottom + 16),
+              child: BotaButton(
+                label: 'Save deposit settings',
+                loading: _saving,
+                semanticsLabel: 'Saving',
+                onPressed: _save,
+              ),
+            ),
           ],
         ),
       ),
@@ -294,6 +361,46 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
   }
 }
 
+class _KindPill extends StatelessWidget {
+  const _KindPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.textPrimary : AppColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppColors.textPrimary : AppColors.borderStrong,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.labelLarge.copyWith(
+            color: selected ? AppColors.onPrimary : AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// "Customers pay ETB 60 now, ETB 240 at your place."
 class _Example extends StatelessWidget {
   const _Example({required this.priceETB, required this.depositETB});
 
@@ -301,41 +408,53 @@ class _Example extends StatelessWidget {
   final double depositETB;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.primarySoft,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Text(
-      'For a ${formatEtb(priceETB)} service, customers pay '
-      '${formatEtb(depositETB)} to book and '
-      '${formatEtb(priceETB - depositETB)} at your business.',
-      style: AppTypography.bodyMedium,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Text.rich(
+      TextSpan(
+        style: AppTypography.bodyMedium.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        children: <InlineSpan>[
+          TextSpan(text: 'On a ${formatEtb(priceETB)} service: '),
+          TextSpan(
+            text: '${formatEtb(depositETB)} now',
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          TextSpan(
+            text: ', ${formatEtb(priceETB - depositETB)} at your place.',
+          ),
+        ],
+      ),
     ),
   );
 }
 
-/// The bank or wallet deposits are paid into.
-class _PayoutSection extends StatefulWidget {
-  const _PayoutSection({required this.payments});
+/// Add or change the payout account, in a sheet: the wallet-or-bank picker,
+/// two fields and Save. Pops with the saved account.
+class PayoutSheet extends StatefulWidget {
+  const PayoutSheet({super.key, required this.payments, this.current});
 
   final BusinessPayments payments;
+  final PayoutInfo? current;
 
   @override
-  State<_PayoutSection> createState() => _PayoutSectionState();
+  State<PayoutSheet> createState() => _PayoutSheetState();
 }
 
-class _PayoutSectionState extends State<_PayoutSection> {
-  PayoutInfo? _info;
+class _PayoutSheetState extends State<PayoutSheet> {
   List<PayoutBank>? _banks;
   String? _loadError;
-  bool _editing = false;
   bool _saving = false;
   String? _error;
   PayoutBank? _bank;
   final TextEditingController _number = TextEditingController();
-  final TextEditingController _name = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.current?.accountName ?? '',
+  );
 
   @override
   void initState() {
@@ -353,17 +472,13 @@ class _PayoutSectionState extends State<_PayoutSection> {
   Future<void> _load() async {
     setState(() => _loadError = null);
     try {
-      final PayoutInfo info = await widget.payments.loadPayout();
-      final List<PayoutBank> banks = info.available
-          ? await widget.payments.loadBanks()
-          : const <PayoutBank>[];
+      final List<PayoutBank> banks = await widget.payments.loadBanks();
       if (!mounted) return;
       setState(() {
-        _info = info;
         _banks = banks;
-        _editing = info.available && !info.hasAccount;
-        _bank = banks.where((b) => b.slug == info.bankSlug).firstOrNull;
-        _name.text = info.accountName ?? '';
+        _bank = banks
+            .where((b) => b.slug == widget.current?.bankSlug)
+            .firstOrNull;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _loadError = e.message);
@@ -373,10 +488,6 @@ class _PayoutSectionState extends State<_PayoutSection> {
   Future<void> _save() async {
     final String number = _number.text.replaceAll(RegExp(r'[\s-]'), '');
     final String name = _name.text.trim();
-    if (_bank == null) {
-      setState(() => _error = 'Choose a wallet or a bank.');
-      return;
-    }
     if (!RegExp(r'^\d{6,24}$').hasMatch(number)) {
       setState(
         () => _error = 'Enter the account or phone number, digits only.',
@@ -397,12 +508,7 @@ class _PayoutSectionState extends State<_PayoutSection> {
         accountNumber: number,
         accountName: name,
       );
-      if (!mounted) return;
-      setState(() {
-        _info = info;
-        _editing = false;
-        _number.clear();
-      });
+      if (mounted) Navigator.of(context).pop(info);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -412,127 +518,93 @@ class _PayoutSectionState extends State<_PayoutSection> {
 
   @override
   Widget build(BuildContext context) {
-    final PayoutInfo? info = _info;
-    final List<Widget> body;
-    if (_loadError != null) {
-      body = <Widget>[
-        Text(_loadError!, style: AppTypography.bodyMedium),
-        TextButton(onPressed: _load, child: const Text('Try again')),
-      ];
-    } else if (info == null) {
-      body = const <Widget>[Center(child: CircularProgressIndicator())];
-    } else if (!info.available) {
-      body = <Widget>[
-        Text(
-          "Online payments aren't switched on yet. You can set your payout "
-          'account once they are.',
-          style: AppTypography.bodyMedium,
+    final PayoutBank? bank = _bank;
+    final bool wallet = bank != null && isWallet(bank);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
-      ];
-    } else if (!_editing && info.hasAccount) {
-      body = <Widget>[
-        SettingsRow(
-          icon: BotaIcons.bankFill,
-          title: '${info.bankName} ····${info.accountNumberEnd}',
-          value: info.accountName ?? '',
-          divider: false,
-          onTap: () => setState(() => _editing = true),
-          trailing: Text(
-            'Change',
-            style: AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-        ),
-      ];
-    } else {
-      final bool wallet = _bank != null && isWallet(_bank!);
-      body = <Widget>[
-        PayoutPicker(
-          banks: _banks ?? const <PayoutBank>[],
-          selected: _bank,
-          onSelected: (PayoutBank? b) => setState(() {
-            _bank = b;
-            _error = null;
-          }),
-        ),
-        if (_bank != null) ...<Widget>[
-          const SizedBox(height: 16),
-          GroupedFields(
-            errorText: _error,
-            fields: <GroupedField>[
-              GroupedField(
-                label: wallet ? 'Phone number' : 'Account number',
-                controller: _number,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-              ),
-              GroupedField(
-                label: 'Name on the account',
-                controller: _name,
-                hint: 'As the bank has it',
-              ),
-            ],
-          ),
-        ] else if (_error != null) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(
-            _error!,
-            style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
-          ),
-        ],
-        const SizedBox(height: 18),
-        BotaButton(
-          label: 'Save payout account',
-          loading: _saving,
-          semanticsLabel: 'Saving',
-          onPressed: _bank == null ? null : _save,
-        ),
-        if (info.hasAccount)
-          Center(
-            child: TextButton(
-              onPressed: () => setState(() {
-                _editing = false;
-                _error = null;
-              }),
-              child: const Text('Keep the current one'),
-            ),
-          ),
-      ];
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text('Payout account', style: AppTypography.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Your share of each deposit (90%) is paid straight into this '
-          'account. BOTA keeps 10%.',
-          style: AppTypography.bodySmall,
-        ),
-        if (info != null && info.available && !info.ready) ...<Widget>[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.warningSoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              'Until you add one, BOTA receives your deposits and pays you '
-              'your share later.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.onWarningSoft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+              child: Text(
+                'Where your money goes',
+                style: AppTypography.titleLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        ...body,
-      ],
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+                child: _loadError != null
+                    ? Text(_loadError!, style: AppTypography.bodyMedium)
+                    : _banks == null
+                    ? const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          PayoutPicker(
+                            banks: _banks!,
+                            selected: bank,
+                            onSelected: (PayoutBank? b) => setState(() {
+                              _bank = b;
+                              _error = null;
+                            }),
+                          ),
+                          if (bank != null) ...<Widget>[
+                            const SizedBox(height: 16),
+                            GroupedFields(
+                              errorText: _error,
+                              fields: <GroupedField>[
+                                GroupedField(
+                                  label: wallet
+                                      ? 'Phone number'
+                                      : 'Account number',
+                                  controller: _number,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: <TextInputFormatter>[
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                ),
+                                GroupedField(
+                                  label: 'Name on the account',
+                                  controller: _name,
+                                  hint: 'As the bank has it',
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: BotaButton(
+                label: 'Save payout account',
+                loading: _saving,
+                semanticsLabel: 'Saving',
+                onPressed: bank == null ? null : _save,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

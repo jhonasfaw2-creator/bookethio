@@ -799,9 +799,8 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   Widget _payout() {
     final List<PayoutBank> banks = _banks ?? const <PayoutBank>[];
     return _Page(
-      title: 'Where should Chapa send your money?',
-      subtitle:
-          'Your share of each deposit goes here. You can add it later in Business › Payout.',
+      title: 'Where your money goes',
+      subtitle: 'You get 90% of each deposit. You can add this later.',
       children: <Widget>[
         if (_banks == null && !_banksFailed)
           const Padding(

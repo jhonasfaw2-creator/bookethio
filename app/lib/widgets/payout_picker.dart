@@ -70,7 +70,7 @@ class _PayoutPickerState extends State<PayoutPicker> {
   Widget build(BuildContext context) {
     final List<PayoutBank> wallets = _wallets;
     final String walletLine = wallets.isEmpty
-        ? 'Not offered yet'
+        ? 'Coming soon'
         : wallets.map((b) => b.name).join(', ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,16 +100,6 @@ class _PayoutPickerState extends State<PayoutPicker> {
             ),
           ],
         ),
-        if (wallets.isEmpty) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(
-            'telebirr payouts appear here once Chapa offers them on BOTA. '
-            'Use a bank for now; you can change it any time.',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
         AnimatedSize(
           duration: AppMotion.durationOf(
             context,

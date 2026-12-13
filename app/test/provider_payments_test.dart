@@ -88,18 +88,10 @@ void main() {
       WidgetTester tester,
     ) async {
       final fake = await open(tester);
-      expect(
-        find.text(
-          'For a ETB 300 service, customers pay ETB 50 to book and ETB 250 at your business.',
-        ),
-        findsOneWidget,
-      );
-      await tester.enterText(find.widgetWithText(TextField, '10'), '30');
+      expect(_example('ETB 50 now'), findsOneWidget);
+      await tester.enterText(_payoutField(0), '30');
       await tester.pump();
-      expect(
-        find.textContaining('customers pay ETB 90 to book'),
-        findsOneWidget,
-      );
+      expect(_example('ETB 90 now'), findsOneWidget);
 
       await tester.tap(find.text('Save deposit settings'));
       await tester.pumpAndSettle();
@@ -112,10 +104,10 @@ void main() {
       WidgetTester tester,
     ) async {
       final fake = await open(tester);
-      await tester.enterText(find.widgetWithText(TextField, '10'), '5');
+      await tester.enterText(_payoutField(0), '5');
       await tester.tap(find.text('Save deposit settings'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter a percent from 10 to 100.'), findsOneWidget);
+      expect(find.text('Use 10 to 100 percent.'), findsOneWidget);
       expect(fake.savedDeposit, isNull);
     });
 
@@ -123,10 +115,7 @@ void main() {
       final fake = await open(tester);
       await tester.tap(find.text('Full price'));
       await tester.pump();
-      expect(
-        find.textContaining('customers pay ETB 300 to book'),
-        findsOneWidget,
-      );
+      expect(_example('ETB 300 now'), findsOneWidget);
       await tester.tap(find.text('Save deposit settings'));
       await tester.pumpAndSettle();
       expect(fake.savedDeposit, const DepositSetting.full());
@@ -136,7 +125,9 @@ void main() {
       WidgetTester tester,
     ) async {
       final fake = await open(tester);
-      expect(find.textContaining('Until you add one'), findsOneWidget);
+      expect(find.textContaining('Not set yet'), findsOneWidget);
+      await tester.tap(find.text('Where your money goes'));
+      await tester.pumpAndSettle();
 
       // Save waits until a wallet or bank is chosen.
       expect(find.text('Phone number'), findsNothing);
@@ -145,8 +136,8 @@ void main() {
       await tester.tap(find.text('Mobile wallet'));
       await tester.pumpAndSettle();
       expect(find.text('Phone number'), findsOneWidget);
-      await tester.enterText(_payoutField(0), '0911000000');
-      await tester.enterText(_payoutField(1), 'Abel Tesfaye');
+      await tester.enterText(_sheetField(0), '0911000000');
+      await tester.enterText(_sheetField(1), 'Abel Tesfaye');
       await tester.tap(find.text('Save payout account'));
       await tester.pumpAndSettle();
       expect(fake.savedAccount, ('telebirr', '0911000000', 'Abel Tesfaye'));
@@ -159,6 +150,8 @@ void main() {
     ) async {
       final fake = await open(tester)
         ..refuse = true;
+      await tester.tap(find.text('Where your money goes'));
+      await tester.pumpAndSettle();
       // Bank account opens the searchable list.
       await tester.tap(find.text('Bank account'));
       await tester.pumpAndSettle();
@@ -170,8 +163,8 @@ void main() {
       await tester.tap(find.text('CBE'));
       await tester.pumpAndSettle();
       expect(find.text('Account number'), findsOneWidget);
-      await tester.enterText(_payoutField(0), '1000123456');
-      await tester.enterText(_payoutField(1), 'Abel');
+      await tester.enterText(_sheetField(0), '1000123456');
+      await tester.enterText(_sheetField(1), 'Abel');
       await tester.tap(find.text('Save payout account'));
       await tester.pumpAndSettle();
       expect(fake.savedAccount, isNull);
@@ -188,7 +181,10 @@ void main() {
         tester,
         payout: const PayoutInfo(available: false, ready: false),
       );
-      expect(find.textContaining("aren't switched on yet"), findsOneWidget);
+      expect(
+        find.textContaining('once online payments are on'),
+        findsOneWidget,
+      );
       expect(find.text('Save payout account'), findsNothing);
     });
   });
@@ -253,4 +249,12 @@ Finder _payoutField(int i) => find
       of: find.byType(GroupedFields),
       matching: find.byType(TextField),
     )
+    .at(i);
+
+Finder _example(String part) => find.byWidgetPredicate(
+  (Widget w) => w is RichText && w.text.toPlainText().contains(part),
+);
+
+Finder _sheetField(int i) => find
+    .descendant(of: find.byType(PayoutSheet), matching: find.byType(TextField))
     .at(i);

@@ -20,6 +20,8 @@ final class ServiceProviderModel {
     required this.startingPriceETB,
     required this.category,
     this.distanceKm,
+    this.lat,
+    this.lng,
     this.description,
     this.phone,
     this.fullAddress,
@@ -119,6 +121,10 @@ final class ServiceProviderModel {
   /// Optional distance in kilometers for "nearby" sections.
   final double? distanceKm;
 
+  /// Where the business pinned itself (for Directions); null until pinned.
+  final double? lat;
+  final double? lng;
+
   /// Short business description shown on the profile screen.
   final String? description;
 
@@ -205,6 +211,10 @@ final class ServiceProviderModel {
         icon: Icons.storefront_outlined,
       ),
       distanceKm: (json['distanceKm'] as num?)?.toDouble(),
+      lat: ((json['coords'] as Map<String, dynamic>?)?['lat'] as num?)
+          ?.toDouble(),
+      lng: ((json['coords'] as Map<String, dynamic>?)?['lng'] as num?)
+          ?.toDouble(),
       openTime: parseInt(json['openTime']),
       closeTime: parseInt(json['closeTime']),
     );
@@ -272,6 +282,8 @@ final class ServiceProviderModel {
       startingPriceETB: startingPriceETB ?? this.startingPriceETB,
       category: category ?? this.category,
       distanceKm: distanceKm ?? this.distanceKm,
+      lat: lat,
+      lng: lng,
       description: description ?? this.description,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,

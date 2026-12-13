@@ -60,6 +60,7 @@ export const customerBookingContract = z.object({
     location: z.string().nullable(),
     phone: z.string().nullable(),
     address: z.string().nullable(),
+    coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   }),
   service: z.object({
     id: z.string().min(1),

@@ -271,6 +271,8 @@ const providerListItem = z.object({
   nextFreeAt: z.string().nullable(),
   /** Straight-line km from `near`, one decimal; null without `near` or a business spot. */
   distanceKm: z.number().nullable(),
+  /** Where the business pinned itself, for Directions; null until pinned. */
+  coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   slug: z.string(),
 });
 export type ProviderListItem = z.infer<typeof providerListItem>;

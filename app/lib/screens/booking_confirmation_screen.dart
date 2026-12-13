@@ -348,9 +348,13 @@ class _BookedView extends StatelessWidget {
                         label: 'Directions',
                         onTap: () => openLink(
                           context,
-                          mapsUri(
-                            '${draft.provider.name}, '
-                            '${draft.provider.fullAddress ?? draft.provider.location}',
+                          directionsTo(
+                            name: draft.provider.name,
+                            address:
+                                draft.provider.fullAddress ??
+                                draft.provider.location,
+                            lat: draft.provider.lat,
+                            lng: draft.provider.lng,
                           ),
                         ),
                       ),

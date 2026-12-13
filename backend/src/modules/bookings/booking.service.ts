@@ -69,7 +69,10 @@ function whoCancelled(b: Booking): 'you' | 'business' | null {
 
 export function toCustomerBooking(
   b: Booking,
-  business: Pick<Business, 'id' | 'name' | 'location' | 'phone' | 'fullAddress'>,
+  business: Pick<
+    Business,
+    'id' | 'name' | 'location' | 'phone' | 'fullAddress' | 'latitude' | 'longitude'
+  >,
   service: Pick<Service, 'id' | 'name'>,
   now: Date,
   review: { rating: number; comment: string | null } | null = null,
@@ -89,6 +92,10 @@ export function toCustomerBooking(
       // The business's public contact number, for the Call button on the booking.
       phone: business.phone,
       address: business.fullAddress,
+      coords:
+        business.latitude !== null && business.longitude !== null
+          ? { lat: business.latitude, lng: business.longitude }
+          : null,
     },
     service: { id: service.id, name: service.name, durationMinutes: b.durationMins },
     guestName: b.guestName,

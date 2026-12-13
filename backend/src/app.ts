@@ -51,6 +51,8 @@ export interface AppDeps {
   photos?: PhotoStore;
   /** Payment companies (decision 26). Default: the ones the config turns on. */
   payments?: PaymentGateways;
+  /** Follows Google Maps share links (lib/maps-link.ts). Default: the real fetch. */
+  mapsFetch?: typeof fetch;
 }
 
 /** Upload size limit for one photo. Phone photos are 2–6 MB. */

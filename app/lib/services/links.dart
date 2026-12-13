@@ -14,6 +14,25 @@ Uri mapsUri(String address) => Uri.https('www.google.com', '/maps/search/', {
   'query': address,
 });
 
+/// Directions to a business: Google Maps navigation straight to its pinned
+/// spot when it has one (Maps URLs `dir/?api=1&destination=lat,lng`, which
+/// opens the Maps app when installed), otherwise a search for its name and
+/// address.
+Uri directionsTo({
+  required String name,
+  required String address,
+  double? lat,
+  double? lng,
+}) {
+  if (lat != null && lng != null) {
+    return Uri.https('www.google.com', '/maps/dir/', <String, String>{
+      'api': '1',
+      'destination': '$lat,$lng',
+    });
+  }
+  return mapsUri(address.isEmpty ? name : '$name, $address');
+}
+
 /// `mailto:` link with an optional subject.
 Uri emailUri(String email, {String? subject}) => Uri(
   scheme: 'mailto',

@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
+import { badRequest } from '../../lib/errors.js';
+import { resolveMapsLink } from '../../lib/maps-link.js';
 import { BusinessService } from './business.service.js';
 import { EarningsService } from './earnings.service.js';
 import { HoursService } from './hours.service.js';
@@ -56,6 +58,33 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
       schema: { tags, body: updateBusinessBody, response: { 200: myBusinessResponse } },
     },
     (request) => business.updateMine(authOf(request).user, request.body),
+  );
+
+  // The owner pastes a Google Maps link (or "lat, lng"); the app gets the spot back and saves
+  // it with the business (at sign-up the business doesn't exist yet). Signed-in only, and
+  // rate-limited, because it fetches Google short links.
+  r.post(
+    '/maps/spot',
+    {
+      // Any signed-in person: at sign-up the account isn't a business yet.
+      onRequest: requireAuth(deps),
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: {
+        tags,
+        body: z.object({ mapsLink: z.string().trim().min(3).max(600) }),
+        response: { 200: z.object({ lat: z.number(), lng: z.number() }) },
+      },
+    },
+    async (request) => {
+      const spot = await resolveMapsLink(request.body.mapsLink, deps.mapsFetch);
+      if (!spot) {
+        throw badRequest(
+          'NOT_A_MAPS_LINK',
+          'That link has no spot in it. In Google Maps, open your shop, tap Share, copy the link and paste it here.',
+        );
+      }
+      return spot;
+    },
   );
 
   // ── Services ──

@@ -6,7 +6,7 @@ import {
 import { buildTestApp, type TestApp } from '../../../test/helpers/app.js';
 import { providerWithServices } from '../../../test/helpers/bookings.js';
 import { resetDb } from '../../../test/helpers/db.js';
-import { bearer } from '../../../test/helpers/users.js';
+import { bearer, createUser, tokenFor } from '../../../test/helpers/users.js';
 
 let t: TestApp;
 beforeAll(async () => {
@@ -97,5 +97,49 @@ describe('businesses near the customer', () => {
       payload: { coords: { lat: 9, lng: 400 } },
     });
     expect(bad.statusCode).toBe(400);
+  });
+
+  test('a pasted Google Maps link gives the spot, and a pinned page carries it', async () => {
+    const p = await providerWithServices(t, { businessName: 'Linked Barber' });
+    const paste = (pasted: string) =>
+      t.app.inject({
+        method: 'POST',
+        url: '/maps/spot',
+        headers: bearer(p.token),
+        payload: { mapsLink: pasted },
+      });
+    const res = await paste(
+      'https://www.google.com/maps/place/Linked+Barber/@9.03,38.75,17z/data=!8m2!3d9.0346!4d38.7525',
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(PIASSA);
+    expect((await paste('9.0197, 38.8017')).json()).toEqual(MEGENAGNA);
+    const bad = await paste('near Edna Mall');
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json<{ code: string }>().code).toBe('NOT_A_MAPS_LINK');
+    const guest = await t.app.inject({
+      method: 'POST',
+      url: '/maps/spot',
+      payload: { mapsLink: '9.0197, 38.8017' },
+    });
+    expect(guest.statusCode).toBe(401);
+    // Someone still signing up (not a business yet) can read a link too.
+    const customer = await createUser(t, { role: 'CUSTOMER', name: 'New Owner' });
+    const early = await t.app.inject({
+      method: 'POST',
+      url: '/maps/spot',
+      headers: bearer(await tokenFor(t, customer)),
+      payload: { mapsLink: '9.0197, 38.8017' },
+    });
+    expect(early.statusCode).toBe(200);
+
+    await t.app.inject({
+      method: 'PATCH',
+      url: '/providers/me',
+      headers: bearer(p.token),
+      payload: { coords: MEGENAGNA },
+    });
+    const page = await t.app.inject({ method: 'GET', url: `/providers/${p.business.id}` });
+    expect(page.json<{ coords: unknown }>().coords).toEqual(MEGENAGNA);
   });
 });

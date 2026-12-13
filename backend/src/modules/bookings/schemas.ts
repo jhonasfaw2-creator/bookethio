@@ -71,6 +71,7 @@ export const customerBookingResponse = z.object({
     location: z.string(),
     phone: z.string().nullable(),
     address: z.string().nullable(),
+    coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   }),
   service: z.object({ id: z.string(), name: z.string(), durationMinutes: z.number() }),
   guestName: z.string().nullable(),

@@ -14,6 +14,7 @@ import 'provider_onboarding_screen.dart';
 import 'root_shell.dart';
 import '../models/provider_insights.dart';
 import '../services/location_service.dart';
+import '../widgets/pin_spot_button.dart';
 import '../widgets/service_sheet.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
@@ -326,18 +327,8 @@ class _ProviderRootShellState extends State<ProviderRootShell>
 
   /// Saves where the business is from the owner's phone GPS.
   Future<void> _pinSpot() async {
-    final (Spot? spot, SpotProblem? problem) = await LocationService.instance
-        .current(
-          context,
-          why:
-              'Stand at your business and BOTA saves its spot, so customers '
-              'nearby find you and see how far you are.',
-        );
-    if (!mounted) return;
-    if (spot == null) {
-      if (problem != null) _snack(problem.message);
-      return;
-    }
+    final Spot? spot = await chooseSpot(context);
+    if (!mounted || spot == null) return;
     try {
       final ProviderBusinessModel updated = await ProviderApi.instance
           .updateBusiness(coords: spot.toApi());

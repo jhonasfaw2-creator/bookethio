@@ -249,6 +249,10 @@ final class CustomerBookingModel {
         location: provider['location'] as String? ?? '',
         phone: provider['phone'] as String?,
         fullAddress: provider['address'] as String?,
+        lat: ((provider['coords'] as Map<String, dynamic>?)?['lat'] as num?)
+            ?.toDouble(),
+        lng: ((provider['coords'] as Map<String, dynamic>?)?['lng'] as num?)
+            ?.toDouble(),
         startingPriceETB: 0,
         category: const CategoryModel(
           id: 'other',

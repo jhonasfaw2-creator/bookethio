@@ -73,6 +73,7 @@ export const providerListItemContract = z.object({
   closeTime: z.number().int().nullable(),
   nextFreeAt: z.iso.datetime().nullable(),
   distanceKm: z.number().nullable(),
+  coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   slug: z.string().min(1),
 });
 export const providerListContract = z.object({

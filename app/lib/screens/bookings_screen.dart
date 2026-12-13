@@ -1157,7 +1157,12 @@ class _NextCard extends StatelessWidget {
                   label: 'Directions',
                   onTap: () => openLink(
                     context,
-                    mapsUri('${b.provider.name}, ${b.provider.location}'),
+                    directionsTo(
+                      name: b.provider.name,
+                      address: b.provider.fullAddress ?? b.provider.location,
+                      lat: b.provider.lat,
+                      lng: b.provider.lng,
+                    ),
                   ),
                 ),
               ),
@@ -2169,7 +2174,13 @@ class _Place extends StatelessWidget {
               tooltip: 'Directions',
               onPressed: () => openLink(
                 context,
-                mapsUri('${booking.provider.name}, $where'),
+                directionsTo(
+                  name: booking.provider.name,
+                  address:
+                      booking.provider.fullAddress ?? booking.provider.location,
+                  lat: booking.provider.lat,
+                  lng: booking.provider.lng,
+                ),
               ),
               icon: const Icon(
                 BotaIcons.navigationArrowFill,

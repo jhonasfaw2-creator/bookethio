@@ -268,10 +268,10 @@ class ProviderBusinessScreen extends StatelessWidget {
       ),
       SettingsRow(
         icon: BotaIcons.mapPinFill,
-        title: 'Spot for Near me',
+        title: 'Map pin for Directions',
         value: business.pinned
-            ? 'Pinned. Tap at your business to pin again.'
-            : 'Not pinned yet. Tap while you are at your business.',
+            ? 'Pinned. Customers get directions to your door.'
+            : 'Not set. Tap to pin your shop.',
         attention: !business.pinned,
         onTap: onPinSpot,
       ),

@@ -241,6 +241,14 @@ export class PublicProvidersService {
   }
 }
 
+/** The business's pinned spot, or null. */
+export function spotOf(b: Pick<Business, 'latitude' | 'longitude'>): {
+  lat: number;
+  lng: number;
+} | null {
+  return b.latitude !== null && b.longitude !== null ? { lat: b.latitude, lng: b.longitude } : null;
+}
+
 function toListItem(
   b: Business,
   categoryName: string,
@@ -265,6 +273,7 @@ function toListItem(
     closeTime: hours.closeTime,
     nextFreeAt: nextFree?.toISOString() ?? null,
     distanceKm: distanceKm === null ? null : Math.round(distanceKm * 10) / 10,
+    coords: spotOf(b),
     slug: b.slug,
   };
 }

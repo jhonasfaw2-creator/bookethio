@@ -297,7 +297,15 @@ extension on BusinessCard {
                   label: 'Directions',
                   onTap: () {
                     Navigator.pop(sheet);
-                    openLink(context, mapsUri('${p.name}, $where'));
+                    openLink(
+                      context,
+                      directionsTo(
+                        name: p.name,
+                        address: where,
+                        lat: p.lat,
+                        lng: p.lng,
+                      ),
+                    );
                   },
                 ),
             ],

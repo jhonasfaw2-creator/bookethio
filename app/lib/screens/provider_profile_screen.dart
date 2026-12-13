@@ -736,7 +736,15 @@ class _Actions extends StatelessWidget {
           child: _ActionTile(
             icon: BotaIcons.navigationArrowFill,
             label: 'Directions',
-            onTap: () => openLink(context, mapsUri('${provider.name}, $where')),
+            onTap: () => openLink(
+              context,
+              directionsTo(
+                name: provider.name,
+                address: where,
+                lat: provider.lat,
+                lng: provider.lng,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 8),

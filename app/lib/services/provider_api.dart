@@ -99,6 +99,16 @@ class ProviderApi {
     return ProviderBusinessModel.fromApi(json);
   }
 
+  /// The spot in a pasted Google Maps link (or "lat, lng"), read by the
+  /// server, which follows Google's short links.
+  Future<({double lat, double lng})> spotFromMapsLink(String mapsLink) async {
+    final json = await _api.post('/maps/spot', body: {'mapsLink': mapsLink});
+    return (
+      lat: (json['lat'] as num).toDouble(),
+      lng: (json['lng'] as num).toDouble(),
+    );
+  }
+
   // ── Earnings ──
 
   /// The business's share of deposits paid this week, or this month.

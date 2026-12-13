@@ -159,6 +159,7 @@ describe('payout account', () => {
     const refused = await setPayout(p.token, telebirrAccount);
     expect(refused.statusCode).toBe(400);
     expect(refused.json<{ code: string }>().code).toBe('PAYOUT_ACCOUNT_REJECTED');
+    expect(refused.json<{ error: string }>().error).toMatch(/isn't a valid .+ account number/);
 
     const letters = await setPayout(p.token, { ...telebirrAccount, accountNumber: '0911abc' });
     expect(letters.statusCode).toBe(400);

@@ -117,10 +117,7 @@ export class PayoutService {
     } catch (err) {
       if (err instanceof GatewayError) {
         if (err.retryable) throw payoutUnavailable();
-        throw badRequest(
-          'PAYOUT_ACCOUNT_REJECTED',
-          'The payment company did not accept this account. Check the number and name.',
-        );
+        throw badRequest('PAYOUT_ACCOUNT_REJECTED', rejectionText(err.message, bank.name));
       }
       throw err;
     }
@@ -163,4 +160,22 @@ export function payoutRoutes(app: FastifyInstance, deps: AppDeps): void {
     { onRequest, schema: { tags, body: payoutBody, response: { 200: payoutResponse } } },
     (request) => payouts.setMine(authOf(request).user, request.body),
   );
+}
+
+/**
+ * Says why Chapa refused an account, in words a business owner can act on. Chapa's own reason is
+ * the tail of the gateway error ("... → 400 INVALID_FORMAT: Invalid account number for the
+ * selected bank"); it carries no secrets, only what was wrong with the account.
+ */
+export function rejectionText(gatewayMessage: string, bankName: string): string {
+  const reason = gatewayMessage.split(': ').slice(1).join(': ').trim();
+  if (/account number/i.test(reason)) {
+    return `Chapa says this isn't a valid ${bankName} account number. Check the digits and try again.`;
+  }
+  if (/name/i.test(reason)) {
+    return `Chapa says the name doesn't match this ${bankName} account. Use the name exactly as the bank has it.`;
+  }
+  return reason
+    ? `Chapa didn't accept this account: ${reason.replace(/\.$/, '')}.`
+    : 'Chapa did not accept this account. Check the number and name.';
 }

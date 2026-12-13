@@ -13,6 +13,7 @@ import '../services/notification_api.dart';
 import 'provider_onboarding_screen.dart';
 import 'root_shell.dart';
 import '../models/provider_insights.dart';
+import '../widgets/service_sheet.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
@@ -300,15 +301,17 @@ class _ProviderRootShellState extends State<ProviderRootShell>
   }
 
   Future<void> _openAddService() async {
-    final draft = await showAddServiceSheet(context);
+    final ServiceDraft? draft = await showServiceSheet(context);
     if (draft == null) return;
 
     try {
       final created = await ProviderApi.instance.createService(
         name: draft.name,
-        durationMins: draft.durationMinutes,
+        durationMins: draft.minutes,
         priceETB: draft.priceETB,
         isActive: true,
+        isPremium: draft.premium,
+        included: draft.included,
       );
       if (!mounted) return;
       setState(() => _services = [..._services, created]);
@@ -422,15 +425,16 @@ class _ProviderRootShellState extends State<ProviderRootShell>
   }
 
   Future<void> _openEditService(ProviderServiceModel service) async {
-    final updated = await showModalBottomSheet<_EditServiceResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    final ServiceDraft? updated = await showServiceSheet(
+      context,
+      canDelete: true,
+      initial: ServiceDraft(
+        name: service.name,
+        minutes: service.durationMinutes,
+        priceETB: service.priceETB,
+        premium: service.isPremium,
+        included: service.included,
       ),
-      builder: (_) => _EditServiceSheet(initial: service),
     );
 
     if (updated == null || !mounted) return;
@@ -456,8 +460,10 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       final result = await ProviderApi.instance.updateService(
         service.id,
         name: updated.name,
-        durationMins: updated.durationMinutes,
+        durationMins: updated.minutes,
         priceETB: updated.priceETB,
+        isPremium: updated.premium,
+        included: updated.included,
       );
       if (!mounted) return;
       setState(() {
@@ -654,6 +660,9 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                   onOpenInsights: () => showModalBottomSheet<void>(
                     context: context,
                     showDragHandle: true,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: AppColors.surface,
                     builder: (_) => InsightsSheet(
                       insights: ProviderInsights.from(_appointments),
                     ),
@@ -740,236 +749,5 @@ class _ProviderRootShellState extends State<ProviderRootShell>
   Future<void> _setAccepting(bool accepting) async {
     if (_business?.isAcceptingBookings == accepting) return;
     await _toggleAccepting();
-  }
-}
-
-// =============================================================================
-// EDIT SERVICE BOTTOM SHEET
-// =============================================================================
-class _EditServiceResult {
-  final String name;
-  final int durationMinutes;
-  final double priceETB;
-  final bool delete;
-
-  const _EditServiceResult({
-    required this.name,
-    required this.durationMinutes,
-    required this.priceETB,
-    this.delete = false,
-  });
-}
-
-class _EditServiceSheet extends StatefulWidget {
-  final ProviderServiceModel initial;
-  const _EditServiceSheet({required this.initial});
-
-  @override
-  State<_EditServiceSheet> createState() => _EditServiceSheetState();
-}
-
-class _EditServiceSheetState extends State<_EditServiceSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name;
-  late final TextEditingController _duration;
-  late final TextEditingController _price;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(text: widget.initial.name);
-    _duration = TextEditingController(
-      text: widget.initial.durationMinutes.toString(),
-    );
-    _price = TextEditingController(
-      text: widget.initial.priceETB.toStringAsFixed(0),
-    );
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _duration.dispose();
-    _price.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    Navigator.of(context).pop(
-      _EditServiceResult(
-        name: _name.text.trim(),
-        durationMinutes: int.parse(_duration.text.trim()),
-        priceETB: double.parse(_price.text.trim()),
-      ),
-    );
-  }
-
-  Future<void> _confirmDelete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete this service?'),
-        content: Text(
-          '“${widget.initial.name}” will be permanently removed. '
-          'If it has active bookings, you\'ll need to disable it instead.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if ((confirmed ?? false) && mounted) {
-      Navigator.of(context).pop(
-        _EditServiceResult(
-          name: widget.initial.name,
-          durationMinutes: widget.initial.durationMinutes,
-          priceETB: widget.initial.priceETB,
-          delete: true,
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Edit service',
-                        style: AppTypography.titleLarge,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: AppColors.textSecondary,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _name,
-                  decoration: const InputDecoration(hintText: 'Service name'),
-                  validator: (v) {
-                    final s = (v ?? '').trim();
-                    if (s.length < 2) return 'At least 2 characters';
-                    if (s.length > 120) return 'Too long (max 120)';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _duration,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: 'Duration (min)',
-                        ),
-                        validator: (v) {
-                          final n = int.tryParse((v ?? '').trim());
-                          if (n == null) return 'Enter minutes';
-                          if (n < 5 || n > 480) return '5–480 min';
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _price,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          hintText: 'Price (ETB)',
-                        ),
-                        validator: (v) {
-                          final p = double.tryParse((v ?? '').trim());
-                          if (p == null) return 'Enter price';
-                          if (p <= 0) return 'Must be > 0';
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.onPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _save,
-                    child: const Text(
-                      'Save changes',
-                      style: TextStyle(
-                        color: AppColors.onPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.error),
-                      foregroundColor: AppColors.error,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _confirmDelete,
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text(
-                      'Delete service',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

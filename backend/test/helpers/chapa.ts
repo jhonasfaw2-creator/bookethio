@@ -161,7 +161,8 @@ export class FakeChapa {
       ]);
     }
     if (req.method === 'POST' && p === '/v2/subaccounts') {
-      if (this.rejectAccounts) return error(400, 'INVALID_ACCOUNT_NUMBER', 'Invalid account');
+      if (this.rejectAccounts)
+        return error(400, 'INVALID_FORMAT', 'Invalid account number for the selected bank');
       return ok('Subaccount created successfully', {
         subaccount_reference: `SUB_${String(++this.counter)}`,
       });

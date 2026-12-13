@@ -3,10 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
+import '../design_system/widgets/grouped_fields.dart';
 import '../models/provider_models.dart';
 import '../models/service_model.dart' show formatEtb;
 import '../services/api_client.dart';
 import '../services/provider_api.dart';
+import '../widgets/payout_picker.dart';
+import '../widgets/settings_parts.dart';
 
 /// What the payments screen needs from the server; tests pass a fake.
 abstract interface class BusinessPayments {
@@ -328,7 +333,7 @@ class _PayoutSectionState extends State<_PayoutSection> {
   bool _editing = false;
   bool _saving = false;
   String? _error;
-  String? _bankSlug;
+  PayoutBank? _bank;
   final TextEditingController _number = TextEditingController();
   final TextEditingController _name = TextEditingController();
 
@@ -357,7 +362,7 @@ class _PayoutSectionState extends State<_PayoutSection> {
         _info = info;
         _banks = banks;
         _editing = info.available && !info.hasAccount;
-        _bankSlug = info.bankSlug;
+        _bank = banks.where((b) => b.slug == info.bankSlug).firstOrNull;
         _name.text = info.accountName ?? '';
       });
     } on ApiException catch (e) {
@@ -368,8 +373,8 @@ class _PayoutSectionState extends State<_PayoutSection> {
   Future<void> _save() async {
     final String number = _number.text.replaceAll(RegExp(r'[\s-]'), '');
     final String name = _name.text.trim();
-    if (_bankSlug == null) {
-      setState(() => _error = 'Pick a bank or wallet.');
+    if (_bank == null) {
+      setState(() => _error = 'Choose a wallet or a bank.');
       return;
     }
     if (!RegExp(r'^\d{6,24}$').hasMatch(number)) {
@@ -388,7 +393,7 @@ class _PayoutSectionState extends State<_PayoutSection> {
     });
     try {
       final PayoutInfo info = await widget.payments.savePayout(
-        bankSlug: _bankSlug!,
+        bankSlug: _bank!.slug,
         accountNumber: number,
         accountName: name,
       );
@@ -426,68 +431,76 @@ class _PayoutSectionState extends State<_PayoutSection> {
       ];
     } else if (!_editing && info.hasAccount) {
       body = <Widget>[
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.account_balance_outlined),
-          title: Text('${info.bankName} ····${info.accountNumberEnd}'),
-          subtitle: Text(info.accountName ?? ''),
-          trailing: TextButton(
-            onPressed: () => setState(() => _editing = true),
-            child: const Text('Change'),
+        SettingsRow(
+          icon: BotaIcons.bankFill,
+          title: '${info.bankName} ····${info.accountNumberEnd}',
+          value: info.accountName ?? '',
+          divider: false,
+          onTap: () => setState(() => _editing = true),
+          trailing: Text(
+            'Change',
+            style: AppTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+            ),
           ),
         ),
       ];
     } else {
+      final bool wallet = _bank != null && isWallet(_bank!);
       body = <Widget>[
-        DropdownButtonFormField<String>(
-          initialValue: _bankSlug,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Bank or wallet'),
-          items: <DropdownMenuItem<String>>[
-            for (final PayoutBank b in _banks ?? const <PayoutBank>[])
-              DropdownMenuItem<String>(value: b.slug, child: Text(b.name)),
-          ],
-          onChanged: (String? s) => setState(() => _bankSlug = s),
+        PayoutPicker(
+          banks: _banks ?? const <PayoutBank>[],
+          selected: _bank,
+          onSelected: (PayoutBank? b) => setState(() {
+            _bank = b;
+            _error = null;
+          }),
         ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _number,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Account number (or phone for a wallet)',
+        if (_bank != null) ...<Widget>[
+          const SizedBox(height: 16),
+          GroupedFields(
+            errorText: _error,
+            fields: <GroupedField>[
+              GroupedField(
+                label: wallet ? 'Phone number' : 'Account number',
+                controller: _number,
+                keyboardType: TextInputType.number,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+              ),
+              GroupedField(
+                label: 'Name on the account',
+                controller: _name,
+                hint: 'As the bank has it',
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _name,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Name on the account'),
-        ),
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
+        ] else if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
           Text(
             _error!,
             style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
           ),
         ],
-        const SizedBox(height: 16),
-        Row(
-          children: <Widget>[
-            if (info.hasAccount)
-              TextButton(
-                onPressed: () => setState(() {
-                  _editing = false;
-                  _error = null;
-                }),
-                child: const Text('Keep the current one'),
-              ),
-            const Spacer(),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Saving…' : 'Save payout account'),
-            ),
-          ],
+        const SizedBox(height: 18),
+        BotaButton(
+          label: 'Save payout account',
+          loading: _saving,
+          semanticsLabel: 'Saving',
+          onPressed: _bank == null ? null : _save,
         ),
+        if (info.hasAccount)
+          Center(
+            child: TextButton(
+              onPressed: () => setState(() {
+                _editing = false;
+                _error = null;
+              }),
+              child: const Text('Keep the current one'),
+            ),
+          ),
       ];
     }
     return Column(

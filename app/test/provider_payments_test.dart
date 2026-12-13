@@ -1,3 +1,4 @@
+import 'package:ethio_booking/design_system/widgets/grouped_fields.dart';
 import 'package:ethio_booking/models/category_model.dart';
 import 'package:ethio_booking/models/provider_models.dart';
 import 'package:ethio_booking/screens/provider_payments_screen.dart';
@@ -137,25 +138,15 @@ void main() {
       final fake = await open(tester);
       expect(find.textContaining('Until you add one'), findsOneWidget);
 
-      await tester.tap(find.text('Save payout account'));
-      await tester.pump();
-      expect(find.text('Pick a bank or wallet.'), findsOneWidget);
+      // Save waits until a wallet or bank is chosen.
+      expect(find.text('Phone number'), findsNothing);
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      // The only wallet is chosen at once.
+      await tester.tap(find.text('Mobile wallet'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Telebirr').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(
-          TextField,
-          'Account number (or phone for a wallet)',
-        ),
-        '0911 000 000',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Name on the account'),
-        'Abel Tesfaye',
-      );
+      expect(find.text('Phone number'), findsOneWidget);
+      await tester.enterText(_payoutField(0), '0911000000');
+      await tester.enterText(_payoutField(1), 'Abel Tesfaye');
       await tester.tap(find.text('Save payout account'));
       await tester.pumpAndSettle();
       expect(fake.savedAccount, ('telebirr', '0911000000', 'Abel Tesfaye'));
@@ -168,21 +159,19 @@ void main() {
     ) async {
       final fake = await open(tester)
         ..refuse = true;
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('CBE').last);
+      // Bank account opens the searchable list.
+      await tester.tap(find.text('Bank account'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(
-          TextField,
-          'Account number (or phone for a wallet)',
-        ),
-        '1000123456',
+        find.widgetWithText(TextField, 'Search banks'),
+        'cb',
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Name on the account'),
-        'Abel',
-      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CBE'));
+      await tester.pumpAndSettle();
+      expect(find.text('Account number'), findsOneWidget);
+      await tester.enterText(_payoutField(0), '1000123456');
+      await tester.enterText(_payoutField(1), 'Abel');
       await tester.tap(find.text('Save payout account'));
       await tester.pumpAndSettle();
       expect(fake.savedAccount, isNull);
@@ -258,3 +247,10 @@ class _Fake implements BusinessPayments {
     );
   }
 }
+
+Finder _payoutField(int i) => find
+    .descendant(
+      of: find.byType(GroupedFields),
+      matching: find.byType(TextField),
+    )
+    .at(i);

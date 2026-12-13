@@ -4,6 +4,12 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Fixes from the owner's first full run on the A06.**
+- **One service sheet** for sign-up and the Business tab (add and edit): name and price, how long it takes as pills, and a Premium switch with "What's included" items as chips. It scrolls inside the space the keyboard leaves and Save stays above the keyboard, so nothing typed is hidden. Premium can now be turned on or changed after sign-up, and a service can be deleted from the same sheet.
+- **Payout:** choose a mobile wallet (telebirr) or a bank account first; banks open a searchable list. Same picker at sign-up and in Business › Payout. When Chapa refuses an account the app now says why ("Chapa says this isn't a valid Hijra Bank account number"). Chapa's test key only offers its test banks; telebirr and CBE appear with the live key.
+- **Insights** sheet redrawn and made scrollable (it overflowed on the A06).
+- The go-live loader is centred.
+
 **You tab and settings (UI redesign).** Built in the settings style of the approved Business tab.
 - **You tab:** a big title; the photo (camera badge), name and number with Edit; a "List your business" or "Switch to your business" card (Airbnb keeps "Switch to hosting" on its profile tab); saved businesses as the Home cards, with un-save and Undo; then rows for your bookings, notifications, language, area, Reduce effects, help, privacy, terms, sign out and delete account. A guest sees a violet sign-in card instead of the name, and only what works without an account.
 - **Reduce effects:** a switch that turns every glass bar into a plain frosted bar, saved on the phone (planned in FOUNDATIONS for budget phones).

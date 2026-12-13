@@ -15,6 +15,8 @@ import '../services/auth_service.dart';
 import '../services/photo_picker.dart';
 import '../services/provider_api.dart';
 import '../services/side_preference.dart';
+import '../widgets/payout_picker.dart';
+import '../widgets/service_sheet.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/location_selector_bar.dart' show DeliveryArea;
 import 'provider_root_shell.dart';
@@ -654,13 +656,27 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   // ── Part 2 ───────────────────────────────────────────────────────────────
 
   Future<void> _addService([int? index]) async {
-    final DraftService? s = await showModalBottomSheet<DraftService>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) =>
-          _ServiceSheet(initial: index == null ? null : _d.services[index]),
+    final DraftService? was = index == null ? null : _d.services[index];
+    final ServiceDraft? r = await showServiceSheet(
+      context,
+      initial: was == null
+          ? null
+          : ServiceDraft(
+              name: was.name,
+              minutes: was.minutes,
+              priceETB: was.priceETB,
+              premium: was.premium,
+              included: was.included,
+            ),
     );
-    if (s == null) return;
+    if (r == null || !mounted) return;
+    final DraftService s = DraftService(
+      r.name,
+      r.minutes,
+      r.priceETB,
+      premium: r.premium,
+      included: r.included,
+    );
     setState(() {
       if (index == null) {
         _d.services.add(s);
@@ -782,12 +798,6 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
 
   Widget _payout() {
     final List<PayoutBank> banks = _banks ?? const <PayoutBank>[];
-    final List<PayoutBank> wallets = banks
-        .where((b) => b.type == 'mobile_money')
-        .toList();
-    final List<PayoutBank> realBanks = banks
-        .where((b) => b.type != 'mobile_money')
-        .toList();
     return _Page(
       title: 'Where should Chapa send your money?',
       subtitle:
@@ -805,38 +815,11 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
             'Payouts can be set up after you go live, from Business › Payout.',
           )
         else ...<Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final PayoutBank b in <PayoutBank>[
-                ...wallets,
-                ...realBanks.take(6),
-              ])
-                _Chip(
-                  label: b.name,
-                  selected: _d.bank?.slug == b.slug,
-                  onTap: () => setState(() => _d.bank = b),
-                ),
-            ],
+          PayoutPicker(
+            banks: banks,
+            selected: _d.bank,
+            onSelected: (PayoutBank? b) => setState(() => _d.bank = b),
           ),
-          if (realBanks.length > 6) ...<Widget>[
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue:
-                  realBanks.skip(6).any((b) => b.slug == _d.bank?.slug)
-                  ? _d.bank!.slug
-                  : null,
-              hint: const Text('Another bank'),
-              items: <DropdownMenuItem<String>>[
-                for (final PayoutBank b in realBanks.skip(6))
-                  DropdownMenuItem<String>(value: b.slug, child: Text(b.name)),
-              ],
-              onChanged: (String? slug) => setState(
-                () => _d.bank = realBanks.firstWhere((b) => b.slug == slug),
-              ),
-            ),
-          ],
           if (_d.bank != null) ...<Widget>[
             const SizedBox(height: 16),
             GroupedFields(
@@ -1122,9 +1105,15 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
                   : !_done
                   ? Column(
                       key: const ValueKey<String>('busy'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         const Spacer(),
-                        const PenLoader(size: 84, semanticsLabel: 'Going live'),
+                        const Center(
+                          child: PenLoader(
+                            size: 84,
+                            semanticsLabel: 'Going live',
+                          ),
+                        ),
                         const SizedBox(height: 20),
                         Text(
                           'Putting ${d.name.trim()} on BOTA',
@@ -1669,135 +1658,6 @@ class _ServiceLine extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _ServiceSheet extends StatefulWidget {
-  const _ServiceSheet({this.initial});
-
-  final DraftService? initial;
-
-  @override
-  State<_ServiceSheet> createState() => _ServiceSheetState();
-}
-
-class _ServiceSheetState extends State<_ServiceSheet> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.initial?.name,
-  );
-  late final TextEditingController _price = TextEditingController(
-    text: widget.initial?.priceETB.toStringAsFixed(0),
-  );
-  late int _minutes = widget.initial?.minutes ?? 30;
-  late bool _premium = widget.initial?.premium ?? false;
-  late final TextEditingController _included = TextEditingController(
-    text: widget.initial?.included.join(', '),
-  );
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _price.dispose();
-    _included.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            widget.initial == null ? 'Add a service' : 'Edit service',
-            style: AppTypography.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          GroupedFields(
-            fields: <GroupedField>[
-              GroupedField(label: 'Name', controller: _name, hint: 'Haircut'),
-              GroupedField(
-                label: 'Price',
-                controller: _price,
-                prefix: 'ETB',
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-              ),
-            ],
-          ),
-          const _Label('How long it takes'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final int m in const <int>[15, 30, 45, 60, 90, 120])
-                _Chip(
-                  label: m < 60
-                      ? '$m min'
-                      : (m % 60 == 0 ? '${m ~/ 60} h' : '1 h 30'),
-                  selected: _minutes == m,
-                  onTap: () => setState(() => _minutes = m),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _SwitchLine(
-            label: 'Premium service',
-            value: _premium,
-            onChanged: (bool v) => setState(() => _premium = v),
-          ),
-          if (_premium)
-            GroupedFields(
-              fields: <GroupedField>[
-                GroupedField(
-                  label: "What's included",
-                  controller: _included,
-                  hint: 'Hot towel, head massage',
-                ),
-              ],
-            ),
-          const SizedBox(height: 22),
-          ListenableBuilder(
-            listenable: Listenable.merge(<Listenable>[
-              _name,
-              _price,
-              _included,
-            ]),
-            builder: (_, _) {
-              final double? p = double.tryParse(_price.text);
-              final List<String> inc = splitIncluded(_included.text);
-              final bool valid =
-                  _name.text.trim().isNotEmpty &&
-                  p != null &&
-                  (!_premium || inc.isNotEmpty);
-              return BotaButton(
-                label: 'Save',
-                onPressed: valid
-                    ? () => Navigator.of(context).pop(
-                        DraftService(
-                          _name.text.trim(),
-                          _minutes,
-                          p,
-                          premium: _premium,
-                          included: inc,
-                        ),
-                      )
-                    : null,
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _CoverPicker extends StatelessWidget {

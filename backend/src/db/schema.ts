@@ -288,6 +288,8 @@ export type BookingStatus = (typeof bookingStatus.enumValues)[number];
 export const ACTIVE_STATUSES = ['AWAITING_PAYMENT', 'PENDING', 'CONFIRMED', 'IN_PROGRESS'] as const;
 
 export const cancelledBy = pgEnum('cancelled_by', ['CUSTOMER', 'PROVIDER']);
+/** Booked in the app, or added by the business for someone who walked in. */
+export const bookingSource = pgEnum('booking_source', ['ONLINE', 'WALK_IN']);
 
 export const bookings = pgTable(
   'bookings',
@@ -310,6 +312,7 @@ export const bookings = pgTable(
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     /** The chair this booking holds, 1 … the business's capacity. */
     seat: smallint('seat').notNull().default(1),
+    source: bookingSource('source').notNull().default('ONLINE'),
     status: bookingStatus('status').notNull(),
     /** Copied from the service at booking time, so later edits don't rewrite history. */
     priceSantim: integer('price_santim').notNull(),

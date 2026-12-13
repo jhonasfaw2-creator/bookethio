@@ -1,4 +1,6 @@
-import { reasonText } from './booking.service.js';
+import { mapSlotTaken, reasonText } from './booking.service.js';
+import { remindersDue } from './reminders.js';
+import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { and, asc, eq, gte, lt, ne, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import {
@@ -14,7 +16,12 @@ import { addDays, addisDayStart, addisToday, formatAddisDateTime } from '../../l
 import { santimToEtb } from '../../lib/money.js';
 import { notify } from '../notifications/service.js';
 import type { NotificationType } from '../notifications/schemas.js';
-import { bookingNotFound, invalidTransition, lockBooking } from './booking.service.js';
+import {
+  bookingNotFound,
+  insertInFreeSeat,
+  invalidTransition,
+  lockBooking,
+} from './booking.service.js';
 import { isOverdue } from './expire.js';
 import { dropPast } from './reminders.js';
 import { AppError } from '../../lib/errors.js';
@@ -26,7 +33,12 @@ const etbText = (santim: number) => `ETB ${santimToEtb(santim).toLocaleString('e
 /** The deposit the business has from this booking: paid and not refunded. */
 const depositKept = (f: PaymentFacts | undefined) => (f?.refund === null ? f.paidSantim : 0);
 
-import type { ProviderAppointment, ProviderBookingsQuery, ProviderChangeBody } from './schemas.js';
+import type {
+  ProviderAppointment,
+  ProviderBookingsQuery,
+  ProviderChangeBody,
+  WalkInBody,
+} from './schemas.js';
 
 const requestExpired = () =>
   new AppError(409, 'REQUEST_EXPIRED', 'This request was not answered in time and has expired.');
@@ -108,7 +120,8 @@ export function toAppointment(
     // The list never includes a time still held for payment.
     status: b.status as ProviderAppointment['status'],
     notes: b.notes,
-    bookedBy: b.guestName ? holder : null,
+    // A walk-in is kept under the owner's account; nobody "booked it for" them.
+    bookedBy: b.guestName && b.source === 'ONLINE' ? holder : null,
     depositPaidETB: santimToEtb(depositPaidSantim),
     cancelledBy:
       b.status === 'DECLINED'
@@ -119,6 +132,7 @@ export function toAppointment(
             : 'customer'
           : null,
     cancelReason: b.cancelReason,
+    source: b.source === 'WALK_IN' ? 'walk_in' : 'online',
   };
 }
 
@@ -232,5 +246,52 @@ export class ProviderBookingService {
       const kept = to === 'CANCELLED' ? null : paid;
       return toAppointment(updated, customer, service.name, kept?.amountSantim ?? 0);
     });
+  }
+
+  /**
+   * Adds a customer who walked in. They take a free seat like any booking, so the time can't
+   * be booked online over them; with every seat busy it is refused (SLOT_TAKEN). Starting now
+   * (within 10 minutes) they are already with the business; later today, confirmed.
+   */
+  async walkIn(owner: User, business: Business, body: WalkInBody): Promise<ProviderAppointment> {
+    const now = this.now();
+    const startsAt = body.startsAt ? new Date(body.startsAt) : now;
+    if (
+      startsAt.getTime() < now.getTime() - 15 * 60_000 ||
+      addisToday(startsAt) !== addisToday(now)
+    ) {
+      throw new AppError(400, 'WALK_IN_TODAY', 'A walk-in is for now or later today.');
+    }
+    const [service] = await this.deps.db
+      .select()
+      .from(services)
+      .where(and(eq(services.id, body.serviceId), eq(services.businessId, business.id)));
+    if (!service) throw new AppError(404, 'SERVICE_NOT_FOUND', 'Service not found');
+    const phone = body.phone ? normalizeEthiopianPhone(body.phone) : null;
+    const withYou = startsAt.getTime() <= now.getTime() + 10 * 60_000;
+    const row = await mapSlotTaken(() =>
+      this.deps.db.transaction((tx) =>
+        insertInFreeSeat(tx, business, {
+          customerId: owner.id,
+          businessId: business.id,
+          serviceId: service.id,
+          source: 'WALK_IN',
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + service.durationMins * 60_000),
+          status: withYou ? 'IN_PROGRESS' : 'CONFIRMED',
+          respondBy: null,
+          // Reminders only reach a walk-in who left a number; never the owner.
+          ...(phone && !withYou ? remindersDue(startsAt, now) : {}),
+          depositSantim: 0,
+          cancelWindowHours: business.cancelWindowHours,
+          priceSantim: service.priceSantim,
+          durationMins: service.durationMins,
+          notes: body.notes ?? null,
+          guestName: body.name ?? 'Walk-in',
+          guestPhone: phone,
+        }),
+      ),
+    );
+    return toAppointment(row, owner, service.name);
   }
 }

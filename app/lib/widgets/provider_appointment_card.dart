@@ -187,7 +187,7 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          a.serviceName,
+                          a.serviceLine,
                           style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w600,

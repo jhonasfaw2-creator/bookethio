@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
@@ -16,6 +17,7 @@ import '../models/provider_insights.dart';
 import '../services/location_service.dart';
 import '../widgets/pin_spot_button.dart';
 import '../widgets/service_sheet.dart';
+import '../widgets/walk_in_sheet.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
 import 'provider_business_screen.dart';
@@ -320,6 +322,31 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       if (!mounted) return;
       setState(() => _services = [..._services, created]);
       _snack('${created.name} added to your services');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  /// Someone at the counter: blocks their seat and puts them on Today.
+  Future<void> _openWalkIn() async {
+    final WalkInDraft? d = await showWalkInSheet(context, services: _services);
+    if (d == null || !mounted) return;
+    try {
+      final ProviderAppointmentModel added = await ProviderApi.instance
+          .addWalkIn(
+            serviceId: d.serviceId,
+            startsAt: d.startsAt,
+            name: d.name,
+            phone: d.phone,
+          );
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() => _appointments = [..._appointments, added]);
+      _snack(
+        d.startsAt == null
+            ? '${added.customerName} is with you now'
+            : '${added.customerName} added at ${added.formattedStart}',
+      );
     } on ApiException catch (e) {
       _snack(e.message);
     }
@@ -641,6 +668,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                 onOpenAppointment: _openAppointment,
                 onOpenWeek: _openWeek,
                 onOpenAllBookings: _openAllBookings,
+                onWalkIn: _openWalkIn,
                 notificationCount: _unreadNotifications,
                 onNotifications: _openNotifications,
               ),

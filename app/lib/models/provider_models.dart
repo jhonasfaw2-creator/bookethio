@@ -378,6 +378,7 @@ final class ProviderAppointmentModel {
     this.reference,
     this.cancelledByCustomer,
     this.cancelReason,
+    this.isWalkIn = false,
   });
 
   final String id;
@@ -419,6 +420,12 @@ final class ProviderAppointmentModel {
 
   /// Why it was cancelled or declined.
   final String? cancelReason;
+
+  /// Added by the business for someone who walked in.
+  final bool isWalkIn;
+
+  /// The service, with "walk-in" after it for walk-ins.
+  String get serviceLine => isWalkIn ? '$serviceName · walk-in' : serviceName;
 
   /// Derived end time.
   DateTime get end => start.add(Duration(minutes: durationMinutes));
@@ -477,6 +484,7 @@ final class ProviderAppointmentModel {
         _ => null,
       },
       cancelReason: json['cancelReason'] as String?,
+      isWalkIn: json['source'] == 'walk_in',
     );
   }
 
@@ -505,6 +513,7 @@ final class ProviderAppointmentModel {
       reference: reference,
       cancelledByCustomer: cancelledByCustomer,
       cancelReason: cancelReason,
+      isWalkIn: isWalkIn,
     );
   }
 

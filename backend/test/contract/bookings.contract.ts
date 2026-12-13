@@ -100,6 +100,7 @@ export const providerAppointmentContract = z.object({
   bookedBy: z.object({ name: z.string(), phone: z.string() }).nullable(),
   cancelledBy: z.enum(['customer', 'business']).nullable(),
   cancelReason: z.string().nullable(),
+  source: z.enum(['online', 'walk_in']),
 });
 export type ProviderAppointmentContract = z.infer<typeof providerAppointmentContract>;
 

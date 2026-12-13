@@ -250,6 +250,25 @@ class ProviderApi {
     return ProviderAppointmentModel.fromApi(json);
   }
 
+  /// Adds someone who walked in; their seat is blocked for online booking.
+  Future<ProviderAppointmentModel> addWalkIn({
+    required String serviceId,
+    DateTime? startsAt,
+    String? name,
+    String? phone,
+  }) async {
+    final json = await _api.post(
+      '/providers/me/walk-ins',
+      body: {
+        'serviceId': serviceId,
+        'startsAt': ?startsAt?.toUtc().toIso8601String(),
+        'name': ?name,
+        'phone': ?phone,
+      },
+    );
+    return ProviderAppointmentModel.fromApi(json);
+  }
+
   /// Answers a review in public. The server allows one reply per review.
   Future<ReviewModel> replyToReview(String reviewId, String reply) async {
     final json = await _api.post(

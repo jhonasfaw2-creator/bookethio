@@ -41,6 +41,7 @@ class ProviderTodayScreen extends StatelessWidget {
     required this.onOpenAppointment,
     this.onOpenWeek,
     this.onOpenAllBookings,
+    this.onWalkIn,
     this.onNotifications,
     this.notificationCount = 0,
     this.clock,
@@ -56,6 +57,9 @@ class ProviderTodayScreen extends StatelessWidget {
   final ValueChanged<ProviderAppointmentModel> onOpenAppointment;
   final VoidCallback? onOpenWeek;
   final VoidCallback? onOpenAllBookings;
+
+  /// Adds someone who walked in.
+  final VoidCallback? onWalkIn;
   final VoidCallback? onNotifications;
   final int notificationCount;
 
@@ -95,6 +99,16 @@ class ProviderTodayScreen extends StatelessWidget {
           ),
         ),
       ),
+      if (onWalkIn != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: BotaButton(
+            label: 'Walk-in',
+            icon: BotaIcons.plus,
+            style: BotaButtonStyle.ghost,
+            onPressed: onWalkIn,
+          ),
+        ),
       if (!business.isAcceptingBookings)
         _PausedBox(onResume: () => _resume(context)),
       if (day.requests.isNotEmpty) ...<Widget>[
@@ -813,7 +827,7 @@ class _RequestCard extends StatelessWidget {
                   children: <Widget>[
                     Text(a.customerName, style: _strong(15)),
                     Text(
-                      '${a.serviceName} · '
+                      '${a.serviceLine} · '
                       '${isToday ? 'today' : _dayName(a.start)}, '
                       '${a.formattedStart}',
                       style: _muted(13),
@@ -888,9 +902,9 @@ class _LateCard extends StatelessWidget {
                     ),
                     Text(
                       a.depositPaidETB > 0
-                          ? '${a.serviceName} · deposit '
+                          ? '${a.serviceLine} · deposit '
                                 '${formatEtb(a.depositPaidETB)} paid'
-                          : a.serviceName,
+                          : a.serviceLine,
                       style: _muted(13),
                     ),
                   ],
@@ -1001,7 +1015,7 @@ class _NextCard extends StatelessWidget {
                   children: <Widget>[
                     Text(a.customerName, style: _strong(16)),
                     Text(
-                      '${a.serviceName} · ${a.formattedDuration}',
+                      '${a.serviceLine} · ${a.formattedDuration}',
                       style: _muted(14),
                     ),
                   ],
@@ -1122,7 +1136,7 @@ class _NowRow extends StatelessWidget {
               children: <Widget>[
                 Text(a.customerName, style: _strong(15)),
                 Text(
-                  '${a.serviceName} · until ${a.formattedEnd}',
+                  '${a.serviceLine} · until ${a.formattedEnd}',
                   style: _muted(13),
                 ),
               ],
@@ -1244,7 +1258,7 @@ class _Timeline extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${a.serviceName} · ${a.formattedDuration}'
+                          '${a.serviceLine} · ${a.formattedDuration}'
                           '${a.status == ProviderAppointmentStatus.noShow && a.depositPaidETB > 0 ? ' · deposit kept' : ''}',
                           style: _muted(13),
                         ),

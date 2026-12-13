@@ -185,6 +185,8 @@ export const providerAppointmentResponse = z.object({
   /** Who cancelled, and why, for a cancelled or declined booking. */
   cancelledBy: z.enum(['customer', 'business']).nullable(),
   cancelReason: z.string().nullable(),
+  /** "walk_in" when the business added it at the counter. */
+  source: z.enum(['online', 'walk_in']),
 });
 export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
 
@@ -198,5 +200,25 @@ export const providerChangeBody = z.object({
   reason: cancelReason.optional(),
 });
 export type ProviderChangeBody = z.infer<typeof providerChangeBody>;
+
+function blankToUndefined(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v === '' ? undefined : v));
+}
+
+/** A customer who walked in, added by the business (seat blocked for online bookings). */
+export const walkInBody = z.object({
+  serviceId: z.string().min(1),
+  /** When they sit down; now when left out. Today only. */
+  startsAt: z.iso.datetime({ offset: true }).optional(),
+  name: blankToUndefined(80),
+  phone: blankToUndefined(20),
+  notes: blankToUndefined(500),
+});
+export type WalkInBody = z.infer<typeof walkInBody>;
 
 export const disputeBody = z.object({ reason: z.string().trim().min(1).max(500) });

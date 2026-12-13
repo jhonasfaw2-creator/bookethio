@@ -10,6 +10,7 @@ import {
   providerAppointmentsResponse,
   providerBookingsQuery,
   providerChangeBody,
+  walkInBody,
 } from './schemas.js';
 
 /** `/providers/me/bookings*`: the signed-in provider's appointments. */
@@ -48,5 +49,18 @@ export function providerBookingRoutes(app: FastifyInstance, deps: AppDeps): void
       },
     },
     (request) => appointments.change(authOf(request).user, request.params.id, request.body),
+  );
+
+  r.post(
+    '/providers/me/walk-ins',
+    {
+      onRequest,
+      schema: { tags, body: walkInBody, response: { 201: providerAppointmentResponse } },
+    },
+    async (request, reply) => {
+      const owner = authOf(request).user;
+      const mine = await business.getMine(owner);
+      return reply.status(201).send(await appointments.walkIn(owner, mine, request.body));
+    },
   );
 }

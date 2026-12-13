@@ -92,6 +92,7 @@ describe('GET /providers/me/bookings', () => {
         bookedBy: null,
         cancelledBy: null,
         cancelReason: null,
+        source: 'online',
       },
     ]);
   });
@@ -270,5 +271,77 @@ describe('PATCH /providers/me/bookings/:id', () => {
     for (const status of ['PENDING', 'confirmed', '']) {
       expect((await setStatus(p.token, booking.id, status)).statusCode).toBe(400);
     }
+  });
+});
+
+describe('POST /providers/me/walk-ins', () => {
+  const walkIn = (token: string, payload: Record<string, unknown>) =>
+    t.app.inject({
+      method: 'POST',
+      url: '/providers/me/walk-ins',
+      headers: bearer(token),
+      payload,
+    });
+
+  test('someone walking in now is with you at once, and takes the seat', async () => {
+    const p = await providerWithServices(t);
+    const res = await walkIn(p.token, { serviceId: p.haircutId, name: 'Dawit' });
+    expect(res.statusCode).toBe(201);
+    const a = providerAppointmentContract.parse(res.json());
+    expect(a).toMatchObject({ status: 'IN_PROGRESS', source: 'walk_in', customerName: 'Dawit' });
+    expect(a.bookedBy).toBeNull();
+    // One chair, already busy: a second walk-in at the same time is refused.
+    const again = await walkIn(p.token, { serviceId: p.haircutId });
+    expect(again.statusCode).toBe(409);
+    expect(again.json<{ code: string }>().code).toBe('SLOT_TAKEN');
+  });
+
+  test('a walk-in later today blocks that time for online booking', async () => {
+    const p = await providerWithServices(t);
+    const at = addisTime(8, '16:00');
+    const res = await walkIn(p.token, { serviceId: p.haircutId, startsAt: at.toISOString() });
+    expect(providerAppointmentContract.parse(res.json()).status).toBe('CONFIRMED');
+    const customer = await tokenFor(t, await createUser(t, { role: 'CUSTOMER', name: 'Sara' }));
+    const online = await bookSlot(t, customer, {
+      providerId: p.business.id,
+      serviceId: p.haircutId,
+      scheduledAt: at,
+    });
+    expect(online.statusCode).toBe(409);
+  });
+
+  test("it is not the owner's own booking, and only a given number gets reminders", async () => {
+    const p = await providerWithServices(t);
+    const later = addisTime(8, '18:00').toISOString();
+    await walkIn(p.token, { serviceId: p.haircutId, startsAt: later });
+    await walkIn(p.token, {
+      serviceId: p.fadeId,
+      startsAt: addisTime(8, '19:00').toISOString(),
+      phone: '0911223344',
+    });
+    const mine = await t.app.inject({
+      method: 'GET',
+      url: '/me/bookings',
+      headers: bearer(p.token),
+    });
+    expect(mine.json<{ bookings: unknown[] }>().bookings).toHaveLength(0);
+    const rows = await t.db.select().from(bookings).where(eq(bookings.businessId, p.business.id));
+    const noPhone = rows.find((r) => r.guestPhone === null);
+    const withPhone = rows.find((r) => r.guestPhone === '+251911223344');
+    expect(noPhone?.remind2hAt).toBeNull();
+    expect(withPhone?.remind2hAt).not.toBeNull();
+    expect((await list(p.token)).filter((a) => a.source === 'walk_in')).toHaveLength(2);
+  });
+
+  test('today only, and only your own services', async () => {
+    const p = await providerWithServices(t);
+    const other = await providerWithServices(t);
+    const tomorrow = await walkIn(p.token, {
+      serviceId: p.haircutId,
+      startsAt: addisTime(9, '10:00').toISOString(),
+    });
+    expect(tomorrow.json<{ code: string }>().code).toBe('WALK_IN_TODAY');
+    const theirs = await walkIn(p.token, { serviceId: other.haircutId });
+    expect(theirs.statusCode).toBe(404);
   });
 });

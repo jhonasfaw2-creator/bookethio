@@ -284,7 +284,8 @@ export class BookingService {
       .from(bookings)
       .innerJoin(businesses, eq(businesses.id, bookings.businessId))
       .innerJoin(services, eq(services.id, bookings.serviceId))
-      .where(eq(bookings.customerId, customer.id))
+      // Walk-ins are kept under the owner's account; they aren't the owner's own bookings.
+      .where(and(eq(bookings.customerId, customer.id), eq(bookings.source, 'ONLINE')))
       .orderBy(desc(bookings.startsAt), desc(bookings.createdAt))
       .limit(100);
     const reviewed = await reviewsByBooking(this.deps.db, customer.id);
@@ -432,7 +433,7 @@ export class BookingService {
  * that chair a moment earlier (the database's no-overlap rule refuses it), the next free chair is
  * tried, so three people tapping the same time at a two-chair shop get two bookings, not one.
  */
-async function insertInFreeSeat(
+export async function insertInFreeSeat(
   exec: Executor,
   business: Business,
   values: Omit<typeof bookings.$inferInsert, 'reference' | 'seat'>,

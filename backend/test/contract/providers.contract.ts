@@ -70,6 +70,7 @@ export const providerListItemContract = z.object({
   categoryName: z.string(),
   openTime: z.number().int().nullable(),
   closeTime: z.number().int().nullable(),
+  nextFreeAt: z.iso.datetime().nullable(),
   slug: z.string().min(1),
 });
 export const providerListContract = z.object({

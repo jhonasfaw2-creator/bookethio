@@ -11,6 +11,7 @@ import { todayHours, type HourSpan } from './hours.service.js';
 import type { ListProvidersQuery, ProviderDetail, ProviderListItem } from './schemas.js';
 import { depositFor } from '../payments/deposit.js';
 import { paymentsOn } from '../payments/service.js';
+import { nextFreeStarts } from '../bookings/next-free.js';
 
 export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
 
@@ -54,6 +55,7 @@ export class PublicProvidersService {
       .select({
         businessId: services.businessId,
         minPrice: sql<number>`min(${services.priceSantim})::int`.as('min_price'),
+        minDuration: sql<number>`min(${services.durationMins})::int`.as('min_duration'),
       })
       .from(services)
       .where(bookableService)
@@ -105,7 +107,12 @@ export class PublicProvidersService {
 
     const base = () =>
       db
-        .select({ business: businesses, categoryName: categories.name, minPrice: priced.minPrice })
+        .select({
+          business: businesses,
+          categoryName: categories.name,
+          minPrice: priced.minPrice,
+          minDuration: priced.minDuration,
+        })
         .from(businesses)
         .innerJoin(priced, eq(priced.businessId, businesses.id))
         .innerJoin(users, eq(users.id, businesses.ownerId))
@@ -124,14 +131,27 @@ export class PublicProvidersService {
         .innerJoin(users, eq(users.id, businesses.ownerId))
         .where(where),
     ]);
-    const hours = await todayHours(
-      db,
-      rows.map((r) => r.business.id),
-      this.now(),
-    );
+    const [hours, free] = await Promise.all([
+      todayHours(
+        db,
+        rows.map((r) => r.business.id),
+        this.now(),
+      ),
+      nextFreeStarts(
+        db,
+        rows.map((r) => ({ business: r.business, durationMins: r.minDuration })),
+        this.now(),
+      ),
+    ]);
     return {
       providers: rows.map((r) =>
-        toListItem(r.business, r.categoryName, r.minPrice, hours.get(r.business.id)),
+        toListItem(
+          r.business,
+          r.categoryName,
+          r.minPrice,
+          hours.get(r.business.id),
+          free.get(r.business.id),
+        ),
       ),
       total: counted[0]?.total ?? 0,
     };
@@ -153,7 +173,12 @@ export class PublicProvidersService {
     const { db } = this.deps;
     const priced = this.priced();
     const [row] = await db
-      .select({ business: businesses, categoryName: categories.name, minPrice: priced.minPrice })
+      .select({
+        business: businesses,
+        categoryName: categories.name,
+        minPrice: priced.minPrice,
+        minDuration: priced.minDuration,
+      })
       .from(businesses)
       .innerJoin(priced, eq(priced.businessId, businesses.id))
       .innerJoin(users, eq(users.id, businesses.ownerId))
@@ -174,6 +199,9 @@ export class PublicProvidersService {
         row.categoryName,
         row.minPrice,
         (await todayHours(db, [b.id], this.now())).get(b.id),
+        (
+          await nextFreeStarts(db, [{ business: b, durationMins: row.minDuration }], this.now())
+        ).get(b.id),
       ),
       description: b.description,
       phone: b.phone,
@@ -203,6 +231,7 @@ function toListItem(
   categoryName: string,
   minPriceSantim: number,
   hours: HourSpan = { openTime: null, closeTime: null },
+  nextFree: Date | null = null,
 ): ProviderListItem {
   return {
     id: b.id,
@@ -218,6 +247,7 @@ function toListItem(
     categoryName: displayCategory(b, categoryName),
     openTime: hours.openTime,
     closeTime: hours.closeTime,
+    nextFreeAt: nextFree?.toISOString() ?? null,
     slug: b.slug,
   };
 }

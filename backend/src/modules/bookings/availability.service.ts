@@ -14,12 +14,9 @@ import { addDays, addisDayStart, addisToday, addisWeekday } from '../../lib/cloc
 import { notFound } from '../../lib/errors.js';
 import { isUuid } from '../../lib/uuid.js';
 import { findVisibleBusiness } from '../providers/public.service.js';
+import { takesBookings } from './next-free.js';
 import { MAX_DAYS_AHEAD, type SlotsResponse } from './schemas.js';
 import { daySlots, freeSeats, type BusyRange, type DayHours } from './slots.js';
-
-/** Paused, suspended or rejected businesses take no bookings: every day shows closed. */
-const takesBookings = (b: Business) =>
-  b.acceptingBookings && (b.status === 'PENDING' || b.status === 'APPROVED');
 
 /** A visible business and one of its bookable services, or 404. */
 export async function findBookable(

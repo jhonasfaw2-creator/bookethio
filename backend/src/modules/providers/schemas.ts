@@ -250,6 +250,8 @@ const providerListItem = z.object({
   /** Today's hours (Addis Ababa), whole hours. Null when closed today. */
   openTime: z.number().nullable(),
   closeTime: z.number().nullable(),
+  /** First bookable start in the next 7 days for the shortest service, or null when full. */
+  nextFreeAt: z.string().nullable(),
   slug: z.string(),
 });
 export type ProviderListItem = z.infer<typeof providerListItem>;

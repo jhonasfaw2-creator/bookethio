@@ -20,4 +20,10 @@ void registerFontLicenses() {
     );
     yield LicenseEntryWithLineBreaks(const <String>['Phosphor Icons'], text);
   });
+  LicenseRegistry.addLicense(() async* {
+    final String text = await rootBundle.loadString(
+      'assets/fonts/Sora-OFL.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const <String>['Sora'], text);
+  });
 }

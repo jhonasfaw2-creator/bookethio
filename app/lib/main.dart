@@ -9,10 +9,11 @@ import 'services/side_preference.dart';
 import 'services/auth_service.dart';
 import 'screens/provider_root_shell.dart';
 import 'screens/admin/admin_root_shell.dart';
-import 'screens/session_home.dart';
 import 'screens/tab_screens.dart';
 import 'screens/root_shell.dart';
 import 'services/push_service.dart';
+import 'services/welcome_preference.dart';
+import 'screens/launch/launch_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,7 @@ Future<void> main() async {
   // Restore any persisted session before the first frame.
   final session = await AuthService.instance.restoreSession();
   await SidePreference.instance.load();
+  await WelcomePreference.instance.load();
 
   // Push notifications: start Firebase, then register this phone if someone
   // is already signed in. Neither blocks the first frame.
@@ -105,7 +107,7 @@ class _EthioBookingAppState extends State<EthioBookingApp> {
         '/provider': (_) => const ProviderRootShell(),
         '/admin': (_) => const AdminRootShell(),
       },
-      home: sessionHome(AuthService.instance.session),
+      home: const LaunchGate(),
     );
   }
 }

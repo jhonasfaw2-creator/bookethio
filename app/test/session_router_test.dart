@@ -1,5 +1,6 @@
 import 'package:ethio_booking/models/auth_models.dart';
 import 'package:ethio_booking/services/session_router.dart';
+import 'package:ethio_booking/services/side_preference.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AuthSession _session(AccountType type, {bool isNew = false}) => AuthSession(
@@ -29,6 +30,11 @@ void main() {
     expect(
       destinationFor(_session(AccountType.provider)),
       SessionDestination.providerHome,
+    );
+    // A business owner who last used the booking side opens there.
+    expect(
+      destinationFor(_session(AccountType.provider), lastSide: AppSide.booking),
+      SessionDestination.customerHome,
     );
     expect(
       destinationFor(_session(AccountType.admin)),

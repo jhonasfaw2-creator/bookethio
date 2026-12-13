@@ -4,6 +4,19 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Provider side: Today and Earnings (UI redesign, step 5 of 5, part 1).** Follows the approved provider home prototype.
+- **Two sides in one app:** the You tab's "Switch to your business" and the Business tab's "Switch to booking" write the pen-line B, then open the other side. The app opens on the side used last.
+- **Tabs:** Today, Earnings and Business under the glass tab bar, in place of Dashboard, Calendar, Bookings and Business. The week view and the full bookings list open from links on Today.
+- **Today:**
+  - a "Taking bookings" pill that pauses new bookings after a confirm sheet;
+  - a summary line, then requests with Accept and Decline;
+  - a late customer with "Did they come?": No-show opens 15 minutes after the start, and the sheet says the business keeps its share of the deposit and the customer can dispute for 24 hours;
+  - "Next up" with Call and Check in, which opens 15 minutes before the start and checks the last 4 characters of the booking code, or goes ahead without them;
+  - "With you now" with Mark done, the rest of the day under a moving now line, and "Earlier".
+- **Earnings:** the share of deposits after BOTA's 10% for this week or this month as violet bars, where Chapa sends it (or that it is waiting, with Add), and recent deposits. It is worked out from the bookings for now; cancelled bookings are left out.
+- The old dashboard screen is removed.
+- 9 new tests; 194 app tests pass.
+
 **Bookings tab (UI redesign, step 4 of 5).** Follows the approved Bookings prototype.
 - **Upcoming:**
   - a time waiting for payment sits on top on a violet tint, with a ring that empties over the 15-minute hold and Pay;

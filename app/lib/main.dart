@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'design_system/app_theme.dart';
 import 'design_system/bota_fonts.dart';
+import 'services/side_preference.dart';
 import 'services/auth_service.dart';
 import 'screens/provider_root_shell.dart';
 import 'screens/admin/admin_root_shell.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
 
   // Restore any persisted session before the first frame.
   final session = await AuthService.instance.restoreSession();
+  await SidePreference.instance.load();
 
   // Push notifications: start Firebase, then register this phone if someone
   // is already signed in. Neither blocks the first frame.

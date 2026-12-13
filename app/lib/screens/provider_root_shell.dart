@@ -19,7 +19,12 @@ import 'provider_business_screen.dart';
 import 'share_link_screen.dart';
 import 'provider_business_sheets.dart';
 import 'provider_calendar_screen.dart';
-import 'provider_dashboard_screen.dart';
+import 'provider_today_screen.dart';
+import 'provider_earnings_screen.dart';
+import 'side_switch.dart';
+import '../services/side_preference.dart';
+import '../design_system/bota_icons.dart';
+import '../widgets/bota_tab_bar.dart';
 import 'provider_bookings_screen.dart';
 import 'notifications_screen.dart';
 import 'provider_payments_screen.dart';
@@ -30,7 +35,9 @@ import '../services/customer_api.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/push_aware.dart';
 
-/// Provider-side root: the **Dashboard | Calendar | Bookings | Business** shell.
+/// Business side: **Today | Earnings | Business** under the glass tab bar,
+/// as in the approved provider home prototype. The week view and the full
+/// bookings list open from Today.
 ///
 /// Loads the business, its services, and its bookings from the API on first
 /// mount, then serves them to each tab. Every mutation (add service, toggle
@@ -574,94 +581,129 @@ class _ProviderRootShellState extends State<ProviderRootShell>
     }
 
     final business = _business!;
+    final MediaQueryData mq = MediaQuery.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _index,
+      body: Stack(
         children: <Widget>[
-          ProviderDashboardScreen(
-            business: business,
-            appointments: _appointments,
-            onRefresh: _refresh,
-            onAdvanceStatus: _advanceStatus,
-            onAddService: _openAddService,
-            onOpenCalendar: () => setState(() => _index = 1),
-            onToggleAccepting: _toggleAccepting,
-            onOpenAppointment: _openAppointment,
-            onSeeAllAppointments: () => setState(() => _index = 2),
-            notificationCount: _unreadNotifications,
-            onNotifications: _openNotifications,
+          // Lists clear the floating bar on their own (kBotaTabBarClearance).
+          IndexedStack(
+            index: _index,
+            children: <Widget>[
+              ProviderTodayScreen(
+                business: business,
+                appointments: _appointments,
+                onAdvance: _advanceStatus,
+                onSetAccepting: _setAccepting,
+                onRefresh: _refresh,
+                onOpenAppointment: _openAppointment,
+                onOpenWeek: _openWeek,
+                onOpenAllBookings: _openAllBookings,
+                notificationCount: _unreadNotifications,
+                onNotifications: _openNotifications,
+              ),
+              ProviderEarningsScreen(
+                appointments: _appointments,
+                loadPayout: ProviderApi.instance.getPayout,
+                onOpenPayout: () => _openPayments(business),
+              ),
+              MediaQuery(
+                data: mq.copyWith(
+                  padding: mq.padding.copyWith(
+                    bottom: mq.padding.bottom + kBotaTabBarClearance,
+                  ),
+                ),
+                child: ProviderBusinessScreen(
+                  business: business,
+                  services: _services,
+                  onOpenReviews: () => _openReviews(business.id),
+                  onOpenPhotos: () => _openPhotos(business),
+                  onOpenPayments: () => _openPayments(business),
+                  onOpenShareLink: () => _openShareLink(business),
+                  onAddService: _openAddService,
+                  onToggleService: _toggleService,
+                  onToggleAccepting: _toggleAccepting,
+                  onToggleInstantBooking: _toggleInstantBooking,
+                  onEditDetails: _openEditBusiness,
+                  onEditAvailability: _openEditAvailability,
+                  onEditService: _openEditService,
+                  onSwitchToBooking: () => switchSide(context, AppSide.booking),
+                  onSignOut: _signOut,
+                  onDeleteAccount: () =>
+                      confirmAndDeleteAccount(context, ownsBusiness: true),
+                  onOpenInsights: () => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (_) => InsightsSheet(
+                      insights: ProviderInsights.from(_appointments),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          ProviderCalendarScreen(
-            days: _days,
-            selectedIndex: _selectedDay,
-            onSelectDay: (int day) => setState(() => _selectedDay = day),
-            onOpenAppointment: _openAppointment,
-            onManageHours: _openEditAvailability,
-          ),
-          ProviderBookingsScreen(
-            appointments: _appointments,
-            onOpenAppointment: _openAppointment,
-            onAdvanceStatus: _advanceStatus,
-          ),
-          ProviderBusinessScreen(
-            business: business,
-            services: _services,
-            onOpenReviews: () => _openReviews(business.id),
-            onOpenPhotos: () => _openPhotos(business),
-            onOpenPayments: () => _openPayments(business),
-            onOpenShareLink: () => _openShareLink(business),
-            onAddService: _openAddService,
-            onToggleService: _toggleService,
-            onToggleAccepting: _toggleAccepting,
-            onToggleInstantBooking: _toggleInstantBooking,
-            onEditDetails: _openEditBusiness,
-            onEditAvailability: _openEditAvailability,
-            onEditService: _openEditService,
-            onSwitchToBooking: () => Navigator.of(context).pushAndRemoveUntil(
-              AppPageRoute<void>(builder: (_) => const RootShell()),
-              (Route<dynamic> route) => false,
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: mq.padding.bottom + 10,
+            child: BotaTabBar(
+              tabs: const <BotaTab>[
+                BotaTab(label: 'Today', icon: BotaIcons.sunFill),
+                BotaTab(label: 'Earnings', icon: BotaIcons.coinsFill),
+                BotaTab(label: 'Business', icon: BotaIcons.storefrontFill),
+              ],
+              selected: _index,
+              onSelect: (int i) => setState(() => _index = i),
             ),
-            onSignOut: _signOut,
-            onDeleteAccount: () =>
-                confirmAndDeleteAccount(context, ownsBusiness: true),
-            onOpenInsights: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) =>
-                  InsightsSheet(insights: ProviderInsights.from(_appointments)),
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int i) => setState(() => _index = i),
-        destinations: const <Widget>[
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'Calendar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.event_note_outlined),
-            selectedIcon: Icon(Icons.event_note),
-            label: 'Bookings',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Business',
           ),
         ],
       ),
     );
+  }
+
+  /// The next 14 days, from Today's "This week".
+  void _openWeek() {
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setPage) => ProviderCalendarScreen(
+            days: _days,
+            selectedIndex: _selectedDay,
+            onSelectDay: (int day) {
+              setState(() => _selectedDay = day);
+              setPage(() {});
+            },
+            onOpenAppointment: _openAppointment,
+            onManageHours: _openEditAvailability,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Every booking by group, from Today's "All bookings".
+  void _openAllBookings() {
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setPage) => ProviderBookingsScreen(
+            appointments: _appointments,
+            onOpenAppointment: _openAppointment,
+            onAdvanceStatus: (a, next) async {
+              final updated = await _advanceStatus(a, next);
+              setPage(() {});
+              return updated;
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _setAccepting(bool accepting) async {
+    if (_business?.isAcceptingBookings == accepting) return;
+    await _toggleAccepting();
   }
 }
 

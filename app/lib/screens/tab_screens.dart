@@ -733,7 +733,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     title: Text(
                       widget.isProvider
-                          ? (isAmharic ? 'የቢዝነስ ዳሽቦርድ' : 'Business dashboard')
+                          ? (isAmharic
+                                ? 'ወደ ቢዝነስዎ ይቀይሩ'
+                                : 'Switch to your business')
                           : (isAmharic
                                 ? 'ቢዝነስዎን ያስመዝግቡ'
                                 : 'List your business'),
@@ -742,7 +744,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       widget.isProvider
                           ? (isAmharic
                                 ? 'ወደ ቢዝነስዎ ይቀይሩ'
-                                : 'Switch to managing your business')
+                                : 'Today, earnings and your page')
                           : (isAmharic
                                 ? 'በዚሁ መለያ ቀጠሮዎችን ይቀበሉ'
                                 : 'Take bookings with this same account'),

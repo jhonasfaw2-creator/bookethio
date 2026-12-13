@@ -36,7 +36,7 @@ class BotaTabBar extends StatelessWidget {
     required this.tabs,
     required this.selected,
     required this.onSelect,
-    required this.onSearch,
+    this.onSearch,
     this.searchSelected = false,
   });
 
@@ -45,7 +45,9 @@ class BotaTabBar extends StatelessWidget {
   /// Index into [tabs]; ignored while [searchSelected].
   final int selected;
   final ValueChanged<int> onSelect;
-  final VoidCallback onSearch;
+
+  /// Draws the round search button when set; the business side has none.
+  final VoidCallback? onSearch;
   final bool searchSelected;
 
   @override
@@ -76,31 +78,32 @@ class BotaTabBar extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        Semantics(
-          button: true,
-          selected: searchSelected,
-          label: 'Search',
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onSearch();
-            },
-            child: GlassSurface(
-              borderRadius: BorderRadius.circular(kBotaTabBarHeight / 2),
-              child: SizedBox.square(
-                dimension: kBotaTabBarHeight,
-                child: Icon(
-                  BotaIcons.magnifyingGlass,
-                  size: 24,
-                  color: searchSelected
-                      ? AppColors.primary
-                      : AppColors.textPrimary,
+        if (onSearch != null)
+          Semantics(
+            button: true,
+            selected: searchSelected,
+            label: 'Search',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onSearch!();
+              },
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(kBotaTabBarHeight / 2),
+                child: SizedBox.square(
+                  dimension: kBotaTabBarHeight,
+                  child: Icon(
+                    BotaIcons.magnifyingGlass,
+                    size: 24,
+                    color: searchSelected
+                        ? AppColors.primary
+                        : AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

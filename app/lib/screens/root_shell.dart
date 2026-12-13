@@ -23,9 +23,10 @@ import 'home_screen.dart';
 import 'provider_onboarding_screen.dart';
 import 'provider_profile_screen.dart';
 import '../widgets/edit_name_dialog.dart';
-import 'provider_root_shell.dart';
 import 'notifications_screen.dart';
 import 'tab_screens.dart';
+import 'side_switch.dart';
+import '../services/side_preference.dart';
 import 'time_sheet.dart';
 import 'share_link_screen.dart';
 import '../services/sign_in.dart';
@@ -390,10 +391,7 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
     if (!await _signIn(reason: 'Sign in to list your business')) return;
     if (!mounted) return;
     if (AuthService.instance.session?.accountType == AccountType.provider) {
-      Navigator.of(context).pushAndRemoveUntil(
-        AppPageRoute<void>(builder: (_) => const ProviderRootShell()),
-        (_) => false,
-      );
+      await switchSide(context, AppSide.business);
     } else {
       _listBusiness();
     }

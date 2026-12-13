@@ -1,6 +1,6 @@
 # Roadmap
 
-The work left before and after launch, as of 2026-12-11. What is already built is in [CHANGELOG.md](CHANGELOG.md). Overall progress is in the [README](../README.md#status).
+The work left before and after launch, as of 2026-12-13. What is already built is in [CHANGELOG.md](CHANGELOG.md). Overall progress is in the [README](../README.md#status).
 
 Deadline: submit to the App Store and Google Play by **2026-12-23**.
 
@@ -23,19 +23,31 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Find out in the Chapa dashboard whose balance a refund of a split payment comes from (the business subaccount or BOTA).
 - [ ] Support email, then set it in `app/lib/config/support_config.dart`.
 
-### UI/UX from scratch
+### App work still open
+- [ ] **Precise locations** (owner to decide: before or after launch, about a day). A "Pin your place" step at sign-up (current location plus a draggable map pin; the typed area stays as the label), location permission for customers, "near me" sorting and "1.2 km away" on cards. Needs coordinates on the server and a map provider (Google Maps key, or OpenStreetMap).
+- [ ] **Add to calendar** on a booking (owner: required before launch).
+- [ ] **Notifications list** (the bell on Home): still the old look.
+- [ ] **Deposit settings page** (Business › Deposit): the top part is still the old look; the payout part is redrawn.
+- [ ] **Admin screens** (only the BOTA team sees them): old look; optional before launch.
+- [ ] Any other overflow the owner finds on the A06 (the app logs each one with its location).
+- [ ] Owner's full run on the phone, start to finish, as a new customer and a new business.
+
+### Name, ID and look
 - [ ] Final name, logo and app icon. Then:
-  - set the app ID (now `com.example.ethio_booking`);
+  - set the app ID (now `com.example.ethio_booking`; Google Play refuses `com.example` IDs);
   - set the Android label (now `ethio_booking`);
   - replace the leftover "BookEthio" text in the app and in `backend/legal/`.
-- [ ] New design system: spacing, type, colour and layouts, designed around how people decide and build habits.
-- [ ] Consistent empty, loading and error states on provider and admin screens.
+- [x] New design system and redesigned screens: Home, booking, Bookings, business side, first launch, sign-in, You and settings, service sheet, payout picker.
 - [ ] Accessibility labels; testing on small phones.
-- [ ] Move from `package:flutter/material.dart` to `material_ui` (about 100 deprecation notes).
+- [ ] Move from `package:flutter/material.dart` to `material_ui` (deprecation notes only; not blocking).
 
 ### Store submission
-- [ ] Release signing key (Android), store listings, screenshots, privacy policy URL.
-- [ ] Google Play closed test: 12 testers for 14 days ([BUSINESS-PLAN.md](BUSINESS-PLAN.md#2-the-google-play-testers-12-people-14-days)).
+- [ ] Store listing text: short and full description, in English.
+- [ ] Screenshots: phone sizes for Google Play and the App Store (6.7" and 5.5" iPhone).
+- [ ] App icon in every size (Android adaptive icon, iOS set, 512 px Play icon, 1024 px App Store icon) and the Play feature graphic.
+- [ ] Privacy policy and terms pages live at a public URL (needs hosting); data-safety form (Play) and privacy labels (Apple).
+- [ ] Google Play account: personal (12 testers for 14 days before publishing) or organisation (needs business papers) ([BUSINESS-PLAN.md](BUSINESS-PLAN.md#2-the-google-play-testers-12-people-14-days)).
+- [ ] Release signing key (Android).
 - [ ] iOS build on a borrowed or rented Mac (or Codemagic), and Apple submission.
 
 ## Postponed
@@ -49,7 +61,7 @@ Driven by what real users do:
 
 - Referral codes and loyalty.
 - Group booking.
-- Maps and "near me" (businesses have no coordinates yet).
+- Maps and "near me", if not done before launch.
 - A Telegram bot for providers.
 - A virtual queue: join the line from home.
 - More areas of Addis, then more categories, then cinemas and hotels.

@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**96% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
+**About 80% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[███████████████████░]  96%
+[████████████████░░░░]  80%
 ```
 
 | Phase | Work | Status |
@@ -21,8 +21,27 @@ Any business can join and is listed right away. No trade license is needed; veri
 | 1 | Chair count, browsing without an account, reminders, cancellation policy, push notifications | ✅ 2026-12-11 |
 | 2 | Deposits through Chapa (BOTA keeps 10%), refunds, no-show disputes, payments admin | ✅ 2026-12-11 |
 | 3 | Share links and QR codes, real SMS (AfroMessage) | ✅ 2026-12-11 |
-| 4 | Hosting, UI/UX from scratch, iOS build, store submission | ⏳ UI redesign: design basics ✅, Home ✅, booking flow ✅, Bookings tab ✅, provider side ✅, server additions: Other, premium, earnings and next free time ✅ (distance after launch), splash, welcome film and sign-in ✅, You tab and settings ✅, then hosting |
+| 4 | Hosting, UI/UX from scratch, iOS build, store submission | ⏳ Redesign mostly done; hosting, store work and iOS build not started (list below) |
 | 5 | After launch: referrals, loyalty, group booking | ⏳ |
+
+### Left before launch
+
+| Work | Status |
+|---|---|
+| Redesign: Home, booking, Bookings, business side, first launch, sign-in, You and settings, service sheet, payout | ✅ |
+| Fixes from the owner's phone run (overflows, keyboard over fields) | ⏳ in progress |
+| Add to calendar | ⏳ |
+| Notifications list, deposit settings page: still the old look | ⏳ |
+| Precise locations: map pin, "near me", distance on cards | ❓ owner deciding (before or after launch) |
+| Admin screens: old look (team only) | ⏳ optional |
+| Hosting: server, database, photos, domain, HTTPS, backups | ⏳ not started |
+| Live Chapa key (telebirr, CBE and real bank accounts appear) | ⏳ needs hosting |
+| AfroMessage out of beta, "BOTA" sender name | ⏳ needs business license |
+| Final name and app ID (`com.example` is refused by Google Play) | ⏳ |
+| Store listings: description, screenshots, icon sizes, feature graphic | ⏳ next |
+| Privacy policy, terms and support email online | ⏳ needs hosting |
+| Google Play account (personal needs 12 testers for 14 days) | ❓ owner deciding |
+| iOS build on a Mac and App Store submission | ⏳ not started |
 
 Postponed: Amharic on every screen (the app launches in English), and paying through telebirr without Chapa (needs merchant credentials).
 

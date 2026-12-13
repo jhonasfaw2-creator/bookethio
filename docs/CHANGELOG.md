@@ -4,6 +4,13 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Server additions (step 6), part 2: next free time.**
+- Every business in `GET /providers` and on its page now has `nextFreeAt`: the first time in the next 7 days a customer could book its shortest service. The server works it out with the same rules as the booking calendar: opening hours, the break, days off, an hour's notice, bookings already made and how many chairs there are. It is null when the business is full all week, closed or not taking bookings.
+- One list request loads hours, days off and bookings for every business on the page in three queries.
+- The app shows it on business cards: "Today 2:30 PM", "Tomorrow 9:00 AM" or "Thu 9:00 AM" on the photo next to a clock, and "Next free …" in the wide card's details. The short form keeps the label clear of the heart button.
+- Distance (map pin and kilometres) is left until after launch.
+- 7 new server tests (556 pass); 7 new app tests (210 pass).
+
 **Server additions (step 6), part 1.**
 - **"Other" kind of business:** a new `other` category. A business that picks it gives its own name ("Tailor"), which customers see in place of the category's name in lists and on its page. Sign-up has an "Other" tile that asks "What do you do?".
 - **Premium services:** a service can be premium with up to 10 things it includes. The business page shows each one on its own dark card above the other services, with "Book premium". Sign-up's service sheet has a Premium switch and "What's included".

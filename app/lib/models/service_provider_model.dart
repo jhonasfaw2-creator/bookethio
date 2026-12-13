@@ -16,7 +16,7 @@ final class ServiceProviderModel {
     required this.rating,
     required this.reviewCount,
     required this.location,
-    this.nextSlot,
+    this.nextFreeAt,
     required this.startingPriceETB,
     required this.category,
     this.distanceKm,
@@ -65,10 +65,49 @@ final class ServiceProviderModel {
   /// Human-readable area / neighborhood, e.g. "Bole, Addis Ababa".
   final String location;
 
-  /// Next open slot as a formatted, already-localized string (e.g.
-  /// "Today 14:30"). Kept as a string here; a typed slot model comes with the
-  /// availability feature.
-  final String? nextSlot;
+  /// The first bookable start in the next week for the shortest service, as
+  /// the server worked it out (hours, days off, bookings and chairs). Null when
+  /// the business is full, closed all week or not taking bookings.
+  final DateTime? nextFreeAt;
+
+  /// "2:30 PM", "tomorrow 9:00 AM" or "Thu 9:00 AM": the card reads it after
+  /// "Next free". Null when there is no free time.
+  String? get nextSlot => nextSlotLabel(nextFreeAt, DateTime.now());
+
+  /// The short form for the clock pill on a photo: "Today 2:30 PM",
+  /// "Tomorrow 9:00 AM", "Thu 9:00 AM".
+  String? get nextSlotShort =>
+      nextSlotLabel(nextFreeAt, DateTime.now(), short: true);
+
+  /// [nextSlot] (or with [short], [nextSlotShort]) against a given [now].
+  static String? nextSlotLabel(
+    DateTime? at,
+    DateTime now, {
+    bool short = false,
+  }) {
+    if (at == null) return null;
+    final DateTime local = at.toLocal();
+    final DateTime day = DateTime(local.year, local.month, local.day);
+    final int ahead = day
+        .difference(DateTime(now.year, now.month, now.day))
+        .inDays;
+    final int h = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final String time =
+        '$h:${local.minute.toString().padLeft(2, '0')} '
+        '${local.hour < 12 ? 'AM' : 'PM'}';
+    if (ahead <= 0) return short ? 'Today $time' : time;
+    if (ahead == 1) return '${short ? 'Tomorrow' : 'tomorrow'} $time';
+    const List<String> days = <String>[
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ];
+    return '${days[local.weekday - 1]} $time';
+  }
 
   /// Cheapest service price in Ethiopian Birr (ETB). Rendered with the "ETB"
   /// prefix per §10.2 — never "Birr" in UI strings.
@@ -104,7 +143,7 @@ final class ServiceProviderModel {
 
   /// True when the provider is currently operating (drives the open/closed
   /// dot on cards, §10.1). Derived rather than stored for this module.
-  bool get isOpen => nextSlot != null || isOpenNow;
+  bool get isOpen => nextFreeAt != null || isOpenNow;
 
   /// True when both opening hours exist and "now" falls inside them. Used
   /// only on the profile screen status row; cards keep [isOpen].
@@ -157,7 +196,7 @@ final class ServiceProviderModel {
       rating: parseDouble(json['rating']),
       reviewCount: parseInt(json['reviewCount']),
       location: json['location'] as String? ?? '',
-      nextSlot: null,
+      nextFreeAt: _parseTime(json['nextFreeAt']),
       startingPriceETB: parseDouble(json['startingPriceETB']),
       category: CategoryModel(
         id: (json['categoryId'] as String?) ?? 'other',
@@ -184,7 +223,7 @@ final class ServiceProviderModel {
       rating: parseDouble(json['rating']),
       reviewCount: parseInt(json['reviewCount']),
       location: json['location'] as String? ?? '',
-      nextSlot: null,
+      nextFreeAt: _parseTime(json['nextFreeAt']),
       startingPriceETB: parseDouble(json['startingPriceETB']),
       category: CategoryModel(
         id: (json['categoryId'] as String?) ?? 'other',
@@ -210,7 +249,7 @@ final class ServiceProviderModel {
     double? rating,
     int? reviewCount,
     String? location,
-    String? nextSlot,
+    DateTime? nextFreeAt,
     double? startingPriceETB,
     CategoryModel? category,
     double? distanceKm,
@@ -229,7 +268,7 @@ final class ServiceProviderModel {
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
       location: location ?? this.location,
-      nextSlot: nextSlot ?? this.nextSlot,
+      nextFreeAt: nextFreeAt ?? this.nextFreeAt,
       startingPriceETB: startingPriceETB ?? this.startingPriceETB,
       category: category ?? this.category,
       distanceKm: distanceKm ?? this.distanceKm,
@@ -253,7 +292,7 @@ final class ServiceProviderModel {
           other.rating == rating &&
           other.reviewCount == reviewCount &&
           other.location == location &&
-          other.nextSlot == nextSlot &&
+          other.nextFreeAt == nextFreeAt &&
           other.startingPriceETB == startingPriceETB &&
           other.category == category &&
           other.distanceKm == distanceKm &&
@@ -273,7 +312,7 @@ final class ServiceProviderModel {
     rating,
     reviewCount,
     location,
-    nextSlot,
+    nextFreeAt,
     startingPriceETB,
     category,
     distanceKm,
@@ -287,4 +326,7 @@ final class ServiceProviderModel {
 
   @override
   String toString() => 'ServiceProviderModel($id, $name)';
+
+  static DateTime? _parseTime(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
 }

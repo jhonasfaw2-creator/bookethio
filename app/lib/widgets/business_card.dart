@@ -76,10 +76,16 @@ class BusinessCard extends StatelessWidget {
                           color: AppColors.textPrimary,
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          'Next free ${p.nextSlot}',
-                          style: AppTypography.labelMedium.copyWith(
-                            color: AppColors.textPrimary,
+                        // Clear of the heart button on the 236 px card.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 140),
+                          child: Text(
+                            p.nextSlotShort ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMedium.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ],

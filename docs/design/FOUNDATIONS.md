@@ -259,7 +259,7 @@ The rejected options were A (a violet card with the logo) and C (floating glass 
 **Glass, still one layer, but wherever something floats over moving content.** Apple says Liquid Glass belongs to the controls and navigation layer, never the content layer. Glass is used for:
 - the tab bar and search button;
 - the docked search strip (white glass; status bar text turns dark);
-- the "Next free" badge and the heart buttons on photos;
+- the "Next free" badge and the heart buttons on photos (the badge reads "Today 2:30 PM", "Tomorrow 9:00 AM" or "Thu 9:00 AM" from the server's `nextFreeAt`, and hides when nothing is free this week);
 - the business page's title bar (fades in on scroll) and its floating Book bar;
 - the toast (dark glass) and menus.
 

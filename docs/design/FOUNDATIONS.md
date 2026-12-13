@@ -400,9 +400,9 @@ New on the server: an "Other" category with its own name; a premium flag and inc
 - Photos are laid out like the real page: the cover with the profile circle over its corner, then 4 more.
 - Spacing and type match the customer side: 20 px margins, 30 px titles, 16 px body, 52 px pill buttons.
 
-### Provider home (Today and Earnings built 2026-12-13)
+### Provider home (Today, Earnings and Business built 2026-12-13)
 
-Built in `provider_today_screen.dart`, `provider_earnings_screen.dart`, `side_switch.dart` and `side_preference.dart`. Earnings is worked out in the app from the bookings until the server has an earnings endpoint. Not built yet: the lunch break on the timeline (the server stores no breaks) and the restyled Business tab.
+Built in `provider_today_screen.dart`, `provider_earnings_screen.dart`, `side_switch.dart` and `side_preference.dart`. Earnings is worked out in the app from the bookings until the server has an earnings endpoint. Not built yet: the lunch break on the timeline and under Hours (the server stores no breaks).
 
 Prototype: `docs/design/prototypes/provider-home.html`. **One app, two sides** (owner agreed): everyone starts as a customer. The You tab offers "List your business", which becomes "Switch to your business" once they have one. The switch writes the pen-line B, then shows the business tabs: Today, Earnings and Business. "Switch to booking" goes back, and the app opens on the side used last.
 

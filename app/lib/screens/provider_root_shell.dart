@@ -34,6 +34,10 @@ import '../services/photo_picker.dart';
 import '../services/customer_api.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/push_aware.dart';
+import '../widgets/load_then_show.dart';
+import '../models/service_model.dart' show ServiceModel;
+import '../models/service_provider_model.dart';
+import 'provider_profile_screen.dart';
 
 /// Business side: **Today | Earnings | Business** under the glass tab bar,
 /// as in the approved provider home prototype. The week view and the full
@@ -60,6 +64,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
 
   ProviderBusinessModel? _business;
   List<ProviderServiceModel> _services = [];
+  PayoutInfo? _payout;
   List<ProviderAppointmentModel> _appointments = [];
   bool _loading = true;
   String? _error;
@@ -201,6 +206,16 @@ class _ProviderRootShellState extends State<ProviderRootShell>
     );
   }
 
+  /// Payout shows on the Business tab; it may fail without blocking it.
+  Future<void> _loadPayout() async {
+    try {
+      final PayoutInfo p = await ProviderApi.instance.getPayout();
+      if (mounted) setState(() => _payout = p);
+    } catch (_) {
+      // The row then says where Chapa sends the share, without a value.
+    }
+  }
+
   Future<void> _loadAll() async {
     setState(() {
       _loading = true;
@@ -219,6 +234,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
         _appointments = results[2] as List<ProviderAppointmentModel>;
         _loading = false;
       });
+      _loadPayout();
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.code == 'BUSINESS_NOT_FOUND') {
@@ -617,6 +633,9 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                 child: ProviderBusinessScreen(
                   business: business,
                   services: _services,
+                  readServices: () => _services,
+                  payout: _payout,
+                  onViewPage: () => _viewPage(business),
                   onOpenReviews: () => _openReviews(business.id),
                   onOpenPhotos: () => _openPhotos(business),
                   onOpenPayments: () => _openPayments(business),
@@ -696,6 +715,23 @@ class _ProviderRootShellState extends State<ProviderRootShell>
               return updated;
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The page as customers see it, without booking.
+  void _viewPage(ProviderBusinessModel business) {
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => LoadThenShow(
+          load: () => CustomerApi.instance.getProviderCatalog(business.id),
+          failure: 'Could not load your page.',
+          builder:
+              (
+                BuildContext context,
+                (ServiceProviderModel, List<ServiceModel>) data,
+              ) => ProviderProfileScreen(provider: data.$1, services: data.$2),
         ),
       ),
     );

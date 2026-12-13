@@ -4,6 +4,14 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Provider side: Business tab (UI redesign, step 5 of 5, part 2).** Follows the approved provider home prototype.
+- A page card with the cover (or the category's glass icon), the profile photo on its edge, name, category and area, Verified or "Waiting for review", and View page, which opens the page as customers see it.
+- One list of settings rows, each with its current value: Services (on offer and paused), Hours, Deposit, Payout ("Not set yet" in violet until an account is added), Photos, Share your page, and Instant booking.
+- "More": Reviews, Insights, Details and location, and Help.
+- "Switch to booking" as a full-width outlined button, then Sign out and Delete account.
+- Services moved to their own page with a switch per service. Pausing new bookings now lives only on Today.
+- 3 new tests; 197 app tests pass.
+
 **Provider side: Today and Earnings (UI redesign, step 5 of 5, part 1).** Follows the approved provider home prototype.
 - **Two sides in one app:** the You tab's "Switch to your business" and the Business tab's "Switch to booking" write the pen-line B, then open the other side. The app opens on the side used last.
 - **Tabs:** Today, Earnings and Business under the glass tab bar, in place of Dashboard, Calendar, Bookings and Business. The week view and the full bookings list open from links on Today.

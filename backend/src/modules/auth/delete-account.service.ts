@@ -113,7 +113,7 @@ async function closeBusiness(tx: Executor, businessId: string, name: string, now
         userId: booking.customerId,
         type: 'BOOKING_CANCELLED',
         title: 'Booking cancelled',
-        body: `${name} closed on BookEthio and cancelled your ${service?.name ?? 'booking'} on ${formatAddisDateTime(booking.startsAt)}.`,
+        body: `${name} closed on BOTA and cancelled your ${service?.name ?? 'booking'} on ${formatAddisDateTime(booking.startsAt)}.`,
         bookingId: booking.id,
       },
       now,

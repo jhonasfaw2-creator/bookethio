@@ -1,10 +1,10 @@
-# Delete your BookEthio account
+# Delete your BOTA account
 
-BookEthio is a booking app for businesses in Addis Ababa, Ethiopia.
+BOTA is a booking app for businesses in Addis Ababa, Ethiopia.
 
 ## Delete it in the app
 
-1. Open BookEthio and sign in.
+1. Open BOTA and sign in.
 2. Customers: go to the **You** tab. Business owners: go to the **Business** tab.
 3. Tap **Delete account**, type DELETE, and confirm.
 
@@ -14,7 +14,7 @@ BookEthio is a booking app for businesses in Addis Ababa, Ethiopia.
 - You are signed out on every phone.
 - Your upcoming bookings are cancelled.
 - Notes you wrote on bookings, and your notifications, are deleted.
-- If you own a business, it is taken off BookEthio and customers with upcoming visits are told.
+- If you own a business, it is taken off BOTA and customers with upcoming visits are told.
 
 ## What is kept
 

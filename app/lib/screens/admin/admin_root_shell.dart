@@ -245,7 +245,7 @@ class _AdminRail extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'BookEthio',
+                        'BOTA',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,

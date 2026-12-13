@@ -166,9 +166,9 @@ class _OtpScreenState extends State<OtpScreen> {
             title: 'Enter the code',
             subtitle: widget.mockDelivery
                 ? 'Test mode: no text message is sent. The code is in the '
-                      'server log. It works for 2 minutes.'
+                      'server log. It works for 5 minutes.'
                 : 'We texted a 6-digit code to $_shownPhone. It works for '
-                      '2 minutes.',
+                      '5 minutes.',
           ),
           const SizedBox(height: 4),
           TextButton(

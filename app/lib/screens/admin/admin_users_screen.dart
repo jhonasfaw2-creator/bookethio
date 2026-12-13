@@ -43,7 +43,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Deactivate user?'),
           content: Text(
-            '${user.name} will lose access to BookEthio until reactivated.',
+            '${user.name} will lose access to BOTA until reactivated.',
           ),
           actions: [
             TextButton(

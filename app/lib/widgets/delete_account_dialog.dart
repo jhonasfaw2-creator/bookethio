@@ -8,7 +8,7 @@ import '../design_system/app_colors.dart';
 class DeleteAccountDialog extends StatefulWidget {
   const DeleteAccountDialog({super.key, this.ownsBusiness = false});
 
-  /// Adds the line about the business being taken off BookEthio.
+  /// Adds the line about the business being taken off BOTA.
   final bool ownsBusiness;
 
   @override
@@ -43,7 +43,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             if (widget.ownsBusiness) ...<Widget>[
               const SizedBox(height: 8),
               const Text(
-                'Your business will be removed from BookEthio, and customers '
+                'Your business will be removed from BOTA, and customers '
                 'with upcoming visits will be told.',
               ),
             ],

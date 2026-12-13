@@ -101,7 +101,7 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   // API docs, generated from the route schemas. Never exposed in production.
   if (config.nodeEnv !== 'production') {
     await app.register(swagger, {
-      openapi: { info: { title: 'BookEthio API', version: '1.0.0' } },
+      openapi: { info: { title: 'BOTA API', version: '1.0.0' } },
       transform: jsonSchemaTransform,
     });
     await app.register(swaggerUi, { routePrefix: '/docs', staticCSP: true });

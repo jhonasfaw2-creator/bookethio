@@ -12,7 +12,7 @@ const DOCS = ['privacy', 'terms', 'delete-account'] as const;
 type Doc = (typeof DOCS)[number];
 
 function page(markdown: string): string {
-  const title = /^# (.+)$/m.exec(markdown)?.[1] ?? 'BookEthio';
+  const title = /^# (.+)$/m.exec(markdown)?.[1] ?? 'BOTA';
   const body = marked.parse(markdown, { async: false });
   return `<!doctype html>
 <html lang="en">

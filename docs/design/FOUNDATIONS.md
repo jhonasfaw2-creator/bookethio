@@ -442,6 +442,10 @@ Shared widgets live in `widgets/`: `BotaButton`, `GroupedFields`, `GlassSurface`
 
 The pen-line loader comes with the booking flow, where it is first used.
 
+### You tab and settings (built 2026-12-13)
+
+No separate prototype: built in the language of the approved Business tab (big title, soft violet icon tiles, the value under each name, hairlines, grey section words) so both sides of the app read as one. Order: who you are, the business card, Saved, Account, Settings (language, area, Reduce effects), Support, then sign out and delete. The guest's sign-in card is the only violet block on the tab; the business card is white with a hairline. Notification settings, Help, Edit name and the language and area sheets use the same parts (`lib/widgets/settings_parts.dart`).
+
 ## Experience rules
 
 These apply to every screen.

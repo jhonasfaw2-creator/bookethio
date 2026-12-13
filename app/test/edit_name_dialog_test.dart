@@ -6,24 +6,25 @@ Future<String?> _open(WidgetTester tester, String typed) async {
   String? result = 'not closed';
   await tester.pumpWidget(
     MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () async {
-            result = await showDialog<String>(
-              context: context,
-              builder: (_) => const EditNameDialog(initialName: 'Selam'),
-            );
-          },
-          child: const Text('open'),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showEditNameSheet(context, initialName: 'Selam');
+            },
+            child: const Text('open'),
+          ),
         ),
       ),
     ),
   );
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
   await tester.enterText(find.byType(TextField), typed);
   await tester.tap(find.text('Save'));
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
   return result;
 }
 

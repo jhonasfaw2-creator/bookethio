@@ -336,9 +336,9 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
   Future<void> _editProfile() async {
     final session = AuthService.instance.session;
     if (session == null) return;
-    final String? name = await showDialog<String>(
-      context: context,
-      builder: (_) => EditNameDialog(initialName: session.displayName ?? ''),
+    final String? name = await showEditNameSheet(
+      context,
+      initialName: session.displayName ?? '',
     );
     if (name == null || !mounted) return;
     try {

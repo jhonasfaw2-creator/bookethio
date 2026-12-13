@@ -4,6 +4,14 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**You tab and settings (UI redesign).** Built in the settings style of the approved Business tab.
+- **You tab:** a big title; the photo (camera badge), name and number with Edit; a "List your business" or "Switch to your business" card (Airbnb keeps "Switch to hosting" on its profile tab); saved businesses as the Home cards, with un-save and Undo; then rows for your bookings, notifications, language, area, Reduce effects, help, privacy, terms, sign out and delete account. A guest sees a violet sign-in card instead of the name, and only what works without an account.
+- **Reduce effects:** a switch that turns every glass bar into a plain frosted bar, saved on the phone (planned in FOUNDATIONS for budget phones).
+- **Notifications page:** one real switch (booking updates in BOTA and as phone alerts), plus text reminders shown as always on, because the server sends them for every booking.
+- **Help page:** questions that open in place, answers rewritten to match the server (deposit refunds, moving once, no-show disputes within 24 hours, 60 days ahead, 3 bookings per business), and the contact and legal rows.
+- **Edit name** is a sheet with the sign-in name field; language and area are choice sheets with ink ticks.
+- The Business tab now uses the same shared rows (`widgets/settings_parts.dart`).
+
 **First launch and sign-in (UI redesign).** Follows the approved first-launch film (2026-12-11).
 - **Launch screen:** plain BOTA violet on Android (including Android 12+, where the system icon is hidden) and iOS, so the hand-over to the app can't be seen.
 - **Welcome film**, first launch only and signed out: the Ribbon B writes itself, "Bota" rises, the loop unrolls into a ribbon that pulls the screen from violet to white, and one continuous shot goes from finding a place to picking Friday 10:30, paying the deposit and "Confirmed". It loops from the unfurl. "Explore BOTA" opens the app as a guest; "Sign in" opens sign-in on top of it. Built in Flutter code with one clock and the prototype's timings, curves and springs; haptics on the first pass only; Reduce motion turns every move into a 150 ms fade with no ribbon. The prototype's teal "Paid" and "Confirmed" became violet (three-colour rule).

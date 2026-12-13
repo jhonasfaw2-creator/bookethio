@@ -8,6 +8,7 @@ import '../design_system/widgets/glass_icon.dart';
 import '../models/provider_models.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/bota_tab_bar.dart' show kBotaTabBarClearance;
+import '../widgets/settings_parts.dart';
 import 'help_screen.dart';
 import 'provider_payments_screen.dart' show cancelWindowLabel;
 
@@ -175,19 +176,19 @@ class ProviderBusinessScreen extends StatelessWidget {
         onVerification: () => _explainVerification(context),
       ),
       const SizedBox(height: 10),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.listChecksFill,
         title: 'Services',
         value: _servicesLine,
         onTap: () => _openServices(context),
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.clockFill,
         title: 'Hours',
         value: business.formattedHourRange,
         onTap: onEditAvailability,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.coinsFill,
         title: 'Deposit',
         value:
@@ -195,14 +196,14 @@ class ProviderBusinessScreen extends StatelessWidget {
             '${cancelWindowLabel(business.cancelWindowHours).toLowerCase()}',
         onTap: onOpenPayments,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.walletFill,
         title: 'Payout',
         value: _payoutLine,
         attention: payout != null && !payout!.ready,
         onTap: onOpenPayments,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.imageFill,
         title: 'Photos',
         value: _photoCount == 0
@@ -210,7 +211,7 @@ class ProviderBusinessScreen extends StatelessWidget {
             : '$_photoCount photo${_photoCount == 1 ? '' : 's'}',
         onTap: onOpenPhotos,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.shareNetworkFill,
         title: 'Share your page',
         value: business.shareUrl == null
@@ -218,7 +219,7 @@ class ProviderBusinessScreen extends StatelessWidget {
             : 'Link and QR code',
         onTap: business.shareUrl == null ? null : onOpenShareLink,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.lightningFill,
         title: 'Instant booking',
         value: business.instantBooking
@@ -240,7 +241,7 @@ class ProviderBusinessScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.starFill,
         title: 'Reviews',
         value: business.reviewCount == 0
@@ -249,19 +250,19 @@ class ProviderBusinessScreen extends StatelessWidget {
                   'review${business.reviewCount == 1 ? '' : 's'}',
         onTap: onOpenReviews,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.chartBarFill,
         title: 'Insights',
         value: 'This month from your bookings',
         onTap: onOpenInsights,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.pencilSimpleFill,
         title: 'Details and location',
         value: business.address ?? business.area,
         onTap: onEditDetails,
       ),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.questionFill,
         title: 'Help for businesses',
         onTap: () => Navigator.of(context).push(
@@ -273,14 +274,14 @@ class ProviderBusinessScreen extends StatelessWidget {
       const SizedBox(height: 26),
       _SwitchButton(onPressed: onSwitchToBooking),
       const SizedBox(height: 18),
-      _Row(
+      SettingsRow(
         icon: BotaIcons.signOutFill,
         title: 'Sign out',
         onTap: onSignOut,
         divider: onDeleteAccount != null,
       ),
       if (onDeleteAccount != null)
-        _Row(
+        SettingsRow(
           icon: BotaIcons.trashFill,
           title: 'Delete account',
           destructive: true,
@@ -309,36 +310,12 @@ class ProviderBusinessScreen extends StatelessWidget {
             for (int i = 0; i < children.length; i++)
               reduce || i > 12
                   ? children[i]
-                  : _Rise(index: i, child: children[i]),
+                  : RiseIn(index: i, child: children[i]),
           ],
         ),
       ),
     );
   }
-}
-
-/// Fade and rise once on first build, 40 ms apart (the prototype's stagger).
-class _Rise extends StatelessWidget {
-  const _Rise({required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween<double>(begin: 0, end: 1),
-    duration: Duration(milliseconds: 400 + index * 40),
-    curve: Interval(
-      (index * 40) / (400 + index * 40),
-      1,
-      curve: AppMotion.emDec,
-    ),
-    builder: (BuildContext context, double t, Widget? child) => Opacity(
-      opacity: t,
-      child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: child),
-    ),
-    child: child,
-  );
 }
 
 /// The page as customers see it: cover, profile photo on its edge, name,
@@ -552,110 +529,6 @@ class _VerifiedLine extends StatelessWidget {
   );
 }
 
-/// One settings row: a violet icon tile, the name, the current value under
-/// it, and a caret (or a control).
-class _Row extends StatelessWidget {
-  const _Row({
-    this.icon,
-    required this.title,
-    this.value,
-    this.onTap,
-    this.trailing,
-    this.attention = false,
-    this.destructive = false,
-    this.divider = true,
-  });
-
-  final IconData? icon;
-  final String title;
-  final String? value;
-  final VoidCallback? onTap;
-  final Widget? trailing;
-
-  /// The value needs doing (payout not set): it reads in violet.
-  final bool attention;
-  final bool destructive;
-  final bool divider;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color ink = destructive ? AppColors.error : AppColors.textPrimary;
-    return Semantics(
-      button: onTap != null && trailing == null,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: divider
-                ? const Border(bottom: BorderSide(color: AppColors.border))
-                : null,
-          ),
-          child: Row(
-            children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: destructive
-                        ? AppColors.errorSoft
-                        : AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    icon!,
-                    size: 20,
-                    color: destructive ? AppColors.error : AppColors.primary,
-                  ),
-                ),
-                const SizedBox(width: 14),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: AppTypography.bodyLarge.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: ink,
-                      ),
-                    ),
-                    if (value != null)
-                      Text(
-                        value!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: attention
-                              ? AppColors.primaryHover
-                              : AppColors.textSecondary,
-                          fontWeight: attention ? FontWeight.w600 : null,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              trailing ??
-                  (onTap == null || destructive
-                      ? const SizedBox.shrink()
-                      : const Icon(
-                          BotaIcons.caretRight,
-                          size: 16,
-                          color: AppColors.textPlaceholder,
-                        )),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SwitchButton extends StatelessWidget {
   const _SwitchButton({this.onPressed});
 
@@ -739,7 +612,7 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: <Widget>[
               for (final ProviderServiceModel s in _services)
-                _Row(
+                SettingsRow(
                   title: s.name,
                   value:
                       '${s.formattedDuration} · ${s.formattedPrice}'

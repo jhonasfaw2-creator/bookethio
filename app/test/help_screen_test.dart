@@ -18,7 +18,10 @@ void main() {
 
   testWidgets('businesses get business answers', (tester) async {
     await show(tester, const HelpScreen(forBusiness: true, supportEmail: null));
-    expect(find.text('Why does my business say Pending?'), findsOneWidget);
+    expect(
+      find.text('Why does my business say Waiting for review?'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('once the support email exists, people can write to it', (

@@ -67,6 +67,16 @@ final class BotaIcons {
   static const IconData lightningFill = IconData(0xe2de, fontFamily: _fill);
   static const IconData chartBarFill = IconData(0xe150, fontFamily: _fill);
   static const IconData sealCheckFill = IconData(0xe606, fontFamily: _fill);
+  static const IconData bellFill = IconData(0xe0ce, fontFamily: _fill);
+  static const IconData translateFill = IconData(0xe4a2, fontFamily: _fill);
+  static const IconData sparkleFill = IconData(0xe6a2, fontFamily: _fill);
+  static const IconData shieldCheckFill = IconData(0xe40c, fontFamily: _fill);
+  static const IconData fileTextFill = IconData(0xe23a, fontFamily: _fill);
+  static const IconData envelopeSimpleFill = IconData(
+    0xe218,
+    fontFamily: _fill,
+  );
+  static const IconData calendarDotsFill = IconData(0xe7b4, fontFamily: _fill);
   static const IconData questionFill = IconData(0xe3e8, fontFamily: _fill);
   static const IconData signOutFill = IconData(0xe42a, fontFamily: _fill);
   static const IconData trashFill = IconData(0xe4a6, fontFamily: _fill);

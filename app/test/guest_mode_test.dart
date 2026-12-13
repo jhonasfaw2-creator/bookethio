@@ -43,12 +43,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Sign in to book'), findsOneWidget);
-    expect(find.text('Log out'), findsNothing);
+    expect(find.text('Sign out'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
-    expect(find.text('Booking history'), findsNothing);
+    expect(find.text('Your bookings'), findsNothing);
     expect(find.text('Hanna'), findsNothing);
     // What works without an account is still there.
-    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect(find.text('Privacy policy'), findsOneWidget);
     await tester.tap(find.text('Sign in or sign up'));
     expect(signIns, 1);
   });
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Abebe'), findsOneWidget);
     expect(find.text('Sign in to book'), findsNothing);
-    expect(find.text('Log out'), findsOneWidget);
-    expect(find.text('Booking history'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Your bookings'), findsOneWidget);
   });
 }

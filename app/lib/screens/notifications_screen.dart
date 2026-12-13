@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 import '../models/notification_model.dart';
 import '../services/api_client.dart';
 import '../services/notification_api.dart';
 import '../widgets/section_empty_widget.dart';
+import '../widgets/settings_parts.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -209,6 +212,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       '${date.minute.toString().padLeft(2, '0')}';
 }
 
+/// Notification settings, in the You tab's settings language. One switch is
+/// real on the server: booking updates in BOTA, which are also what the
+/// phone alerts are sent from. SMS reminders are said plainly as always on,
+/// because the server sends them for every booking.
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -230,6 +237,7 @@ class _NotificationSettingsScreenState
   }
 
   Future<void> _load() async {
+    setState(() => _error = null);
     try {
       final enabled = await NotificationApi.instance.getInAppEnabled();
       if (mounted) setState(() => _enabled = enabled);
@@ -239,51 +247,85 @@ class _NotificationSettingsScreenState
   }
 
   Future<void> _setEnabled(bool enabled) async {
-    setState(() => _saving = true);
+    HapticFeedback.selectionClick();
+    final bool? before = _enabled;
+    // Move the switch at once; put it back if the server says no.
+    setState(() {
+      _enabled = enabled;
+      _saving = true;
+    });
     try {
       final saved = await NotificationApi.instance.setInAppEnabled(enabled);
       if (mounted) setState(() => _enabled = saved);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (!mounted) return;
+      setState(() => _enabled = before);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(title: const Text('Notification settings')),
-    body: _error != null
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_error!, textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                FilledButton(onPressed: _load, child: const Text('Retry')),
-              ],
+  Widget build(BuildContext context) {
+    final bool? on = _enabled;
+    return SettingsPage(
+      title: 'Notifications',
+      subtitle: 'Choose what BOTA tells you about your bookings.',
+      children: <Widget>[
+        if (_error != null)
+          SettingsRow(
+            icon: BotaIcons.warningCircle,
+            title: "Couldn't load your settings",
+            value: _error,
+            onTap: _load,
+            trailing: Text(
+              'Try again',
+              style: AppTypography.labelLarge.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
             ),
           )
-        : _enabled == null
-        ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            children: [
-              SwitchListTile.adaptive(
-                value: _enabled!,
-                onChanged: _saving ? null : _setEnabled,
-                title: const Text('In-app booking notifications'),
-                subtitle: const Text(
-                  'Booking requests, status updates, cancellations, reschedules, and reminders.',
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Push notifications and SMS reminders are not configured for this app.',
-                ),
-              ),
-            ],
+        else
+          SettingsRow(
+            icon: BotaIcons.bellFill,
+            title: 'Booking updates',
+            value:
+                'Confirmations, changes, cancellations and reminders, '
+                'in BOTA and as phone alerts.',
+            onTap: on == null || _saving ? null : () => _setEnabled(!on),
+            trailing: on == null
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Switch(value: on, onChanged: _saving ? null : _setEnabled),
           ),
+        const SettingsRow(
+          icon: BotaIcons.phoneFill,
+          title: 'Text reminders',
+          value:
+              'A text 24 hours and 2 hours before each booking. These '
+              'always come, so a booking is never missed.',
+          trailing: _AlwaysOn(),
+          divider: false,
+        ),
+      ],
+    );
+  }
+}
+
+class _AlwaysOn extends StatelessWidget {
+  const _AlwaysOn();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Always on',
+    style: AppTypography.labelMedium.copyWith(color: AppColors.textSecondary),
   );
 }

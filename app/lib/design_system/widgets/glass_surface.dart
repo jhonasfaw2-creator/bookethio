@@ -34,13 +34,24 @@ class GlassSurface extends StatelessWidget {
   /// Soft shadow around the glass; off for strips glued to an edge.
   final bool shadow;
 
-  /// App-wide switch for the no-blur look; set once at start-up on phones
-  /// that struggle (or from a setting).
-  static bool preferLite = false;
+  /// App-wide switch for the no-blur look: the "Reduce effects" setting
+  /// on the You tab. Every glass surface redraws when it changes.
+  static final ValueNotifier<bool> liteNotifier = ValueNotifier<bool>(false);
+
+  static bool get preferLite => liteNotifier.value;
+  static set preferLite(bool value) => liteNotifier.value = value;
 
   @override
   Widget build(BuildContext context) {
-    final bool useLite = lite ?? preferLite;
+    if (lite != null) return _build(lite!);
+    return ValueListenableBuilder<bool>(
+      valueListenable: liteNotifier,
+      builder: (BuildContext context, bool useLite, Widget? _) =>
+          _build(useLite),
+    );
+  }
+
+  Widget _build(bool useLite) {
     final Color tint = dark
         ? (useLite ? const Color(0xF21C1C22) : const Color(0xCC1C1C22))
         : (useLite ? const Color(0xF5FFFFFF) : const Color(0xB8FFFFFF));

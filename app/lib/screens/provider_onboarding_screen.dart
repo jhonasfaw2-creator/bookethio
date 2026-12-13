@@ -15,7 +15,9 @@ import '../services/auth_service.dart';
 import '../services/photo_picker.dart';
 import '../services/provider_api.dart';
 import '../services/side_preference.dart';
+import '../services/location_service.dart';
 import '../widgets/payout_picker.dart';
+import '../widgets/pin_spot_button.dart';
 import '../widgets/service_sheet.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/location_selector_bar.dart' show DeliveryArea;
@@ -87,6 +89,9 @@ class SignUpDraft {
   String otherArea = '';
   String street = '';
   String phone = '';
+
+  /// The business's spot from the owner's phone, when pinned.
+  Spot? spot;
 
   /// Monday first, as the week reads on the screen.
   final List<bool> openDays = <bool>[true, true, true, true, true, true, false];
@@ -565,6 +570,11 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           ),
         ],
       ),
+      const _Label('Exact spot (recommended)'),
+      PinSpotButton(
+        pinned: _d.spot != null,
+        onPinned: (Spot s) async => setState(() => _d.spot = s),
+      ),
     ],
   );
 
@@ -987,6 +997,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
         phone: AuthService.normalizeEthiopianPhone(d.phone)!,
         location: d.location,
         fullAddress: d.street.trim().isEmpty ? null : d.street.trim(),
+        coords: d.spot?.toApi(),
         openTime: d.opens.hour,
         closeTime: d.closes.minute > 0
             ? (d.closes.hour + 1).clamp(1, 24)

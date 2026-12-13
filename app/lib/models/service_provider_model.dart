@@ -204,7 +204,7 @@ final class ServiceProviderModel {
         titleAm: (json['categoryName'] as String?) ?? '',
         icon: Icons.storefront_outlined,
       ),
-      distanceKm: null,
+      distanceKm: (json['distanceKm'] as num?)?.toDouble(),
       openTime: parseInt(json['openTime']),
       closeTime: parseInt(json['closeTime']),
     );
@@ -329,4 +329,11 @@ final class ServiceProviderModel {
 
   static DateTime? _parseTime(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
+}
+
+/// "350 m" under a kilometre, "1.2 km" up to 10, then whole km.
+String distanceLabel(double km) {
+  if (km < 1) return '${(km * 1000 / 50).round() * 50} m';
+  if (km < 10) return '${km.toStringAsFixed(1)} km';
+  return '${km.round()} km';
 }

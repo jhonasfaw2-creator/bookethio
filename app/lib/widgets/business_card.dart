@@ -36,7 +36,7 @@ class BusinessCard extends StatelessWidget {
     final String meta = <String>[
       p.category.titleFor(Localizations.localeOf(context)),
       if (area.isNotEmpty) area,
-      if (p.distanceKm != null) '${p.distanceKm!.toStringAsFixed(1)} km',
+      if (p.distanceKm != null) distanceLabel(p.distanceKm!),
       if (wide && p.nextSlot != null) 'Next free ${p.nextSlot}',
     ].join(' · ');
     // Like Airbnb's "Guest favourite": only when the reviews back it up.

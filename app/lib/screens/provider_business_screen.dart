@@ -28,6 +28,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onToggleAccepting,
     this.onToggleInstantBooking,
     this.onEditDetails,
+    this.onPinSpot,
     this.onEditAvailability,
     this.onEditService,
     this.onSwitchToBooking,
@@ -65,6 +66,9 @@ class ProviderBusinessScreen extends StatelessWidget {
   final VoidCallback? onToggleAccepting;
   final VoidCallback? onToggleInstantBooking;
   final VoidCallback? onEditDetails;
+
+  /// Saves the business's spot from the phone, for "Near me".
+  final VoidCallback? onPinSpot;
   final VoidCallback? onEditAvailability;
   final Future<void> Function(ProviderServiceModel)? onEditService;
 
@@ -261,6 +265,15 @@ class ProviderBusinessScreen extends StatelessWidget {
         title: 'Details and location',
         value: business.address ?? business.area,
         onTap: onEditDetails,
+      ),
+      SettingsRow(
+        icon: BotaIcons.mapPinFill,
+        title: 'Spot for Near me',
+        value: business.pinned
+            ? 'Pinned. Tap at your business to pin again.'
+            : 'Not pinned yet. Tap while you are at your business.',
+        attention: !business.pinned,
+        onTap: onPinSpot,
       ),
       SettingsRow(
         icon: BotaIcons.questionFill,

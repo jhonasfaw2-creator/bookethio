@@ -13,6 +13,7 @@ import '../models/category_model.dart';
 import '../models/service_provider_model.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
+import '../services/location_service.dart';
 import '../widgets/bota_tab_bar.dart' show kBotaTabBarClearance;
 
 /// Search, from the approved Home prototype (`#srch`): a back button and
@@ -49,6 +50,7 @@ abstract interface class SearchApi {
     String? query,
     String? categoryId,
     required String sort,
+    String? near,
   });
 }
 
@@ -64,16 +66,19 @@ class _CustomerSearchApi implements SearchApi {
     String? query,
     String? categoryId,
     required String sort,
+    String? near,
   }) async => (await CustomerApi.instance.listProviders(
     query: query,
     categoryId: categoryId,
     sort: sort,
+    near: near,
     limit: 40,
   )).providers;
 }
 
 /// The quick filters: each narrows what the server sent.
 enum _Filter {
+  nearMe('Near me'),
   freeToday('Free today'),
   topRated('Top rated'),
   under500('Under ETB 500');
@@ -120,6 +125,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<String> _recent = const <String>[];
   CategoryModel? _category;
   _Filter? _filter;
+  Spot? _spot = LocationService.instance.last;
 
   List<ServiceProviderModel>? _results;
   bool _loading = false;
@@ -187,7 +193,12 @@ class _SearchScreenState extends State<SearchScreen> {
       final List<ServiceProviderModel> found = await _api.search(
         query: q.isEmpty ? null : q,
         categoryId: _category?.id,
-        sort: _filter == _Filter.topRated ? 'rating' : 'popular',
+        sort: switch (_filter) {
+          _Filter.topRated => 'rating',
+          _Filter.nearMe => 'near',
+          _ => 'popular',
+        },
+        near: _filter == _Filter.nearMe ? _spot?.query : null,
       );
       if (!mounted || id != _request) return;
       setState(() {
@@ -225,8 +236,27 @@ class _SearchScreenState extends State<SearchScreen> {
     _run();
   }
 
-  void _toggleFilter(_Filter f) {
+  Future<void> _toggleFilter(_Filter f) async {
     HapticFeedback.selectionClick();
+    if (f == _Filter.nearMe && _filter != f) {
+      final ScaffoldMessengerState m = ScaffoldMessenger.of(context);
+      final (Spot? spot, SpotProblem? problem) = await LocationService.instance
+          .current(
+            context,
+            why:
+                'BOTA shows the places closest to you first, with how far '
+                'each one is. Your location stays on your phone; we only '
+                'use it to sort.',
+          );
+      if (!mounted) return;
+      if (spot == null) {
+        if (problem != null) {
+          m.showSnackBar(SnackBar(content: Text(problem.message)));
+        }
+        return;
+      }
+      _spot = spot;
+    }
     setState(() => _filter = _filter == f ? null : f);
     _run();
   }
@@ -767,6 +797,7 @@ class _ResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ServiceProviderModel p = provider;
     final List<String> parts = <String>[
+      if (p.distanceKm != null) distanceLabel(p.distanceKm!),
       p.category.titleEn,
       if (p.location.isNotEmpty) p.location,
       if (p.reviewCount > 0) '★ ${p.rating.toStringAsFixed(1)}',

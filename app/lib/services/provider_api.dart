@@ -31,6 +31,7 @@ class ProviderApi {
     required String location,
     String? customCategory,
     String? fullAddress,
+    Map<String, double>? coords,
     String? description,
     int openTime = 8,
     int closeTime = 20,
@@ -45,6 +46,7 @@ class ProviderApi {
       'phone': phone,
       'location': location,
       'fullAddress': fullAddress,
+      'coords': coords,
       'description': description,
       'openTime': openTime,
       'closeTime': closeTime,
@@ -75,6 +77,7 @@ class ProviderApi {
     int? capacity,
     DepositSetting? deposit,
     int? cancelWindowHours,
+    Map<String, double>? coords,
   }) async {
     final json = await _api.patch(
       '/providers/me',
@@ -90,6 +93,7 @@ class ProviderApi {
         'capacity': ?capacity,
         'deposit': ?deposit?.toApi(),
         'cancelWindowHours': ?cancelWindowHours,
+        'coords': ?coords,
       },
     );
     return ProviderBusinessModel.fromApi(json);

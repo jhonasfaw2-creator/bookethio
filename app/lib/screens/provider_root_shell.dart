@@ -13,6 +13,7 @@ import '../services/notification_api.dart';
 import 'provider_onboarding_screen.dart';
 import 'root_shell.dart';
 import '../models/provider_insights.dart';
+import '../services/location_service.dart';
 import '../widgets/service_sheet.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
@@ -318,6 +319,31 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       if (!mounted) return;
       setState(() => _services = [..._services, created]);
       _snack('${created.name} added to your services');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  /// Saves where the business is from the owner's phone GPS.
+  Future<void> _pinSpot() async {
+    final (Spot? spot, SpotProblem? problem) = await LocationService.instance
+        .current(
+          context,
+          why:
+              'Stand at your business and BOTA saves its spot, so customers '
+              'nearby find you and see how far you are.',
+        );
+    if (!mounted) return;
+    if (spot == null) {
+      if (problem != null) _snack(problem.message);
+      return;
+    }
+    try {
+      final ProviderBusinessModel updated = await ProviderApi.instance
+          .updateBusiness(coords: spot.toApi());
+      if (!mounted) return;
+      setState(() => _business = updated);
+      _snack('Your spot is pinned.');
     } on ApiException catch (e) {
       _snack(e.message);
     }
@@ -653,6 +679,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                   onToggleAccepting: _toggleAccepting,
                   onToggleInstantBooking: _toggleInstantBooking,
                   onEditDetails: _openEditBusiness,
+                  onPinSpot: _pinSpot,
                   onEditAvailability: _openEditAvailability,
                   onEditService: _openEditService,
                   onSwitchToBooking: () => switchSide(context, AppSide.booking),

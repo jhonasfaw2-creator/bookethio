@@ -30,6 +30,7 @@ class CustomerApi {
     String? query,
     String? categoryId,
     String? location,
+    String? near,
     String sort = 'recent',
     int limit = 20,
     int offset = 0,
@@ -41,6 +42,7 @@ class CustomerApi {
       if (query != null && query.isNotEmpty) 'q=${Uri.encodeComponent(query)}',
       if (categoryId != null) 'category=${Uri.encodeComponent(categoryId)}',
       if (location != null) 'location=${Uri.encodeComponent(location)}',
+      if (near != null) 'near=$near',
     ];
     final json = await _api.get('/providers?${qs.join('&')}');
     final list = (json['providers'] as List).cast<Map<String, dynamic>>();

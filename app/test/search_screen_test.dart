@@ -53,6 +53,7 @@ class _FakeApi implements SearchApi {
     String? query,
     String? categoryId,
     required String sort,
+    String? near,
   }) async {
     lastCategory = categoryId;
     return all

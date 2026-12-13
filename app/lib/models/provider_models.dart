@@ -118,9 +118,14 @@ final class ProviderBusinessModel {
     this.deposit = const DepositSetting.percent(10),
     this.cancelWindowHours = 24,
     this.shareUrl,
+    this.pinned = false,
   });
 
   final String id;
+
+  /// Whether the business has saved its spot (from the owner's phone), so
+  /// it shows up in "Near me" with a distance.
+  final bool pinned;
 
   /// Business name — may be Amharic or Latin; rendered via font fallback.
   final String name;
@@ -249,6 +254,7 @@ final class ProviderBusinessModel {
           : const DepositSetting.percent(10),
       cancelWindowHours: parseInt(json['cancelWindowHours'], fallback: 24),
       shareUrl: json['shareUrl'] as String?,
+      pinned: json['coords'] is Map<String, dynamic>,
     );
   }
 
@@ -272,6 +278,7 @@ final class ProviderBusinessModel {
     String? cancellationPolicy,
     DepositSetting? deposit,
     int? cancelWindowHours,
+    bool? pinned,
   }) {
     return ProviderBusinessModel(
       id: id ?? this.id,
@@ -295,6 +302,7 @@ final class ProviderBusinessModel {
       deposit: deposit ?? this.deposit,
       cancelWindowHours: cancelWindowHours ?? this.cancelWindowHours,
       shareUrl: shareUrl,
+      pinned: pinned ?? this.pinned,
     );
   }
 

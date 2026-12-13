@@ -22,6 +22,7 @@ class FakeApi implements ProviderApi {
     required String location,
     String? customCategory,
     String? fullAddress,
+    Map<String, double>? coords,
     String? description,
     int openTime = 8,
     int closeTime = 20,
@@ -55,6 +56,7 @@ class FakeApi implements ProviderApi {
     int? capacity,
     DepositSetting? deposit,
     int? cancelWindowHours,
+    Map<String, double>? coords,
   }) async {
     if (failDeposit) throw ApiException(statusCode: 500, message: 'down');
     return _business;

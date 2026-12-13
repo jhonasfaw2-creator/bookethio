@@ -6,6 +6,7 @@ import '../../design_system/app_colors.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../widgets/settings_parts.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
@@ -34,7 +35,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
-    appBar: AppBar(title: const Text('Reports')),
+    appBar: const BotaAppBar(title: 'Reports'),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _report,
       builder: (context, snapshot) {

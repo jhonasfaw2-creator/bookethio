@@ -6,6 +6,7 @@ import '../../models/service_model.dart' show formatEtb;
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../widgets/settings_parts.dart';
 
 String _when(DateTime d) =>
     '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:'
@@ -29,8 +30,8 @@ class AdminPaymentsScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: const Text('Payments'),
+        appBar: const BotaAppBar(
+          title: 'Payments',
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Needs attention'),

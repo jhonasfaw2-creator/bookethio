@@ -7,6 +7,7 @@ import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../widgets/settings_parts.dart';
 
 class AdminCategoriesScreen extends StatefulWidget {
   const AdminCategoriesScreen({super.key});
@@ -151,8 +152,8 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
-    appBar: AppBar(
-      title: const Text('Categories'),
+    appBar: BotaAppBar(
+      title: 'Categories',
       actions: [
         IconButton(
           tooltip: 'Add category',

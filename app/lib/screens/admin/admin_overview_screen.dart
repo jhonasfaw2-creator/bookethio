@@ -7,6 +7,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../models/admin_models.dart';
+import '../../widgets/settings_parts.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
   const AdminOverviewScreen({super.key});
@@ -44,7 +45,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               : 'Could not load dashboard data.';
           return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: AppBar(title: const Text('Overview')),
+            appBar: const BotaAppBar(title: 'Overview'),
             body: _AdminError(message: message, onRetry: _reload),
           );
         }
@@ -54,18 +55,8 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         final recentProviders = data.pendingBusinesses;
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.surface,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            title: const Text(
-              'Overview',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
+          appBar: BotaAppBar(
+            title: 'Overview',
             actions: [
               IconButton(
                 tooltip: 'Refresh dashboard',

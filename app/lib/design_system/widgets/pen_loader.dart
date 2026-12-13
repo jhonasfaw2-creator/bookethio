@@ -163,3 +163,18 @@ class _PenPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PenPainter old) => old.tail != tail || old.head != head;
 }
+
+/// The Ribbon B drawn up to [progress] (0 to 1) as one pen line: the pull
+/// to refresh writes it as the finger moves (FOUNDATIONS, "Branded loader").
+class PenMark extends StatelessWidget {
+  const PenMark({super.key, required this.progress, this.size = 28});
+
+  final double progress;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _PenPainter(tail: 0, head: progress.clamp(0.0, 1.0)),
+  );
+}

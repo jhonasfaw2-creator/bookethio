@@ -5,6 +5,7 @@ import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../widgets/settings_parts.dart';
 
 class AdminBusinessesScreen extends StatefulWidget {
   const AdminBusinessesScreen({super.key});
@@ -143,12 +144,7 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
-    appBar: AppBar(
-      backgroundColor: AppColors.surface,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      title: const Text('Businesses'),
-    ),
+    appBar: const BotaAppBar(title: 'Businesses'),
     body: Column(
       children: [
         Container(

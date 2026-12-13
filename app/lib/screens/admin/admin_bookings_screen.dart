@@ -5,6 +5,7 @@ import '../../models/admin_models.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
+import '../../widgets/settings_parts.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});
@@ -75,7 +76,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
-    appBar: AppBar(title: const Text('Bookings')),
+    appBar: const BotaAppBar(title: 'Bookings'),
     body: Column(
       children: [
         Container(

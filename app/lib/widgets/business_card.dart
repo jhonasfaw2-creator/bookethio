@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
@@ -6,6 +8,7 @@ import '../design_system/bota_icons.dart';
 import '../design_system/widgets/glass_icon.dart';
 import '../design_system/widgets/glass_surface.dart';
 import '../models/service_provider_model.dart';
+import '../services/links.dart';
 
 /// A business on Home: photo (or a tinted glass-icon placeholder), the next
 /// free time and a save heart over it, then name, rating and where it is.
@@ -108,9 +111,11 @@ class BusinessCard extends StatelessWidget {
       label:
           '${p.name}. $meta. ${p.ratingSemantics}.'
           '${p.nextSlot != null ? ' Next free ${p.nextSlot}.' : ''}',
+      onLongPressHint: 'Show quick actions',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        onLongPress: () => _quickActions(context),
         child: SizedBox(
           width: wide ? double.infinity : 236,
           child: Column(
@@ -223,6 +228,116 @@ class _Picture extends StatelessWidget {
           : const ColoredBox(color: AppColors.surfaceAlt),
     );
   }
+}
+
+extension on BusinessCard {
+  /// Hold a card: Book, Save, Share and Directions, at most one tap away
+  /// (Apple HIG "Context menus": a few frequent actions, no repeats of the
+  /// tap itself beyond the main one).
+  Future<void> _quickActions(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final ServiceProviderModel p = provider;
+    final String where = p.fullAddress ?? p.location;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.backdrop,
+      builder: (BuildContext sheet) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                p.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.titleLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _Action(
+                icon: BotaIcons.calendarPlusFill,
+                label: 'Book',
+                onTap: () {
+                  Navigator.pop(sheet);
+                  onTap();
+                },
+              ),
+              _Action(
+                icon: saved ? BotaIcons.heartFill : BotaIcons.heart,
+                label: saved ? 'Remove from saved' : 'Save',
+                onTap: () {
+                  Navigator.pop(sheet);
+                  onToggleSave();
+                },
+              ),
+              _Action(
+                icon: BotaIcons.shareNetworkFill,
+                label: 'Share',
+                onTap: () {
+                  Navigator.pop(sheet);
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text:
+                          '${p.name}, ${p.category.titleEn} in ${p.location}. '
+                          'Book it on BOTA.',
+                    ),
+                  );
+                },
+              ),
+              if (where.isNotEmpty)
+                _Action(
+                  icon: BotaIcons.navigationArrowFill,
+                  label: 'Directions',
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    openLink(context, mapsUri('${p.name}, $where'));
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 22, color: AppColors.textPrimary),
+            const SizedBox(width: 14),
+            Text(
+              label,
+              style: AppTypography.bodyLarge.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _HeartButton extends StatelessWidget {

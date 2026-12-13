@@ -4,6 +4,7 @@ import '../../design_system/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/admin_widgets.dart';
 import '../root_shell.dart';
+import '../../widgets/settings_parts.dart';
 
 /// The signed-in administrator and a way to sign out. Platform-wide settings
 /// have no backend yet, so none are shown.
@@ -15,7 +16,7 @@ class AdminSettingsScreen extends StatelessWidget {
     final session = AuthService.instance.session;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Platform Settings')),
+      appBar: const BotaAppBar(title: 'Platform Settings'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

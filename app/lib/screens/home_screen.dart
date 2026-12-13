@@ -19,6 +19,7 @@ import '../services/favorite_storage.dart';
 import '../services/sign_in.dart';
 import '../widgets/bota_tab_bar.dart';
 import '../widgets/business_card.dart';
+import '../widgets/pen_refresh.dart';
 import '../widgets/location_selector_bar.dart';
 import '../widgets/shimmer_skeleton.dart';
 
@@ -220,10 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: RefreshIndicator(
-        color: AppColors.primary,
-        backgroundColor: AppColors.surface,
-        edgeOffset: mq.padding.top + 68,
+      body: PenRefresh(
+        topOffset: mq.padding.top + 68,
         onRefresh: _refresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

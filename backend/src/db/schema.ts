@@ -123,6 +123,8 @@ export const businesses = pgTable(
     categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
+    /** With the "other" category: what the business does, in its own words ("Tailor"). */
+    customCategory: text('custom_category'),
     phone: text('phone').notNull(),
     location: text('location').notNull(),
     fullAddress: text('full_address'),
@@ -169,6 +171,10 @@ export const businesses = pgTable(
       sql`(${t.depositType} <> 'PERCENT' or ${t.depositValue} between 10 and 100) and ${t.depositValue} >= 0`,
     ),
     check('businesses_cancel_window_check', sql`${t.cancelWindowHours} between 0 and 168`),
+    check(
+      'businesses_custom_category_check',
+      sql`${t.customCategory} is null or char_length(${t.customCategory}) between 2 and 40`,
+    ),
   ],
 );
 export type Business = typeof businesses.$inferSelect;
@@ -188,6 +194,13 @@ export const services = pgTable(
     /** Whole santim (1 ETB = 100 santim), so money never rounds. */
     priceSantim: integer('price_santim').notNull(),
     isActive: boolean('is_active').notNull().default(true),
+    /** A premium service: shown on its own dark card with what it includes. */
+    isPremium: boolean('is_premium').notNull().default(false),
+    /** What a premium service includes ("Hot towel", "Head massage"). */
+    included: text('included')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     /** Soft delete: old bookings still show the service's name. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: createdAt(),

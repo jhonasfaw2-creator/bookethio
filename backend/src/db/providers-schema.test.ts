@@ -38,7 +38,7 @@ async function business(ownerId: string, slug: string) {
 }
 
 describe('provider tables', () => {
-  test('the eight app categories are seeded, in order, and survive a reset', async () => {
+  test('the nine app categories are seeded, in order, and survive a reset', async () => {
     const rows = await t.db.select().from(categories).orderBy(asc(categories.sortOrder));
     expect(rows.map((c) => c.id)).toEqual([
       'barber',
@@ -49,6 +49,7 @@ describe('provider tables', () => {
       'photography',
       'cleaning',
       'moving',
+      'other',
     ]);
     expect(rows[0]).toMatchObject({ name: 'Barber', nameAm: 'የወንድ ፀጉር', isActive: true });
   });

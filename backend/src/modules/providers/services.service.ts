@@ -14,6 +14,8 @@ export function toMyService(s: Service): MyServiceResponse {
     durationMins: s.durationMins,
     priceETB: santimToEtb(s.priceSantim),
     isActive: s.isActive,
+    isPremium: s.isPremium,
+    included: s.isPremium ? s.included : [],
   };
 }
 
@@ -47,6 +49,8 @@ export class ServicesService {
         durationMins: body.durationMins,
         priceSantim: etbToSantim(body.priceETB),
         isActive: body.isActive ?? true,
+        isPremium: body.isPremium ?? false,
+        included: body.included ?? [],
         createdAt: now,
         updatedAt: now,
       })
@@ -68,6 +72,8 @@ export class ServicesService {
       ...(body.durationMins !== undefined && { durationMins: body.durationMins }),
       ...(body.priceETB !== undefined && { priceSantim: etbToSantim(body.priceETB) }),
       ...(body.isActive !== undefined && { isActive: body.isActive }),
+      ...(body.isPremium !== undefined && { isPremium: body.isPremium }),
+      ...(body.included !== undefined && { included: body.included }),
     };
     const [row] = await this.deps.db
       .update(services)

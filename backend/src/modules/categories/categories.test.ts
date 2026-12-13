@@ -31,6 +31,7 @@ test('lists the active categories in order, with Amharic names, no sign-in neede
     'photography',
     'cleaning',
     'moving',
+    'other',
   ]);
   expect(body.categories[1]).toEqual({
     id: 'beauty',
@@ -44,5 +45,5 @@ test('a category an admin switched off is left out', async () => {
   await t.db.update(categories).set({ isActive: false }).where(eq(categories.id, 'moving'));
   const body = categoriesContract.parse((await list()).json());
   expect(body.categories.map((c) => c.id)).not.toContain('moving');
-  expect(body.categories).toHaveLength(7);
+  expect(body.categories).toHaveLength(8);
 });

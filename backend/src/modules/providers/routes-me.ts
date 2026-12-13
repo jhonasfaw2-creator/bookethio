@@ -4,11 +4,14 @@ import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { BusinessService } from './business.service.js';
+import { EarningsService } from './earnings.service.js';
 import { HoursService } from './hours.service.js';
 import {
   availabilityBody,
   availabilityResponse,
   createBusinessBody,
+  earningsQuery,
+  earningsResponse,
   myBusinessResponse,
   myServiceResponse,
   serviceIdParams,
@@ -23,6 +26,7 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
   const business = new BusinessService(deps);
   const catalog = new ServicesService(deps);
   const hours = new HoursService(deps);
+  const earnings = new EarningsService(deps);
   const onRequest = requireAuth(deps, { roles: ['PROVIDER'] });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ['provider'];
@@ -97,6 +101,16 @@ export function providerMeRoutes(app: FastifyInstance, deps: AppDeps): void {
       await catalog.remove(await mine(request), request.params.id);
       return reply.status(204).send();
     },
+  );
+
+  // ── Earnings ──
+  r.get(
+    '/providers/me/earnings',
+    {
+      onRequest,
+      schema: { tags, querystring: earningsQuery, response: { 200: earningsResponse } },
+    },
+    async (request) => earnings.summary(await mine(request), request.query),
   );
 
   // ── Hours ──

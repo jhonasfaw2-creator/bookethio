@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../src/db/client.js';
 
-const categorySeed = readFileSync(
-  new URL('../../drizzle/0003_seed_categories.sql', import.meta.url),
-  'utf8',
+const categorySeeds = ['0003_seed_categories.sql', '0021_seed_other_category.sql'].map((f) =>
+  readFileSync(new URL(`../../drizzle/${f}`, import.meta.url), 'utf8'),
 );
 
 /**
@@ -17,5 +16,5 @@ export async function resetDb(db: Db): Promise<void> {
   );
   const tables = rows.map((r) => `"${r.tablename}"`).join(', ');
   if (tables) await db.execute(sql.raw(`truncate ${tables} restart identity cascade`));
-  await db.execute(sql.raw(categorySeed));
+  for (const seed of categorySeeds) await db.execute(sql.raw(seed));
 }

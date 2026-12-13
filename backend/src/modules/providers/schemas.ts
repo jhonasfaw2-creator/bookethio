@@ -75,6 +75,9 @@ export const serviceInput = z.object({
   priceETB: z.number().min(0).max(1_000_000),
   description: optionalText(500),
   isActive: z.boolean().optional(),
+  /** Shown on its own dark card, with what it includes. */
+  isPremium: z.boolean().optional(),
+  included: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
 });
 export type ServiceInput = z.infer<typeof serviceInput>;
 
@@ -85,6 +88,8 @@ export type ServiceInput = z.infer<typeof serviceInput>;
 const businessFields = {
   businessName: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
   categoryId: z.string().min(1).max(40),
+  /** Required with the "other" category: what the business does ("Tailor"). */
+  customCategory: optionalText(40),
   phone: z.string().trim().min(1, 'Phone number is required').max(32),
   location: z.string().trim().min(2).max(120),
   fullAddress: optionalText(200),
@@ -125,6 +130,7 @@ export type DepositSetting = z.infer<typeof depositSetting>;
 export const updateBusinessBody = z.object({
   businessName: businessFields.businessName.optional(),
   categoryId: businessFields.categoryId.optional(),
+  customCategory: businessFields.customCategory,
   phone: businessFields.phone.optional(),
   location: businessFields.location.optional(),
   fullAddress: businessFields.fullAddress,
@@ -145,8 +151,10 @@ export const myBusinessResponse = z.object({
   id: z.string(),
   businessName: z.string(),
   categoryId: z.string(),
+  /** The business's own words with the "other" category, else the category's name. */
   categoryName: z.string(),
   categoryNameAm: z.string(),
+  customCategory: z.string().nullable(),
   location: z.string(),
   fullAddress: z.string().nullable(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
@@ -185,6 +193,8 @@ export const myServiceResponse = z.object({
   durationMins: z.number(),
   priceETB: z.number(),
   isActive: z.boolean(),
+  isPremium: z.boolean(),
+  included: z.array(z.string()),
 });
 export type MyServiceResponse = z.infer<typeof myServiceResponse>;
 
@@ -266,6 +276,8 @@ export const providerDetailResponse = providerListItem.extend({
       priceETB: z.number(),
       /** Paid when booking; null while payments are off. */
       depositETB: z.number().nullable(),
+      isPremium: z.boolean(),
+      included: z.array(z.string()),
     }),
   ),
 });
@@ -274,3 +286,32 @@ export type ProviderDetail = z.infer<typeof providerDetailResponse>;
 export const providerIdParams = z.object({ id: z.string() });
 /** A share-link name: what `slugify` makes, nothing else (a bad one is simply not found). */
 export const providerSlugParams = z.object({ slug: z.string().max(60) });
+
+// ── Earnings ─────────────────────────────────────────────────────────────────
+
+export const earningsQuery = z.object({
+  range: z.enum(['week', 'month']).default('week'),
+});
+export type EarningsQuery = z.infer<typeof earningsQuery>;
+
+/** What provider_earnings_screen.dart reads: the business's share of deposits paid. */
+export const earningsResponse = z.object({
+  range: z.enum(['week', 'month']),
+  totalETB: z.number(),
+  /** One a day for a week (Mon to Sun), four for a month; `from` is the first Addis date. */
+  bars: z.array(z.object({ label: z.string(), from: z.string(), amountETB: z.number() })),
+  /** The newest deposits in the period, at most 20. */
+  recent: z.array(
+    z.object({
+      bookingId: z.string(),
+      reference: z.string(),
+      customerName: z.string(),
+      serviceName: z.string(),
+      status: z.string(),
+      startsAt: z.string(),
+      paidAt: z.string(),
+      shareETB: z.number(),
+    }),
+  ),
+});
+export type EarningsResponse = z.infer<typeof earningsResponse>;

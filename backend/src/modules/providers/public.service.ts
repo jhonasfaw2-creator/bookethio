@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, exists, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { displayCategory } from './business.service.js';
 import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
 import { businesses, categories, services, users, type Business } from '../../db/schema.js';
@@ -189,6 +190,8 @@ export class PublicProvidersService {
           durationMinutes: s.durationMins,
           priceETB: santimToEtb(s.priceSantim),
           depositETB: deposit > 0 ? santimToEtb(deposit) : null,
+          isPremium: s.isPremium,
+          included: s.isPremium ? s.included : [],
         };
       }),
     };
@@ -212,7 +215,7 @@ function toListItem(
     location: b.location,
     startingPriceETB: santimToEtb(minPriceSantim),
     categoryId: b.categoryId,
-    categoryName,
+    categoryName: displayCategory(b, categoryName),
     openTime: hours.openTime,
     closeTime: hours.closeTime,
     slug: b.slug,

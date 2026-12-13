@@ -54,8 +54,9 @@ export function toMyBusiness(
     id: b.id,
     businessName: b.name,
     categoryId: b.categoryId,
-    categoryName: category.name,
-    categoryNameAm: category.nameAm,
+    categoryName: displayCategory(b, category.name),
+    categoryNameAm: b.customCategory ?? category.nameAm,
+    customCategory: b.customCategory,
     location: b.location,
     fullAddress: b.fullAddress,
     status: b.status,
@@ -77,6 +78,32 @@ export function toMyBusiness(
     deposit: depositSettingOf(b),
     cancelWindowHours: b.cancelWindowHours,
   };
+}
+
+export const OTHER_CATEGORY = 'other';
+
+/** What customers read as the kind of business: its own words with "other". */
+export function displayCategory(b: Pick<Business, 'customCategory'>, categoryName: string): string {
+  return b.customCategory ?? categoryName;
+}
+
+/**
+ * The custom name to store with [categoryId]: required with "other", none with any other
+ * category. [kept] is the name already stored, used when an edit doesn't send a new one.
+ */
+function customCategoryFor(
+  categoryId: string,
+  given: string | null | undefined,
+  kept: string | null = null,
+): string | null {
+  if (categoryId !== OTHER_CATEGORY) return null;
+  const name = blankToNull(given) ?? kept;
+  if (name === null || name.length < 2) {
+    throw badRequest('VALIDATION_ERROR', 'Validation failed', {
+      customCategory: 'Say what your business does',
+    });
+  }
+  return name;
 }
 
 /** The stored deposit setting, as the API shows it. */
@@ -148,6 +175,7 @@ export class BusinessService {
   async create(owner: User, body: CreateBusinessBody): Promise<MyBusinessResponse> {
     const phone = requirePhone(body.phone);
     const category = await this.requireCategory(body.categoryId);
+    const customCategory = customCategoryFor(body.categoryId, body.customCategory);
     const exists = async () =>
       (
         await this.deps.db
@@ -166,7 +194,7 @@ export class BusinessService {
 
     for (let attempt = 1; ; attempt++) {
       try {
-        const business = await this.insert(owner, body, phone, slug);
+        const business = await this.insert(owner, body, phone, slug, customCategory);
         return toMyBusiness(
           business,
           category,
@@ -189,6 +217,7 @@ export class BusinessService {
     body: CreateBusinessBody,
     phone: string,
     slug: string,
+    customCategory: string | null,
   ): Promise<Business> {
     const now = this.now();
     return this.deps.db.transaction(async (tx) => {
@@ -199,6 +228,7 @@ export class BusinessService {
           slug,
           name: body.businessName,
           categoryId: body.categoryId,
+          customCategory,
           phone,
           location: body.location,
           fullAddress: blankToNull(body.fullAddress),
@@ -218,6 +248,8 @@ export class BusinessService {
             durationMins: s.durationMins,
             priceSantim: etbToSantim(s.priceETB),
             isActive: s.isActive ?? true,
+            isPremium: s.isPremium ?? false,
+            included: s.included ?? [],
             createdAt: now,
             updatedAt: now,
           })),
@@ -236,10 +268,20 @@ export class BusinessService {
   async updateMine(owner: User, body: UpdateBusinessBody): Promise<MyBusinessResponse> {
     const current = await this.getMine(owner);
     if (body.categoryId !== undefined) await this.requireCategory(body.categoryId);
+    // Only an edit that touches the category or its custom name can change the custom name.
+    const customCategory =
+      body.categoryId === undefined && body.customCategory === undefined
+        ? undefined
+        : customCategoryFor(
+            body.categoryId ?? current.categoryId,
+            body.customCategory,
+            current.customCategory,
+          );
 
     const changes: Partial<typeof businesses.$inferInsert> = {
       ...(body.businessName !== undefined && { name: body.businessName }),
       ...(body.categoryId !== undefined && { categoryId: body.categoryId }),
+      ...(customCategory !== undefined && { customCategory }),
       ...(body.phone !== undefined && { phone: requirePhone(body.phone) }),
       ...(body.location !== undefined && { location: body.location }),
       ...(body.fullAddress !== undefined && { fullAddress: blankToNull(body.fullAddress) }),

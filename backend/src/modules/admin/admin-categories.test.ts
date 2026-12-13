@@ -50,6 +50,7 @@ describe('admin categories', () => {
       'photography',
       'cleaning',
       'moving',
+      'other',
     ]);
     expect(rows[0]).toMatchObject({ name: 'Barber', businessCount: 1, isActive: true });
     expect(rows[1]?.businessCount).toBe(0);

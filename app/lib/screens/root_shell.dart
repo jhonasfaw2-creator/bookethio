@@ -474,7 +474,13 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
                     ),
                   )
                 else
-                  BookingsScreen(key: ValueKey(_bookingsRevision)),
+                  BookingsScreen(
+                    key: ValueKey(_bookingsRevision),
+                    onFindPlace: () => setState(() {
+                      _searchCategoryId = null;
+                      _index = 1;
+                    }),
+                  ),
                 ProfileScreen(
                   key: ValueKey(_favoritesRevision),
                   customer: session == null || session.isNewUser

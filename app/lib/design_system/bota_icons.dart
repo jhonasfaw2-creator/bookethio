@@ -26,6 +26,7 @@ final class BotaIcons {
   static const IconData check = IconData(0xe182, fontFamily: _reg);
   static const IconData x = IconData(0xe4f6, fontFamily: _reg);
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _reg);
+  static const IconData star = IconData(0xe46a, fontFamily: _reg);
 
   // ── Fill ────────────────────────────────────────────────────────────────
   static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
@@ -34,7 +35,10 @@ final class BotaIcons {
   static const IconData heartFill = IconData(0xe2a8, fontFamily: _fill);
   static const IconData userFill = IconData(0xe4c2, fontFamily: _fill);
   static const IconData phoneFill = IconData(0xe3b8, fontFamily: _fill);
-  static const IconData navigationArrowFill = IconData(0xeade, fontFamily: _fill);
+  static const IconData navigationArrowFill = IconData(
+    0xeade,
+    fontFamily: _fill,
+  );
   static const IconData shareNetworkFill = IconData(0xe408, fontFamily: _fill);
   static const IconData lockSimpleFill = IconData(0xe308, fontFamily: _fill);
   static const IconData calendarPlusFill = IconData(0xe714, fontFamily: _fill);

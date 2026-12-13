@@ -69,7 +69,10 @@ void main() {
     expect(find.text('From ETB 400'), findsOneWidget);
     expect(find.text('A deposit holds your time'), findsOneWidget);
     // No free times were sent, so the page says so plainly.
-    expect(find.textContaining('Tap Book to see the next free'), findsOneWidget);
+    expect(
+      find.textContaining('Tap Book to see the next free'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('"+" books that service; Book starts with the first', (

@@ -17,20 +17,25 @@ class VisitRating {
 Future<VisitRating?> showRateVisitSheet(
   BuildContext context, {
   required String businessName,
+  int initialStars = 0,
 }) {
   return showModalBottomSheet<VisitRating>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _RateVisitSheet(businessName: businessName),
+    builder: (_) =>
+        _RateVisitSheet(businessName: businessName, initialStars: initialStars),
   );
 }
 
 class _RateVisitSheet extends StatefulWidget {
-  const _RateVisitSheet({required this.businessName});
+  const _RateVisitSheet({required this.businessName, this.initialStars = 0});
 
   final String businessName;
+
+  /// Stars already tapped in the Bookings list.
+  final int initialStars;
 
   @override
   State<_RateVisitSheet> createState() => _RateVisitSheetState();
@@ -38,7 +43,7 @@ class _RateVisitSheet extends StatefulWidget {
 
 class _RateVisitSheetState extends State<_RateVisitSheet> {
   final TextEditingController _comment = TextEditingController();
-  int _stars = 0;
+  late int _stars = widget.initialStars.clamp(0, 5);
 
   @override
   void dispose() {

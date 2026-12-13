@@ -157,10 +157,13 @@ void main() {
         'confirmed',
         deposit: _deposit(paid: true, payBy: null),
       );
-      expect(cancelConsequence(paid, _now), contains('comes back to you'));
+      expect(
+        cancelConsequence(paid, _now),
+        contains('comes back through Chapa'),
+      );
       expect(
         cancelConsequence(paid, DateTime.utc(2026, 12, 9, 8)),
-        contains('the business keeps your ETB 50 deposit'),
+        contains('the ETB 50 deposit goes to Abebe Barber'),
       );
       expect(
         cancelConsequence(

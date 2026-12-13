@@ -2,6 +2,24 @@
 
 What was built and tested, by date. Newest first. Decision numbers refer to [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md).
 
+## 2026-12-13
+
+**Bookings tab (UI redesign, step 4 of 5).** Follows the approved Bookings prototype.
+- **Upcoming:**
+  - a time waiting for payment sits on top on a violet tint, with a ring that empties over the 15-minute hold and Pay;
+  - the next visit is a large card: the day, the time, the service, the place and Directions;
+  - the rest are listed under "Later" with "in 6 days".
+- **Past:**
+  - completed visits have five stars in the row; tapping one fills the stars and opens the review with that many;
+  - a no-show says "Deposit kept · I was there", then "Under review" after a dispute;
+  - cancelled, declined and unanswered bookings say what happened to the deposit.
+- **Booking page:** status, the date and time, the code to show, a bar of the free-cancel time left with the exact end, payment, and the place with Directions. "Move to another time" opens the same Choose a time sheet as booking; after a move the new time rolls in and "Moved" appears. When moving is not allowed, a line says why.
+- **Cancel:** a sheet that says what happens to the deposit before anything is sent ("comes back through Chapa, less Chapa's small fee", or "goes to the business. You won't pay the rest.").
+- **Empty state:** the calendar glass icon, one line, and "Find a place", which opens Search.
+- An Upcoming / Past switch whose pill springs across while the lists slide; the large title hands over to a glass bar. Reduce motion turns each move into a short fade.
+- The old booking screen is removed; moving a booking now uses the time sheet.
+- 6 new tests; 192 app tests pass.
+
 ## 2026-12-12
 
 **Booking flow (UI redesign, step 3 of 5).** Follows the approved booking prototype.

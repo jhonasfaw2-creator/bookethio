@@ -356,7 +356,9 @@ New on the server: the 10-minute hold on a chosen time, released if not paid; VI
 
 At most three colours: violet (and its tints), ink and greys, and white. Status uses violet tints, and warnings use neutral grey. Red only marks destructive actions and errors. Category icons keep their own colours. A new hue needs the owner's yes.
 
-### Bookings tab (proposed 2026-12-12)
+### Bookings tab (built 2026-12-13)
+
+Built in `app/lib/screens/bookings_screen.dart`. Not built yet: Add to calendar (needs a calendar package), Call on the booking page (bookings carry no phone number), cancel reason chips (the server stores no reason), who cancelled (the server does not say), and the card growing into the booking page.
 
 Prototype: `docs/design/prototypes/bookings.html`. Everything after "You're booked", with the money consequence said before the customer confirms. Rules follow the server as it is today.
 

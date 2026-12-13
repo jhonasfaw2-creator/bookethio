@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**About 86% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
+**About 88% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[█████████████████░░░]  86%
+[██████████████████░░]  88%
 ```
 
 | Phase | Work | Status |
@@ -36,7 +36,7 @@ Any business can join and is listed right away. No trade license is needed; veri
 | Live Chapa key (telebirr, CBE and real bank accounts appear) | ⏳ needs hosting |
 | AfroMessage out of beta, "BOTA" sender name | ⏳ needs business license |
 | Final name and app ID (`com.example` is refused by Google Play) | ⏳ |
-| Store listings: description, screenshots, icon sizes, feature graphic | ⏳ next |
+| Store listings: text, icons, feature graphic, data safety, reviewer sign-in ✅; screenshots to take on the phone | ⏳ |
 | Privacy policy and terms rewritten ✅; online with the support email | ⏳ needs hosting |
 | Google Play account (personal needs 12 testers for 14 days) | ❓ owner deciding |
 | iOS build on a Mac and App Store submission | ⏳ not started |

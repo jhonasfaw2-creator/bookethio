@@ -4,6 +4,13 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Store listing and server checks.**
+- **Store listing** in `docs/store/LISTING.md`: name, short description, subtitle, keywords, full description and release notes for both stores (each checked against its length limit), categories, content rating answers, Google Play data safety, App Store privacy labels, and notes for the reviewers. Store images in `docs/store/art/` (Play icon 512, App Store icon 1024, Play feature graphic 1024 × 500); `docs/store/capture.sh` and `make_store_screens.py` take and frame the screenshots (1080 × 1920 for Play, 1320 × 2868 for the App Store, phone bars cropped).
+- **Report a review** (App Store Guideline 1.2): anyone signed in can report a review with a reason; three reports hide it and take it out of the rating; the team hides or keeps it in Admin › Reports › Reported reviews.
+- **Sign-in for the store reviewers:** `STORE_REVIEW_PHONE` and `STORE_REVIEW_CODE` give one number a fixed code and no SMS, because the reviewers can't receive Ethiopian SMS.
+- **Server checks against the real data:** every public page for all 10 businesses and every signed-in page for all 17 accounts answered without errors; production packages have no known vulnerabilities (5 moderate advisories are in development-only tools).
+- **Rate limits fixed for launch:** behind the HTTPS proxy every user would have shared one limit of 100 requests a minute. `TRUST_PROXY` now reads each visitor's real address; signed-in requests count per account (120 a minute, verified token), others per address (600 a minute, room for shared mobile addresses).
+
 **Directions to the exact spot.** Every Directions button (business page, booking, You're booked, card menu) now opens Google Maps navigation to the business's pinned spot (Maps URLs `dir/?api=1&destination=lat,lng`), and falls back to the name and address only when a business hasn't pinned. Owners set the pin two ways: "I'm at my business now" (phone GPS) or "Paste a Google Maps link" (Share › Copy link in Google Maps). The server reads the spot from the link (`lib/maps-link.ts`: the place pin `!3d…!4d…`, `?q=`, the map centre, or plain "lat, lng") and follows short `maps.app.goo.gl` links one redirect at a time, only on Google's map hosts.
 
 **Pre-launch pass (owner's list, steps 1 to 8).**

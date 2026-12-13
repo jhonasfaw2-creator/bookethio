@@ -11,7 +11,7 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Server with Docker, PostgreSQL, HTTPS and a domain.
 - [ ] Nightly off-site database backups, with one restore tested.
 - [ ] Photos on durable storage (`PhotoStore` in `backend/src/lib/photos/store.ts` is the swap point).
-- [ ] Production `.env`: live Chapa key (`CHAPA_LIVE_…`), `SMS_PROVIDER=afromessage` with the sender name, a new `JWT_SECRET`, and `PUBLIC_BASE_URL` set to the domain.
+- [ ] Production `.env`: `TRUST_PROXY=1` (behind the HTTPS proxy), `STORE_REVIEW_PHONE` and `STORE_REVIEW_CODE` for the store reviewers, live Chapa key (`CHAPA_LIVE_…`), `SMS_PROVIDER=afromessage` with the sender name, a new `JWT_SECRET`, and `PUBLIC_BASE_URL` set to the domain.
 - [ ] Chapa webhook URL pointed at `<domain>/payments/webhooks/chapa`.
 - [ ] Daily `pnpm db:prune-idempotency`.
 - [ ] Error tracking: set `SENTRY_DSN` (the setting exists; the Sentry client is not wired in yet).
@@ -45,9 +45,9 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Move from `package:flutter/material.dart` to `material_ui` (deprecation notes only; not blocking).
 
 ### Store submission
-- [ ] Store listing text: short and full description, in English.
-- [ ] Screenshots: phone sizes for Google Play and the App Store (6.7" and 5.5" iPhone).
-- [ ] App icon in every size (Android adaptive icon, iOS set, 512 px Play icon, 1024 px App Store icon) and the Play feature graphic.
+- [x] Store listing text, content rating, data safety, privacy labels, reviewer notes (`docs/store/LISTING.md`).
+- [ ] Screenshots: the tools are ready (`docs/store/capture.sh`, `make_store_screens.py`); take them on the phone with demo businesses.
+- [x] App icon in every size, Play icon, App Store icon and Play feature graphic (`docs/store/art/`).
 - [ ] Privacy policy and terms pages live at a public URL (needs hosting); data-safety form (Play) and privacy labels (Apple).
 - [ ] Google Play account: personal (12 testers for 14 days before publishing) or organisation (needs business papers) ([BUSINESS-PLAN.md](BUSINESS-PLAN.md#2-the-google-play-testers-12-people-14-days)).
 - [ ] Release signing key (Android).

@@ -57,7 +57,7 @@ const CUSTOMER_STATUS: Record<BookingStatus, CustomerBooking['status']> = {
 
 export function toCustomerBooking(
   b: Booking,
-  business: Pick<Business, 'id' | 'name' | 'location'>,
+  business: Pick<Business, 'id' | 'name' | 'location' | 'phone' | 'fullAddress'>,
   service: Pick<Service, 'id' | 'name'>,
   now: Date,
   review: { rating: number; comment: string | null } | null = null,
@@ -70,7 +70,14 @@ export function toCustomerBooking(
     scheduledAt: b.startsAt.toISOString(),
     priceETB: santimToEtb(b.priceSantim),
     notes: b.notes,
-    provider: { id: business.id, name: business.name, location: business.location },
+    provider: {
+      id: business.id,
+      name: business.name,
+      location: business.location,
+      // The business's public contact number, for the Call button on the booking.
+      phone: business.phone,
+      address: business.fullAddress,
+    },
     service: { id: service.id, name: service.name, durationMinutes: b.durationMins },
     guestName: b.guestName,
     guestPhone: b.guestPhone,

@@ -54,7 +54,13 @@ export const customerBookingContract = z.object({
   scheduledAt: isoUtc,
   priceETB: z.number(),
   notes: z.string().nullable(),
-  provider: z.object({ id: z.string().min(1), name: z.string(), location: z.string().nullable() }),
+  provider: z.object({
+    id: z.string().min(1),
+    name: z.string(),
+    location: z.string().nullable(),
+    phone: z.string().nullable(),
+    address: z.string().nullable(),
+  }),
   service: z.object({
     id: z.string().min(1),
     name: z.string(),

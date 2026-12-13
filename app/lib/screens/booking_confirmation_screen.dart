@@ -14,6 +14,7 @@ import '../models/service_model.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/idempotency_key.dart';
+import '../services/calendar_service.dart';
 import '../services/links.dart';
 import '../widgets/booking_flow_parts.dart';
 import 'pay_deposit_screen.dart';
@@ -371,11 +372,35 @@ class _BookedView extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _Shortcut(
-                        icon: BotaIcons.calendarCheck,
-                        label: 'Bookings',
-                        onTap: onViewBooking,
-                      ),
+                      child: booking != null && !held
+                          ? _Shortcut(
+                              icon: BotaIcons.calendarPlusFill,
+                              label: 'Calendar',
+                              onTap: () async {
+                                final ScaffoldMessengerState m =
+                                    ScaffoldMessenger.of(context);
+                                bool opened = false;
+                                try {
+                                  opened = await addBookingToCalendar(booking!);
+                                } on Exception {
+                                  opened = false;
+                                }
+                                if (!opened) {
+                                  m.showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'No calendar app on this phone.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            )
+                          : _Shortcut(
+                              icon: BotaIcons.calendarCheck,
+                              label: 'Bookings',
+                              onTap: onViewBooking,
+                            ),
                     ),
                   ],
                 ),

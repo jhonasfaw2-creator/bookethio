@@ -16,6 +16,7 @@ import '../models/booking_models.dart';
 import '../models/service_model.dart' show ServiceModel, formatEtb;
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
+import '../services/calendar_service.dart';
 import '../services/links.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/booking_flow_parts.dart';
@@ -1722,6 +1723,30 @@ class _BookingPageState extends State<BookingPage> {
         ],
         const FlowTitle('Place'),
         _Place(booking: b),
+        if (upcoming) ...<Widget>[
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _QuickAction(
+                  icon: BotaIcons.calendarPlusFill,
+                  label: 'Add to calendar',
+                  onTap: () => _addToCalendar(context, b),
+                ),
+              ),
+              if ((b.provider.phone ?? '').isNotEmpty) ...<Widget>[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _QuickAction(
+                    icon: BotaIcons.phoneFill,
+                    label: 'Call',
+                    onTap: () => openLink(context, phoneUri(b.provider.phone!)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
         const SizedBox(height: 26),
         if (b.needsPayment && widget.onPay != null)
           BotaButton(
@@ -2016,6 +2041,72 @@ class _FreeCancel extends StatelessWidget {
 }
 
 /// The business: picture, name and area, and Directions.
+Future<void> _addToCalendar(
+  BuildContext context,
+  CustomerBookingModel booking,
+) async {
+  HapticFeedback.selectionClick();
+  final ScaffoldMessengerState m = ScaffoldMessenger.of(context);
+  bool opened = false;
+  try {
+    opened = await addBookingToCalendar(booking);
+  } on Exception {
+    opened = false;
+  }
+  if (!opened) {
+    m.showSnackBar(
+      const SnackBar(content: Text('No calendar app on this phone.')),
+    );
+  }
+}
+
+/// A quiet half-width button under the place: Add to calendar, Call.
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AppColors.surfaceAlt,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: 18, color: AppColors.textPrimary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelLarge.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Place extends StatelessWidget {
   const _Place({required this.booking});
 

@@ -238,6 +238,8 @@ final class CustomerBookingModel {
         rating: 0,
         reviewCount: 0,
         location: provider['location'] as String? ?? '',
+        phone: provider['phone'] as String?,
+        fullAddress: provider['address'] as String?,
         startingPriceETB: 0,
         category: const CategoryModel(
           id: 'other',

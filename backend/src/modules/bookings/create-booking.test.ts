@@ -51,6 +51,8 @@ describe('POST /bookings', () => {
       guestPhone: null,
     });
     expect(b.reference).toMatch(/^BE-[A-HJ-NP-Z2-9]{6}$/);
+    // The booking carries the business's contact number for the Call button.
+    expect(b.provider.phone).toBe(p.business.phone);
 
     const toProvider = await notesOf(p.owner.id);
     expect(toProvider).toHaveLength(1);

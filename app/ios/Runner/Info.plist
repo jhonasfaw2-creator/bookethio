@@ -68,6 +68,12 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BookEthio uses your photos so you can add a profile picture or show your business.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>BOTA adds your booking to your calendar when you ask it to.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>BOTA adds your booking to your calendar when you ask it to.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Your calendar may suggest a place from your contacts when you add a booking.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BookEthio uses the camera so you can take a profile picture or photos of your business.</string>
 </dict>

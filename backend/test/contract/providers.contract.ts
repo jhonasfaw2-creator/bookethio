@@ -26,6 +26,7 @@ export const myBusinessContract = z.object({
   categoryNameAm: z.string(),
   location: z.string(),
   fullAddress: z.string().nullable(),
+  coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
   ratingAvg: z.number(),
   ratingCount: z.number().int(),
@@ -71,6 +72,7 @@ export const providerListItemContract = z.object({
   openTime: z.number().int().nullable(),
   closeTime: z.number().int().nullable(),
   nextFreeAt: z.iso.datetime().nullable(),
+  distanceKm: z.number().nullable(),
   slug: z.string().min(1),
 });
 export const providerListContract = z.object({

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   jsonb,
   integer,
@@ -128,6 +129,9 @@ export const businesses = pgTable(
     phone: text('phone').notNull(),
     location: text('location').notNull(),
     fullAddress: text('full_address'),
+    /** Where the business is, from the owner's phone GPS; both null until set. */
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
     description: text('description'),
     /** The business's own rules on cancelling and lateness, shown on its profile. */
     cancellationPolicy: text('cancellation_policy'),
@@ -171,6 +175,10 @@ export const businesses = pgTable(
       sql`(${t.depositType} <> 'PERCENT' or ${t.depositValue} between 10 and 100) and ${t.depositValue} >= 0`,
     ),
     check('businesses_cancel_window_check', sql`${t.cancelWindowHours} between 0 and 168`),
+    check(
+      'businesses_coords_check',
+      sql`(${t.latitude} is null) = (${t.longitude} is null) and (${t.latitude} is null or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180))`,
+    ),
     check(
       'businesses_custom_category_check',
       sql`${t.customCategory} is null or char_length(${t.customCategory}) between 2 and 40`,

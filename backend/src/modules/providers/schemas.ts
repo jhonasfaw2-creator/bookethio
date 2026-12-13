@@ -93,6 +93,11 @@ const businessFields = {
   phone: z.string().trim().min(1, 'Phone number is required').max(32),
   location: z.string().trim().min(2).max(120),
   fullAddress: optionalText(200),
+  /** The business's spot from the owner's phone GPS; null clears it. */
+  coords: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+    .nullable()
+    .optional(),
   description: optionalText(1000),
   openTime: z.number().int().min(0).max(23),
   closeTime: z.number().int().min(1).max(24),
@@ -134,6 +139,7 @@ export const updateBusinessBody = z.object({
   phone: businessFields.phone.optional(),
   location: businessFields.location.optional(),
   fullAddress: businessFields.fullAddress,
+  coords: businessFields.coords,
   description: businessFields.description,
   cancellationPolicy: optionalText(500),
   instantBooking: z.boolean().optional(),
@@ -157,6 +163,7 @@ export const myBusinessResponse = z.object({
   customCategory: z.string().nullable(),
   location: z.string(),
   fullAddress: z.string().nullable(),
+  coords: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']),
   ratingAvg: z.number(),
   ratingCount: z.number(),
@@ -229,7 +236,17 @@ export const listProvidersQuery = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().max(40).optional(),
   location: z.string().trim().max(120).optional(),
-  sort: z.enum(['recent', 'rating', 'price', 'popular']).default('recent'),
+  /** The customer's spot as "lat,lng": adds distanceKm, and sort=near orders by it. */
+  near: z
+    .string()
+    .regex(/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/, 'Use lat,lng')
+    .transform((v) => {
+      const [lat, lng] = v.split(',').map(Number);
+      return { lat: lat ?? 0, lng: lng ?? 0 };
+    })
+    .refine((p) => Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180, 'Out of range')
+    .optional(),
+  sort: z.enum(['recent', 'rating', 'price', 'popular', 'near']).default('recent'),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -252,6 +269,8 @@ const providerListItem = z.object({
   closeTime: z.number().nullable(),
   /** First bookable start in the next 7 days for the shortest service, or null when full. */
   nextFreeAt: z.string().nullable(),
+  /** Straight-line km from `near`, one decimal; null without `near` or a business spot. */
+  distanceKm: z.number().nullable(),
   slug: z.string(),
 });
 export type ProviderListItem = z.infer<typeof providerListItem>;

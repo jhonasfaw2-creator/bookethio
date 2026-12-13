@@ -92,6 +92,15 @@ export class PublicProvidersService {
       filters.push(sql`(${ilike(businesses.name, pattern)} or ${exists(serviceMatch)})`);
     }
     const where = this.visible(filters);
+    const near = query.near;
+    // Haversine distance in km (Earth radius 6371 km); null for a business with no spot.
+    const distance = near
+      ? sql<number | null>`(6371 * 2 * asin(sqrt(
+          power(sin(radians((${businesses.latitude} - ${near.lat}) / 2)), 2) +
+          cos(radians(${near.lat})) * cos(radians(${businesses.latitude})) *
+          power(sin(radians((${businesses.longitude} - ${near.lng}) / 2)), 2)
+        )))`
+      : sql<number | null>`null::float8`;
 
     const order = {
       recent: [sql`(${businesses.status} = 'APPROVED') desc`, desc(businesses.createdAt)],
@@ -103,6 +112,10 @@ export class PublicProvidersService {
       ],
       price: [asc(priced.minPrice), desc(businesses.createdAt)],
       popular: [desc(businesses.ratingCount), desc(businesses.createdAt)],
+      // Without the customer's spot, "near" falls back to the popular order.
+      near: near
+        ? [sql`${distance} asc nulls last`, desc(businesses.ratingCount)]
+        : [desc(businesses.ratingCount), desc(businesses.createdAt)],
     }[query.sort];
 
     const base = () =>
@@ -112,6 +125,7 @@ export class PublicProvidersService {
           categoryName: categories.name,
           minPrice: priced.minPrice,
           minDuration: priced.minDuration,
+          distanceKm: distance,
         })
         .from(businesses)
         .innerJoin(priced, eq(priced.businessId, businesses.id))
@@ -151,6 +165,7 @@ export class PublicProvidersService {
           r.minPrice,
           hours.get(r.business.id),
           free.get(r.business.id),
+          r.distanceKm,
         ),
       ),
       total: counted[0]?.total ?? 0,
@@ -232,6 +247,7 @@ function toListItem(
   minPriceSantim: number,
   hours: HourSpan = { openTime: null, closeTime: null },
   nextFree: Date | null = null,
+  distanceKm: number | null = null,
 ): ProviderListItem {
   return {
     id: b.id,
@@ -248,6 +264,7 @@ function toListItem(
     openTime: hours.openTime,
     closeTime: hours.closeTime,
     nextFreeAt: nextFree?.toISOString() ?? null,
+    distanceKm: distanceKm === null ? null : Math.round(distanceKm * 10) / 10,
     slug: b.slug,
   };
 }

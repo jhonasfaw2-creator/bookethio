@@ -59,6 +59,8 @@ export function toMyBusiness(
     customCategory: b.customCategory,
     location: b.location,
     fullAddress: b.fullAddress,
+    coords:
+      b.latitude !== null && b.longitude !== null ? { lat: b.latitude, lng: b.longitude } : null,
     status: b.status,
     ratingAvg: b.ratingAvg,
     ratingCount: b.ratingCount,
@@ -232,6 +234,8 @@ export class BusinessService {
           phone,
           location: body.location,
           fullAddress: blankToNull(body.fullAddress),
+          latitude: body.coords?.lat ?? null,
+          longitude: body.coords?.lng ?? null,
           description: blankToNull(body.description),
           createdAt: now,
           updatedAt: now,
@@ -285,6 +289,10 @@ export class BusinessService {
       ...(body.phone !== undefined && { phone: requirePhone(body.phone) }),
       ...(body.location !== undefined && { location: body.location }),
       ...(body.fullAddress !== undefined && { fullAddress: blankToNull(body.fullAddress) }),
+      ...(body.coords !== undefined && {
+        latitude: body.coords?.lat ?? null,
+        longitude: body.coords?.lng ?? null,
+      }),
       ...(body.description !== undefined && { description: blankToNull(body.description) }),
       ...(body.cancellationPolicy !== undefined && {
         cancellationPolicy: blankToNull(body.cancellationPolicy),

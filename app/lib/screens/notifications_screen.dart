@@ -80,9 +80,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final unread = _items.where((item) => !item.isRead).length;
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Notifications'),
+      backgroundColor: AppColors.surface,
+      appBar: BotaAppBar(
+        title: 'Notifications',
         actions: [
           if (unread > 0)
             TextButton(

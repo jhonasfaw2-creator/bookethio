@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/bota_icons.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
 import '../widgets/provider_widgets.dart';
 import '../widgets/section_empty_widget.dart';
+import '../widgets/settings_parts.dart';
 
 /// The business's calendar: a strip of the next days and the real bookings
 /// on the chosen one. Everything shown comes from [days], which the shell
@@ -37,17 +39,14 @@ class ProviderCalendarScreen extends StatelessWidget {
         day?.sortedAppointments ?? const <ProviderAppointmentModel>[];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Calendar', style: AppTypography.titleLarge),
+      backgroundColor: AppColors.surface,
+      appBar: BotaAppBar(
+        title: 'Calendar',
         actions: <Widget>[
           TextButton.icon(
             onPressed: onManageHours,
-            icon: const Icon(Icons.schedule_rounded, size: 18),
-            label: const Text('Opening hours'),
+            icon: const Icon(BotaIcons.clock, size: 18),
+            label: const Text('Hours'),
           ),
         ],
       ),

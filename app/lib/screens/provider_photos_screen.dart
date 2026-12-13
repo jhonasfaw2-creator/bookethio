@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../services/api_client.dart';
+import '../widgets/settings_parts.dart';
 
 /// The server keeps up to 8 gallery photos per business.
 const int galleryMax = 8;
@@ -91,9 +92,9 @@ class _ProviderPhotosScreenState extends State<ProviderPhotosScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Photos'),
+      backgroundColor: AppColors.surface,
+      appBar: BotaAppBar(
+        title: 'Photos',
         bottom: _busy
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(2),

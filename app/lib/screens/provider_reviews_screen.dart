@@ -6,6 +6,7 @@ import '../models/review_model.dart';
 import '../services/api_client.dart';
 import '../widgets/section_empty_widget.dart';
 import '../widgets/section_error_widget.dart';
+import '../widgets/settings_parts.dart';
 
 /// The business's reviews, each with a Reply button until it has replied.
 /// Data comes in through [loadReviews] and [onReply] so the screen can be
@@ -72,7 +73,7 @@ class _ProviderReviewsScreenState extends State<ProviderReviewsScreen> {
     final List<ReviewModel>? reviews = _reviews;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Reviews')),
+      appBar: const BotaAppBar(title: 'Reviews'),
       body: _error != null
           ? SectionErrorWidget(message: _error!, onRetry: _load)
           : reviews == null

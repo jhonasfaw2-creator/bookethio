@@ -384,3 +384,64 @@ class _ChoiceRow<T> extends StatelessWidget {
     ),
   );
 }
+
+/// The header for pages opened from a tab: the round back button, the title
+/// in bold on the left, white with no shadow, and a hairline once the page
+/// scrolls under it. Replaces Material's default AppBar on BOTA pages.
+class BotaAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const BotaAppBar({super.key, required this.title, this.actions, this.bottom});
+
+  final String title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(64 + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final bool canPop = Navigator.of(context).canPop();
+    return AppBar(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      foregroundColor: AppColors.textPrimary,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 64,
+      automaticallyImplyLeading: false,
+      leadingWidth: canPop ? 68 : 0,
+      leading: canPop
+          ? Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Center(
+                child: AuthBackButton(
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+              ),
+            )
+          : null,
+      centerTitle: false,
+      titleSpacing: canPop ? 6 : 20,
+      title: Semantics(
+        header: true,
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.titleLarge.copyWith(
+            fontSize: 22,
+            height: 28 / 22,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.textPrimary,
+          ),
+        ),
+      ),
+      actions: actions,
+      bottom: bottom,
+      notificationPredicate: (ScrollNotification n) => n.depth == 0,
+      shape: const Border(bottom: BorderSide(color: Colors.transparent)),
+    );
+  }
+}

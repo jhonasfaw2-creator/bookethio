@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../widgets/settings_parts.dart';
 
 /// The business's booking link and its QR code (BOTA decision 29): copy it,
 /// share it to Telegram or WhatsApp, or show the code at the counter.
@@ -42,7 +43,7 @@ class ShareLinkScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your booking link')),
+      appBar: const BotaAppBar(title: 'Your booking link'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
         children: <Widget>[

@@ -15,6 +15,7 @@ import '../services/auth_service.dart';
 import '../services/photo_picker.dart';
 import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
+import '../widgets/settings_parts.dart';
 import '../widgets/app_page_route.dart';
 import '../services/customer_api.dart';
 import '../services/notification_api.dart';
@@ -453,22 +454,31 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
                 SearchScreen(
                   key: ValueKey(_searchCategoryId),
                   initialCategoryId: _searchCategoryId,
+                  onClose: () => setState(() => _index = 0),
                   onOpenProvider: (provider) =>
                       _pushProviderProfile(context, provider),
                 ),
                 if (session == null || session.isNewUser)
                   Scaffold(
-                    backgroundColor: AppColors.background,
-                    appBar: AppBar(
-                      title: Text(isAmharic ? 'ቦታ ማስያዣ' : 'Bookings'),
-                    ),
-                    body: SignInPrompt(
-                      icon: Icons.event_note_outlined,
-                      title: 'Your bookings live here',
-                      message:
-                          'Sign in to see, move or cancel your bookings. Just your '
-                          'phone number: no password.',
-                      onSignIn: _signIn,
+                    backgroundColor: AppColors.surface,
+                    body: SafeArea(
+                      bottom: false,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+                        children: <Widget>[
+                          SettingsTitle(isAmharic ? 'ቦታ ማስያዣ' : 'Bookings'),
+                          const SizedBox(height: 20),
+                          SignInPrompt(
+                            compact: true,
+                            title: 'Your bookings live here',
+                            message:
+                                'Sign in to see, move or cancel your '
+                                'bookings. Just your phone number, no '
+                                'password.',
+                            onSignIn: _signIn,
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 else

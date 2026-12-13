@@ -582,8 +582,8 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.surface,
-    appBar: AppBar(
-      title: const Text('Services'),
+    appBar: BotaAppBar(
+      title: 'Services',
       actions: <Widget>[
         if (widget.onAdd != null)
           TextButton.icon(

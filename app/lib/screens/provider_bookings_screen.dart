@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/app_typography.dart';
 import '../models/provider_booking_rules.dart';
 import '../models/provider_models.dart';
 import '../services/api_client.dart';
 import '../widgets/provider_appointment_card.dart';
+import '../widgets/settings_parts.dart';
 
 /// Signature of the shell's status change: sends it and returns the
 /// server's version of the booking.
@@ -82,27 +84,21 @@ class _ProviderBookingsScreenState extends State<ProviderBookingsScreen>
   Widget build(BuildContext context) {
     final groups = {for (final g in ProviderBookingGroup.values) g: _in(g)};
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text(
-          'Bookings',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
+      backgroundColor: AppColors.surface,
+      appBar: BotaAppBar(
+        title: 'Bookings',
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          labelColor: AppColors.primary,
+          labelColor: AppColors.textPrimary,
           unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
+          indicatorColor: AppColors.textPrimary,
+          indicatorWeight: 2,
+          dividerColor: AppColors.border,
+          labelStyle: AppTypography.labelLarge.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
           tabs: [
             for (final g in ProviderBookingGroup.values)
               Tab(text: '${g.label} (${groups[g]!.length})'),

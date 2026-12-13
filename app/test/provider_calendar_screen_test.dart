@@ -86,7 +86,7 @@ void main() {
   ) async {
     var opened = false;
     await _show(tester, onManageHours: () => opened = true);
-    await tester.tap(find.text('Opening hours'));
+    await tester.tap(find.text('Hours'));
     expect(opened, isTrue);
   });
 }

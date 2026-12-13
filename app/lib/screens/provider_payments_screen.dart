@@ -177,7 +177,7 @@ class _ProviderPaymentsScreenState extends State<ProviderPaymentsScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Deposits and payouts')),
+        appBar: const BotaAppBar(title: 'Deposit and payout'),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: <Widget>[

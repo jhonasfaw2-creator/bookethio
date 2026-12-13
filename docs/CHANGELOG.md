@@ -4,6 +4,8 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**Directions to the exact spot.** Every Directions button (business page, booking, You're booked, card menu) now opens Google Maps navigation to the business's pinned spot (Maps URLs `dir/?api=1&destination=lat,lng`), and falls back to the name and address only when a business hasn't pinned. Owners set the pin two ways: "I'm at my business now" (phone GPS) or "Paste a Google Maps link" (Share › Copy link in Google Maps). The server reads the spot from the link (`lib/maps-link.ts`: the place pin `!3d…!4d…`, `?q=`, the map centre, or plain "lat, lng") and follows short `maps.app.goo.gl` links one redirect at a time, only on Google's map hosts.
+
 **Pre-launch pass (owner's list, steps 1 to 8).**
 - **Push:** the app now registers with the standard Firebase token (the newer installation-ID mode failed on the A06 and blocked the token); the server sends to either kind of address. On the A06 the phone still couldn't reach Firebase Installations ("service unavailable"), which points to the phone's network (Private DNS, VPN or data saver); to check on the phone.
 - **Search** redrawn from the approved Home prototype: recent searches, quick filters (Near me, Free today, Top rated, Under ETB 500), a Browse grid of glass icons and compact result rows. Every business page and admin page now has the BOTA header (round back button, bold title).

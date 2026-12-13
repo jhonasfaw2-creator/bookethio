@@ -179,7 +179,9 @@ Demo: board "Foundations" on the canvas.
 
 Phosphor (MIT license, Flutter package `phosphor_flutter`) is the open-source set closest to SF Symbols. It has 6 weights, one drawing style across 1,000+ icons, and a filled version of each icon for selected states. Apple's SF Symbols can't be used, because their license only allows Apple platforms. Two or three BOTA-specific icons (deposit, booking check) will be drawn to match.
 
-### First launch: splash and welcome film (approved 2026-12-11)
+### First launch: splash and welcome film (approved 2026-12-11, built 2026-12-13)
+
+Built in `lib/screens/launch/` (`welcome_film.dart`, `launch_gate.dart`, `launch_mark.dart`, `film_time.dart`). The film is a pure function of time on a 390 × 844 frame scaled to the phone. Changes from the prototype: "Paid" and "Confirmed" are violet, not teal (three-colour rule); business cards use the category glass icons and drop the distance; the subtitle says "Barbers, salons, clinics, car care and more". Sign-in (phone, code, name) was redrawn with it in `widgets/auth_widgets.dart`.
 
 **Evidence behind the choice:**
 - **Swipe-through tutorial cards don't help.** In Nielsen Norman Group's test (70 people, 4 apps), people who skipped them did slightly better (94% task success against 91%) and rated the apps easier.

@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**95% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
+**96% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[███████████████████░]  95%
+[███████████████████░]  96%
 ```
 
 | Phase | Work | Status |
@@ -21,7 +21,7 @@ Any business can join and is listed right away. No trade license is needed; veri
 | 1 | Chair count, browsing without an account, reminders, cancellation policy, push notifications | ✅ 2026-12-11 |
 | 2 | Deposits through Chapa (BOTA keeps 10%), refunds, no-show disputes, payments admin | ✅ 2026-12-11 |
 | 3 | Share links and QR codes, real SMS (AfroMessage) | ✅ 2026-12-11 |
-| 4 | Hosting, UI/UX from scratch, iOS build, store submission | ⏳ UI redesign: design basics ✅, Home ✅, booking flow ✅, Bookings tab ✅, provider side ✅, server additions: Other, premium, earnings and next free time ✅ (distance after launch), then hosting |
+| 4 | Hosting, UI/UX from scratch, iOS build, store submission | ⏳ UI redesign: design basics ✅, Home ✅, booking flow ✅, Bookings tab ✅, provider side ✅, server additions: Other, premium, earnings and next free time ✅ (distance after launch), splash, welcome film and sign-in ✅, then hosting |
 | 5 | After launch: referrals, loyalty, group booking | ⏳ |
 
 Postponed: Amharic on every screen (the app launches in English), and paying through telebirr without Chapa (needs merchant credentials).
@@ -76,7 +76,7 @@ Tests:
 
 ```bash
 cd backend && pnpm test               # 556 tests, real PostgreSQL in Docker
-cd app && flutter test                # 210 tests
+cd app && flutter test                # 220 tests
 ```
 
 ## Documents

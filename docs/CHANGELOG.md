@@ -4,6 +4,14 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-13
 
+**First launch and sign-in (UI redesign).** Follows the approved first-launch film (2026-12-11).
+- **Launch screen:** plain BOTA violet on Android (including Android 12+, where the system icon is hidden) and iOS, so the hand-over to the app can't be seen.
+- **Welcome film**, first launch only and signed out: the Ribbon B writes itself, "Bota" rises, the loop unrolls into a ribbon that pulls the screen from violet to white, and one continuous shot goes from finding a place to picking Friday 10:30, paying the deposit and "Confirmed". It loops from the unfurl. "Explore BOTA" opens the app as a guest; "Sign in" opens sign-in on top of it. Built in Flutter code with one clock and the prototype's timings, curves and springs; haptics on the first pass only; Reduce motion turns every move into a 150 ms fade with no ribbon. The prototype's teal "Paid" and "Confirmed" became violet (three-colour rule).
+- **Returning users:** the mark writes itself and the violet lifts away over the home screen that loaded underneath, in under 2 seconds.
+- **Sign-in screens redrawn:** a round back button, one big title, the phone number in the grouped outline with "+251" fixed and digits shown in threes (a pasted 0 or 251 is dropped), and the violet pill. The code is one field shown as six boxes, so pasting and SMS autofill work; a wrong code shakes, turns red and clears. "Wrong number? Change it", a countdown to "Send a new one", and the pen loader while checking. The name screen uses the same field.
+- The Sora font (SIL OFL) is bundled for the wordmark.
+- 10 new tests; 220 app tests pass.
+
 **Server additions (step 6), part 2: next free time.**
 - Every business in `GET /providers` and on its page now has `nextFreeAt`: the first time in the next 7 days a customer could book its shortest service. The server works it out with the same rules as the booking calendar: opening hours, the break, days off, an hour's notice, bookings already made and how many chairs there are. It is null when the business is full all week, closed or not taking bookings.
 - One list request loads hours, days off and bookings for every business on the page in three queries.

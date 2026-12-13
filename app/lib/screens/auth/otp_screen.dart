@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../design_system/app_colors.dart';
+import '../../design_system/app_motion.dart';
+import '../../design_system/widgets/pen_loader.dart';
 import '../../models/auth_models.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_widgets.dart';
@@ -118,8 +120,8 @@ class _OtpScreenState extends State<OtpScreen> {
         SnackBar(
           content: Text(
             mockDelivery
-                ? 'Development OTP printed in the backend terminal.'
-                : 'A new code was sent to your phone.',
+                ? 'A new code is in the server log.'
+                : 'We sent a new code.',
           ),
           duration: Duration(seconds: 2),
         ),
@@ -128,8 +130,7 @@ class _OtpScreenState extends State<OtpScreen> {
       if (!mounted) return;
       setState(() {
         _resending = false;
-        _errorMessage =
-            'Could not send a new code. Please try again in a moment.';
+        _errorMessage = 'We couldn\'t send a new code. Try again in a moment.';
         _errorKind = OtpErrorKind.network;
       });
     }
@@ -141,35 +142,53 @@ class _OtpScreenState extends State<OtpScreen> {
     super.dispose();
   }
 
+  /// "+251 911 234 567".
+  String get _shownPhone {
+    final String p = widget.phoneE164;
+    if (!p.startsWith('+251') || p.length != 13) return p;
+    return '+251 ${groupPhoneDigits(p.substring(4))}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final maskedPhone = widget.phoneE164.length >= 6
-        ? '${widget.phoneE164.substring(0, 7)}••••'
-              '${widget.phoneE164.substring(widget.phoneE164.length - 2)}'
-        : widget.phoneE164;
-
+    const TextStyle small = TextStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      color: AppColors.textSecondary,
+    );
+    final bool canResend = _cooldown <= 0 && !_resending;
     return AuthScaffold(
       showBack: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AuthTitle(
-            title: 'Enter the 6-digit code',
+            title: 'Enter the code',
             subtitle: widget.mockDelivery
-                ? 'Development mode: the OTP is printed in the backend terminal. It is valid for 2 minutes.'
-                : 'Check your SMS. The code is valid for 2 minutes.',
+                ? 'Test mode: no text message is sent. The code is in the '
+                      'server log. It works for 2 minutes.'
+                : 'We texted a 6-digit code to $_shownPhone. It works for '
+                      '2 minutes.',
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Sent to $maskedPhone',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _verifying ? null : () => Navigator.maybePop(context),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: AppColors.textPrimary,
+            ),
+            child: const Text(
+              'Wrong number? Change it',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
-          const SizedBox(height: 28),
-
+          const SizedBox(height: 20),
           OtpInput(
             enabled: !_verifying,
             hasError:
@@ -188,105 +207,61 @@ class _OtpScreenState extends State<OtpScreen> {
               }
             },
           ),
-
-          if (_verifying) ...[
-            const SizedBox(height: 20),
-            const Row(
-              children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.primary,
+          const SizedBox(height: 20),
+          AnimatedSwitcher(
+            duration: AppMotion.durationOf(context, AppMotion.base),
+            child: _verifying
+                ? const Row(
+                    key: ValueKey<String>('checking'),
+                    children: [
+                      PenLoader(size: 22, semanticsLabel: 'Checking the code'),
+                      SizedBox(width: 10),
+                      Text('Checking the code…', style: small),
+                    ],
+                  )
+                : _errorMessage != null
+                ? AuthBanner(
+                    key: const ValueKey<String>('error'),
+                    message: _errorMessage!,
+                    kind: _errorKind == OtpErrorKind.expired
+                        ? AuthBannerKind.warning
+                        : AuthBannerKind.error,
+                  )
+                : Row(
+                    key: const ValueKey<String>('resend'),
+                    children: [
+                      const Text('No code?', style: small),
+                      const SizedBox(width: 6),
+                      if (canResend)
+                        TextButton(
+                          onPressed: _resend,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 40),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            foregroundColor: AppColors.textPrimary,
+                          ),
+                          child: const Text(
+                            'Send a new one',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        )
+                      else
+                        Text(
+                          _resending
+                              ? 'Sending…'
+                              : 'Send a new one in 0:${_cooldown.toString().padLeft(2, '0')}',
+                          style: small.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                SizedBox(width: 10),
-                Text(
-                  'Verifying...',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
-
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 20),
-            AuthBanner(
-              message: _errorMessage!,
-              kind: _errorKind == OtpErrorKind.expired
-                  ? AuthBannerKind.warning
-                  : AuthBannerKind.error,
-            ),
-          ],
-
-          const SizedBox(height: 28),
-
-          Row(
-            children: [
-              const Text(
-                'Didn\'t get a code?',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-              ),
-              const SizedBox(width: 6),
-              TextButton(
-                onPressed: (_cooldown == 0 && !_resending) ? _resend : null,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  _resending
-                      ? 'Sending...'
-                      : _cooldown > 0
-                      ? 'Resend in ${_cooldown}s'
-                      : 'Resend code',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: (_cooldown == 0 && !_resending)
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
           ),
-          if (widget.mockDelivery) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.infoSoft,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.tips_and_updates_outlined,
-                    size: 18,
-                    color: AppColors.onInfoSoft,
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Test mode: no SMS was sent. Ask the BookEthio team for the code.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.onInfoSoft,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

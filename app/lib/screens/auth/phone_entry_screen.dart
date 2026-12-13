@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design_system/app_colors.dart';
+import '../../design_system/bota_icons.dart';
 import '../../services/auth_service.dart';
 import '../../services/api_client.dart';
 import '../../services/links.dart';
@@ -41,8 +42,7 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
     if (local.length != 9 ||
         !(local.startsWith('9') || local.startsWith('7'))) {
       setState(
-        () => _error =
-            'Enter a valid Ethiopian mobile number (9 digits, starting with 9 or 7).',
+        () => _error = 'Enter the 9 digits after +251. They start with 9 or 7.',
       );
       return;
     }
@@ -89,10 +89,15 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const TextStyle small = TextStyle(
+      fontSize: 13,
+      height: 18 / 13,
+      color: AppColors.textSecondary,
+    );
     return AuthScaffold(
       showBack: true,
       footer: AuthPrimaryButton(
-        label: 'Send Code',
+        label: 'Send code',
         loading: _sending,
         onPressed: _isValid && !_sending ? _continue : null,
       ),
@@ -100,67 +105,57 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AuthTitle(
-            title: widget.reason ?? 'Enter your phone',
+            title: widget.reason ?? 'What\'s your number?',
             subtitle:
-                'We\'ll send a 6-digit code to verify your number. Standard SMS rates may apply.',
+                'We\'ll text you a 6-digit code. No password to remember.',
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
           EthiopianPhoneField(
             controller: _phoneCtrl,
             errorText: _error,
             enabled: !_sending,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-              setState(() {});
+            onSubmitted: (_) {
+              if (_isValid && !_sending) _continue();
             },
+            onChanged: (_) => setState(() => _error = null),
           ),
-          const SizedBox(height: 16),
-          Row(
+          const SizedBox(height: 14),
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.lock_outline_rounded,
-                size: 16,
-                color: AppColors.textSecondary,
+              Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  BotaIcons.lockSimpleFill,
+                  size: 15,
+                  color: AppColors.textSecondary,
+                ),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Your number stays private. We only use it for booking confirmations.',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                    height: 1.4,
-                  ),
+                  'Businesses see your number only when you book with them.',
+                  style: small,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          // Consent at the moment an account is made (it used to sit on the
-          // welcome screen, which guests no longer see).
+          // Consent at the moment an account is made.
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
-                'By continuing you agree to the ',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
+              const Text('By continuing you agree to the ', style: small),
               _LegalLink(
                 label: 'Terms of Service',
                 onTap: () => openLink(context, legalUri('terms')),
               ),
-              const Text(
-                ' and ',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
+              const Text(' and ', style: small),
               _LegalLink(
                 label: 'Privacy Policy',
                 onTap: () => openLink(context, legalUri('privacy')),
               ),
-              const Text(
-                '.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
+              const Text('.', style: small),
             ],
           ),
         ],
@@ -184,8 +179,8 @@ class _LegalLink extends StatelessWidget {
         child: Text(
           label,
           style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.primary,
+            fontSize: 13,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
             decoration: TextDecoration.underline,
           ),

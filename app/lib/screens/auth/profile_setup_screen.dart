@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../design_system/app_colors.dart';
 import '../../models/auth_models.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_widgets.dart';
+import '../../design_system/widgets/grouped_fields.dart';
 import '../root_shell.dart';
 import '../admin/admin_root_shell.dart';
 import '../provider_onboarding_screen.dart';
@@ -36,6 +36,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   bool _saving = false;
 
   bool get _canContinue => _nameCtrl.text.trim().length >= 2;
+
+  @override
+  void initState() {
+    super.initState();
+    // Typing clears an earlier error and wakes the button.
+    _nameCtrl.addListener(() => setState(() => _nameError = null));
+  }
 
   Future<void> _finish() async {
     final name = _nameCtrl.text.trim();
@@ -114,84 +121,30 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AuthTitle(
+          const AuthTitle(
             title: 'What\'s your name?',
             subtitle:
                 'So businesses know who\'s coming. You can change it any time.',
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
 
-          const Text(
-            'Your name',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: AppColors.textPrimary,
-            ),
+          GroupedFields(
+            errorText: _nameError,
+            fields: [
+              GroupedField(
+                label: 'Your name',
+                controller: _nameCtrl,
+                hint: widget.accountType == AccountType.provider
+                    ? 'e.g. Selam Barbershop'
+                    : 'e.g. Selam Tesfaye',
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.name],
+                onSubmitted: (_) {
+                  if (_canContinue && !_saving) _finish();
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _nameCtrl,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) {
-              if (_nameError != null) {
-                setState(() => _nameError = null);
-              }
-              setState(() {});
-            },
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textPrimary,
-            ),
-            decoration: InputDecoration(
-              hintText: widget.accountType == AccountType.provider
-                  ? 'e.g. Selam Barbershop'
-                  : 'e.g. Selam Tesfaye',
-              hintStyle: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textPlaceholder,
-              ),
-              filled: true,
-              fillColor: AppColors.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 16,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: _nameError == null
-                      ? AppColors.border
-                      : AppColors.error,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: _nameError == null
-                      ? AppColors.primary
-                      : AppColors.error,
-                  width: 1.6,
-                ),
-              ),
-            ),
-          ),
-          if (_nameError != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              _nameError!,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.error,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -53,6 +53,15 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Release signing key (Android).
 - [ ] iOS build on a borrowed or rented Mac (or Codemagic), and Apple submission.
 
+## Owner's new areas (asked 2026-12-14)
+
+- [x] Walk-ins (appointments and walk-ins).
+- [x] Customer list with visit history and notes (customer relationships).
+- [ ] Staff: profiles, each person's services and hours, choosing a stylist, staff sign-in.
+- [ ] Live queue: join from home, place and wait time, "you're next".
+- [ ] Reports and money: full revenue including pay-at-shop, by service, staff and day, busy hours, expenses, export.
+- [ ] Growth: come-back reminders, loyalty, referrals, offers.
+
 ## Postponed
 
 - **Amharic on every screen.** The app launches in English, and the language switch stays for later.

@@ -2,6 +2,12 @@
 
 What was built and tested, by date. Newest first. Decision numbers refer to [ENGINEERING-PRINCIPLES.md](ENGINEERING-PRINCIPLES.md).
 
+## 2026-12-14
+
+**Walk-ins and customers (first of the owner's five new areas).**
+- **Walk-ins:** Today has a Walk-in button: service, now or later today, optional name and phone. The walk-in takes a free seat (the same seat rule as online bookings), so nobody books that time online; a full house is refused. Walk-ins show "walk-in" and stay out of the owner's own bookings; only a walk-in who gave a number gets reminders.
+- **Customers:** Business › Customers lists everyone who booked or walked in with a number, one entry per phone, with visits, spend, no-shows, last and next visit, the full history, a Call button and a private note.
+
 ## 2026-12-13
 
 **Store listing and server checks.**

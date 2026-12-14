@@ -78,7 +78,7 @@ class ProviderCalendarScreen extends StatelessWidget {
             child: appointments.isEmpty
                 ? const Center(
                     child: SectionEmptyWidget(
-                      icon: Icons.event_available_outlined,
+                      icon: BotaIcons.calendarCheck,
                       title: 'No bookings this day',
                       message: 'New bookings show up here as customers book.',
                     ),

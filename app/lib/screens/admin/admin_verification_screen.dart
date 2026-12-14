@@ -8,6 +8,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminVerificationScreen extends StatefulWidget {
   const AdminVerificationScreen({super.key});
@@ -163,7 +164,7 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen> {
         if (rows.isEmpty) {
           return const AdminEmptyState(
             message: 'All caught up! No pending verifications.',
-            icon: Icons.verified_rounded,
+            icon: BotaIcons.sealCheckFill,
           );
         }
         return ListView.separated(
@@ -205,7 +206,7 @@ class _VerificationCard extends StatelessWidget {
             const CircleAvatar(
               backgroundColor: AppColors.warningSoft,
               child: Icon(
-                Icons.storefront_rounded,
+                BotaIcons.storefrontFill,
                 color: AppColors.onWarningSoft,
               ),
             ),
@@ -247,7 +248,7 @@ class _VerificationCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: onDetails,
-            icon: const Icon(Icons.visibility_outlined),
+            icon: const Icon(BotaIcons.eyeFill),
             label: const Text('Review full application'),
           ),
         ),
@@ -257,7 +258,7 @@ class _VerificationCard extends StatelessWidget {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: onReject,
-                icon: const Icon(Icons.close, color: AppColors.error),
+                icon: const Icon(BotaIcons.x, color: AppColors.error),
                 label: const Text('Reject'),
               ),
             ),
@@ -265,7 +266,7 @@ class _VerificationCard extends StatelessWidget {
             Expanded(
               child: FilledButton.icon(
                 onPressed: onApprove,
-                icon: const Icon(Icons.check),
+                icon: const Icon(BotaIcons.check),
                 label: const Text('Approve'),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../design_system/bota_icons.dart';
 
 /// A photo the person chose, ready to upload.
 typedef PickedPhoto = ({List<int> bytes, String filename});
@@ -16,12 +17,12 @@ Future<PickedPhoto?> pickPhoto(BuildContext context) async {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(BotaIcons.camera),
             title: const Text('Take a photo'),
             onTap: () => Navigator.of(context).pop(ImageSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(BotaIcons.imageFill),
             title: const Text('Choose from your photos'),
             onTap: () => Navigator.of(context).pop(ImageSource.gallery),
           ),

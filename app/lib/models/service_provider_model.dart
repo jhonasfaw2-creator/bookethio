@@ -4,6 +4,7 @@ import 'json_utils.dart';
 import 'package:flutter/material.dart';
 
 import 'category_model.dart';
+import '../design_system/bota_icons.dart';
 
 /// A local service provider shown on Home, Search results, and detail screens.
 @immutable
@@ -218,7 +219,7 @@ final class ServiceProviderModel {
         id: (json['categoryId'] as String?) ?? 'other',
         titleEn: (json['categoryName'] as String?) ?? 'Business',
         titleAm: (json['categoryName'] as String?) ?? '',
-        icon: Icons.storefront_outlined,
+        icon: BotaIcons.storefrontFill,
       ),
       distanceKm: (json['distanceKm'] as num?)?.toDouble(),
       loyaltyEvery:
@@ -260,7 +261,7 @@ final class ServiceProviderModel {
         id: (json['categoryId'] as String?) ?? 'other',
         titleEn: (json['categoryName'] as String?) ?? 'Business',
         titleAm: (json['categoryName'] as String?) ?? '',
-        icon: Icons.storefront_outlined,
+        icon: BotaIcons.storefrontFill,
       ),
       description: json['description'] as String?,
       phone: json['phone'] as String?,

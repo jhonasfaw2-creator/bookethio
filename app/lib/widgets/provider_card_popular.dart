@@ -4,6 +4,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/service_provider_model.dart';
 import 'verified_badge.dart';
+import '../design_system/bota_icons.dart';
 
 /// Horizontally scrollable "popular" provider card (§19.1 nearby rail).
 ///
@@ -50,7 +51,7 @@ class ProviderCardPopular extends StatelessWidget {
                   child:
                       (provider.imageUrl == null || provider.imageUrl!.isEmpty)
                       ? Icon(
-                          Icons.image_outlined,
+                          BotaIcons.imageFill,
                           size: 32,
                           color: AppColors.textPlaceholder,
                         )
@@ -60,7 +61,7 @@ class ProviderCardPopular extends StatelessWidget {
                           // Decorative: the card's text carries the meaning.
                           excludeFromSemantics: true,
                           errorBuilder: (_, _, _) => Icon(
-                            Icons.image_outlined,
+                            BotaIcons.imageFill,
                             size: 32,
                             color: AppColors.textPlaceholder,
                           ),
@@ -110,7 +111,7 @@ class ProviderCardPopular extends StatelessWidget {
                       child: Row(
                         children: <Widget>[
                           const Icon(
-                            Icons.star_rounded,
+                            BotaIcons.starFill,
                             size: 16,
                             color: AppColors.star,
                           ),

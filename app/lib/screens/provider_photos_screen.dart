@@ -4,6 +4,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../services/api_client.dart';
 import '../widgets/settings_parts.dart';
+import '../design_system/bota_icons.dart';
 
 /// The server keeps up to 8 gallery photos per business.
 const int galleryMax = 8;
@@ -122,7 +123,7 @@ class _ProviderPhotosScreenState extends State<ProviderPhotosScreen> {
               child: _Photo(
                 url: _cover,
                 emptyLabel: 'Add a cover photo',
-                emptyIcon: Icons.add_photo_alternate_outlined,
+                emptyIcon: BotaIcons.plusCircleFill,
               ),
             ),
           ),
@@ -160,7 +161,7 @@ class _ProviderPhotosScreenState extends State<ProviderPhotosScreen> {
                         visualDensity: VisualDensity.compact,
                         iconSize: 16,
                         onPressed: _busy ? null : () => _remove(url),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(BotaIcons.x),
                       ),
                     ),
                   ],
@@ -173,7 +174,7 @@ class _ProviderPhotosScreenState extends State<ProviderPhotosScreen> {
                   child: const _Photo(
                     url: null,
                     emptyLabel: 'Add',
-                    emptyIcon: Icons.add_rounded,
+                    emptyIcon: BotaIcons.plus,
                   ),
                 ),
             ],
@@ -203,7 +204,7 @@ class _Photo extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Icon(
-            emptyIcon ?? Icons.image_outlined,
+            emptyIcon ?? BotaIcons.imageFill,
             color: AppColors.textSecondary,
           ),
           if (emptyLabel != null)

@@ -4,6 +4,7 @@ import 'json_utils.dart';
 import 'package:flutter/material.dart';
 
 import 'category_model.dart';
+import '../design_system/bota_icons.dart';
 
 /// Lifecycle of a customer appointment as seen by the business.
 ///
@@ -242,7 +243,7 @@ final class ProviderBusinessModel {
         id: json['categoryId'] as String,
         titleEn: json['categoryName'] as String? ?? 'Business',
         titleAm: json['categoryNameAm'] as String? ?? '',
-        icon: Icons.storefront_outlined,
+        icon: BotaIcons.storefrontFill,
       ),
       area: json['location'] as String? ?? '',
       isVerified: (json['status'] as String? ?? 'PENDING') == 'APPROVED',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import 'section_header.dart';
+import '../design_system/bota_icons.dart';
 
 /// The platform's rule, the same for every business. The server enforces it:
 /// a customer can cancel or move a booking until it starts.
@@ -42,7 +43,7 @@ class CancellationPolicySection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const Icon(
-                      Icons.event_available_outlined,
+                      BotaIcons.calendarCheck,
                       size: 20,
                       color: AppColors.success,
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 
 /// Recoverable, screen/section-level error state (§18.2/§18.3).
 ///
@@ -74,7 +75,7 @@ class _BannerError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.error_outline, size: 20, color: AppColors.error),
+          const Icon(BotaIcons.warningCircle, size: 20, color: AppColors.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -131,7 +132,7 @@ class _FullError extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: const Icon(
-                Icons.wifi_off,
+                BotaIcons.wifiSlashFill,
                 size: 32,
                 color: AppColors.error,
               ),

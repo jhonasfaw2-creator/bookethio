@@ -445,3 +445,140 @@ class BotaAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
+
+/// The text-field look used across BOTA (the grouped-field outline as a
+/// single field): white, 14 px corners, a grey hairline, an ink ring when
+/// focused, red when wrong. For forms that need TextFormField validation.
+InputDecoration botaInput({String? hint, String? label, String? prefix}) {
+  OutlineInputBorder line(Color c, double w) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: c, width: w),
+  );
+  return InputDecoration(
+    hintText: hint,
+    labelText: label,
+    prefixText: prefix,
+    filled: true,
+    fillColor: AppColors.surface,
+    hintStyle: AppTypography.bodyLarge.copyWith(
+      color: AppColors.textPlaceholder,
+    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    border: line(AppColors.borderStrong, 1),
+    enabledBorder: line(AppColors.borderStrong, 1),
+    focusedBorder: line(AppColors.textPrimary, 2),
+    errorBorder: line(AppColors.error, 1),
+    focusedErrorBorder: line(AppColors.error, 2),
+  );
+}
+
+/// A choice pill: ink when chosen (choices are ink across the app; violet
+/// is kept for the main button).
+class InkPill extends StatelessWidget {
+  const InkPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.durationOf(
+          context,
+          const Duration(milliseconds: 160),
+        ),
+        constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.textPrimary : AppColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppColors.textPrimary : AppColors.borderStrong,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.labelLarge.copyWith(
+            color: selected ? AppColors.onPrimary : AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A field-shaped row that opens a choice (category, bank, area): the label
+/// small above, the current value, and a caret.
+class PickField extends StatelessWidget {
+  const PickField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.borderStrong),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      value ?? 'Choose',
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: value == null
+                            ? AppColors.textPlaceholder
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                BotaIcons.caretDown,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

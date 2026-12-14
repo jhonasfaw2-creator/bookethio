@@ -4,6 +4,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
 import 'verified_badge.dart';
+import '../design_system/bota_icons.dart';
 
 /// Shared building blocks for the provider (business) side of BookEthio.
 ///
@@ -351,8 +352,8 @@ class ProviderBusinessHeader extends StatelessWidget {
                 children: <Widget>[
                   Icon(
                     business.isVerified
-                        ? Icons.verified_outlined
-                        : Icons.hourglass_empty,
+                        ? BotaIcons.sealCheckFill
+                        : BotaIcons.hourglassFill,
                     size: 14,
                     color: business.isVerified
                         ? AppColors.success
@@ -397,7 +398,7 @@ class _NotificationBell extends StatelessWidget {
           onPressed: onTap,
           tooltip: 'Notifications',
           icon: const Icon(
-            Icons.notifications_outlined,
+            BotaIcons.bellFill,
             size: 24,
             color: AppColors.textPrimary,
           ),
@@ -495,7 +496,7 @@ class ProviderAppointmentTile extends StatelessWidget {
                         Row(
                           children: <Widget>[
                             const Icon(
-                              Icons.schedule_outlined,
+                              BotaIcons.clock,
                               size: 14,
                               color: AppColors.textSecondary,
                             ),

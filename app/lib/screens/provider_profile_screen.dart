@@ -1578,7 +1578,7 @@ class _EmptyBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(24),
           child: SectionEmptyWidget(
-            icon: Icons.storefront_outlined,
+            icon: BotaIcons.storefrontFill,
             title: isAmharic ? 'እስካሁን አገልግሎቶች የሉም' : 'No services yet',
             message: isAmharic
                 ? 'ንግዱ አገልግሎቶቹን ሲያስገባ እዚህ ይታያሉ።'

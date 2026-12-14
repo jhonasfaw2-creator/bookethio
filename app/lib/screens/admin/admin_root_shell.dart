@@ -13,6 +13,7 @@ import 'admin_verification_screen.dart';
 import 'admin_reports_screen.dart';
 import 'admin_settings_screen.dart';
 import '../root_shell.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminRootShell extends StatefulWidget {
   const AdminRootShell({super.key});
@@ -39,19 +40,31 @@ class _AdminRootShellState extends State<AdminRootShell> {
   }
 
   static const _destinations = <_AdminDestination>[
-    _AdminDestination('Overview', Icons.dashboard_outlined, Icons.dashboard),
-    _AdminDestination('Users', Icons.people_outline, Icons.people),
+    _AdminDestination('Overview', BotaIcons.squaresFour, BotaIcons.squaresFour),
+    _AdminDestination('Users', BotaIcons.usersFill, BotaIcons.usersFill),
     _AdminDestination(
       'Businesses',
-      Icons.storefront_outlined,
-      Icons.storefront,
+      BotaIcons.storefrontFill,
+      BotaIcons.storefrontFill,
     ),
-    _AdminDestination('Bookings', Icons.event_note_outlined, Icons.event_note),
-    _AdminDestination('Payments', Icons.payments_outlined, Icons.payments),
-    _AdminDestination('Categories', Icons.category_outlined, Icons.category),
-    _AdminDestination('Verification', Icons.verified_outlined, Icons.verified),
-    _AdminDestination('Reports', Icons.bar_chart_outlined, Icons.bar_chart),
-    _AdminDestination('Settings', Icons.settings_outlined, Icons.settings),
+    _AdminDestination(
+      'Bookings',
+      BotaIcons.calendarDotsFill,
+      BotaIcons.calendarDotsFill,
+    ),
+    _AdminDestination('Payments', BotaIcons.coinsFill, BotaIcons.coinsFill),
+    _AdminDestination('Categories', BotaIcons.tagFill, BotaIcons.tagFill),
+    _AdminDestination(
+      'Verification',
+      BotaIcons.sealCheckFill,
+      BotaIcons.sealCheckFill,
+    ),
+    _AdminDestination(
+      'Reports',
+      BotaIcons.chartBarFill,
+      BotaIcons.chartBarFill,
+    ),
+    _AdminDestination('Settings', BotaIcons.gearFill, BotaIcons.gearFill),
   ];
 
   /// In the order of [_destinations].
@@ -114,28 +127,28 @@ class _AdminRootShellState extends State<AdminRootShell> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
+            icon: Icon(BotaIcons.squaresFour),
+            selectedIcon: Icon(BotaIcons.squaresFour),
             label: 'Overview',
           ),
           NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
+            icon: Icon(BotaIcons.usersFill),
+            selectedIcon: Icon(BotaIcons.usersFill),
             label: 'Users',
           ),
           NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
+            icon: Icon(BotaIcons.storefrontFill),
+            selectedIcon: Icon(BotaIcons.storefrontFill),
             label: 'Businesses',
           ),
           NavigationDestination(
-            icon: Icon(Icons.event_note_outlined),
-            selectedIcon: Icon(Icons.event_note),
+            icon: Icon(BotaIcons.calendarDotsFill),
+            selectedIcon: Icon(BotaIcons.calendarDotsFill),
             label: 'Bookings',
           ),
           NavigationDestination(
-            icon: Icon(Icons.more_horiz),
-            selectedIcon: Icon(Icons.more_horiz),
+            icon: Icon(BotaIcons.dotsThreeFill),
+            selectedIcon: Icon(BotaIcons.dotsThreeFill),
             label: 'More',
           ),
         ],
@@ -173,7 +186,7 @@ class _AdminRootShellState extends State<AdminRootShell> {
                   ),
                 ),
                 trailing: _index == i
-                    ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                    ? const Icon(BotaIcons.check, color: AppColors.primary)
                     : null,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -235,7 +248,7 @@ class _AdminRail extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
-                      Icons.event_available_rounded,
+                      BotaIcons.calendarCheck,
                       color: AppColors.onPrimary,
                       size: 18,
                     ),
@@ -292,7 +305,7 @@ class _AdminRail extends StatelessWidget {
                       radius: 16,
                       backgroundColor: AppColors.primarySoft,
                       child: const Icon(
-                        Icons.person,
+                        BotaIcons.userFill,
                         size: 18,
                         color: AppColors.primary,
                       ),

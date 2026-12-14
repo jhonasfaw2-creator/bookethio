@@ -8,6 +8,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminCategoriesScreen extends StatefulWidget {
   const AdminCategoriesScreen({super.key});
@@ -158,7 +159,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
         IconButton(
           tooltip: 'Add category',
           onPressed: () => _edit(),
-          icon: const Icon(Icons.add),
+          icon: const Icon(BotaIcons.plus),
         ),
       ],
     ),
@@ -180,7 +181,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
         if (rows.isEmpty) {
           return const AdminEmptyState(
             message: 'No categories have been created.',
-            icon: Icons.category_outlined,
+            icon: BotaIcons.tagFill,
           );
         }
         return ListView.separated(

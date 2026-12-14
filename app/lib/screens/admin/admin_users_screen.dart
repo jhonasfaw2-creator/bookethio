@@ -6,6 +6,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -129,7 +130,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               if (rows.isEmpty) {
                 return const AdminEmptyState(
                   message: 'No users match your search.',
-                  icon: Icons.person_search_rounded,
+                  icon: BotaIcons.magnifyingGlass,
                 );
               }
               return ListView.separated(
@@ -210,7 +211,7 @@ class _UserRow extends StatelessWidget {
             ],
           )
         else
-          const Icon(Icons.lock_outline, color: AppColors.textSecondary),
+          const Icon(BotaIcons.lockSimpleFill, color: AppColors.textSecondary),
       ],
     ),
   );

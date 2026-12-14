@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 
 /// A selectable area/neighborhood, e.g. "Bole".
 @immutable
@@ -87,7 +88,11 @@ class LocationSelectorBar extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(Icons.location_on, size: 20, color: AppColors.primary),
+              const Icon(
+                BotaIcons.mapPinFill,
+                size: 20,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -99,7 +104,7 @@ class LocationSelectorBar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               const Icon(
-                Icons.keyboard_arrow_down,
+                BotaIcons.caretDown,
                 size: 20,
                 color: AppColors.textSecondary,
               ),
@@ -146,7 +151,7 @@ Future<DeliveryArea?> showAreaSheet(
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Icons.close, size: 24),
+                      icon: const Icon(BotaIcons.x, size: 24),
                       tooltip: 'Close',
                       visualDensity: VisualDensity.compact,
                     ),
@@ -164,14 +169,14 @@ Future<DeliveryArea?> showAreaSheet(
                           horizontal: 16,
                         ),
                         leading: const Icon(
-                          Icons.location_on_outlined,
+                          BotaIcons.mapPinFill,
                           size: 20,
                           color: AppColors.textSecondary,
                         ),
                         title: Text(area.name, style: AppTypography.bodyLarge),
                         trailing: area.name == areaName
                             ? const Icon(
-                                Icons.check,
+                                BotaIcons.check,
                                 size: 20,
                                 color: AppColors.primary,
                               )

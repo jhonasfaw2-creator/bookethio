@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 
 /// Empty-state section widget per design system §17.
 ///
@@ -25,7 +26,7 @@ class SectionEmptyWidget extends StatelessWidget {
   /// "Try a different area or clear your filters."
   final String? message;
 
-  /// Contextual outline icon (e.g. [Icons.storefront_outlined]).
+  /// Contextual outline icon (e.g. [BotaIcons.storefrontFill]).
   final IconData icon;
 
   /// Label for the single next action, e.g. "Clear filters".

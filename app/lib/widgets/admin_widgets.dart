@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../models/admin_models.dart';
+import '../design_system/bota_icons.dart';
 
 // =============================================================================
 // ADMIN SEARCH BAR
@@ -31,7 +32,7 @@ class AdminSearchBar extends StatelessWidget {
           color: AppColors.textPlaceholder,
         ),
         prefixIcon: const Icon(
-          Icons.search_rounded,
+          BotaIcons.magnifyingGlass,
           color: AppColors.textSecondary,
           size: 20,
         ),
@@ -377,7 +378,7 @@ class AdminEmptyState extends StatelessWidget {
   const AdminEmptyState({
     super.key,
     required this.message,
-    this.icon = Icons.inbox_rounded,
+    this.icon = BotaIcons.trayFill,
   });
 
   @override
@@ -419,7 +420,7 @@ class AdminLoadError extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(
-            Icons.cloud_off_outlined,
+            BotaIcons.cloudSlashFill,
             size: 40,
             color: AppColors.textSecondary,
           ),

@@ -5,6 +5,7 @@ import 'report_review.dart';
 import '../design_system/app_typography.dart';
 import '../models/review_model.dart';
 import 'shimmer_skeleton.dart';
+import '../design_system/bota_icons.dart';
 
 /// Reviews section for the provider profile (§19.3.6): rating summary
 /// (big score + star bar breakdown) followed by verified-customer review
@@ -136,11 +137,11 @@ class _RatingSummary extends StatelessWidget {
               const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(Icons.star_rounded, size: 16, color: AppColors.star),
-                  Icon(Icons.star_rounded, size: 16, color: AppColors.star),
-                  Icon(Icons.star_rounded, size: 16, color: AppColors.star),
-                  Icon(Icons.star_rounded, size: 16, color: AppColors.star),
-                  Icon(Icons.star_rounded, size: 16, color: AppColors.star),
+                  Icon(BotaIcons.starFill, size: 16, color: AppColors.star),
+                  Icon(BotaIcons.starFill, size: 16, color: AppColors.star),
+                  Icon(BotaIcons.starFill, size: 16, color: AppColors.star),
+                  Icon(BotaIcons.starFill, size: 16, color: AppColors.star),
+                  Icon(BotaIcons.starFill, size: 16, color: AppColors.star),
                 ],
               ),
               const SizedBox(height: 4),
@@ -252,7 +253,7 @@ class _ReviewCard extends StatelessWidget {
                         if (review.isVerifiedCustomer) ...<Widget>[
                           const SizedBox(width: 6),
                           Icon(
-                            Icons.verified_outlined,
+                            BotaIcons.sealCheckFill,
                             size: 14,
                             color: AppColors.primary,
                           ),
@@ -274,7 +275,7 @@ class _ReviewCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   const Icon(
-                    Icons.star_rounded,
+                    BotaIcons.starFill,
                     size: 16,
                     color: AppColors.star,
                   ),
@@ -357,7 +358,7 @@ class _ReviewsEmpty extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: const Icon(
-              Icons.reviews_outlined,
+              BotaIcons.starFill,
               size: 24,
               color: AppColors.textSecondary,
             ),

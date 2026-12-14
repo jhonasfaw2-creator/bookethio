@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../design_system/bota_icons.dart';
 
 /// Subtle verified checkmark badge for [ServiceProviderModel.isVerified].
 ///
@@ -37,7 +38,11 @@ class VerifiedBadge extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           padding: const EdgeInsets.all(2),
-          child: const Icon(Icons.check, size: 12, color: AppColors.onPrimary),
+          child: const Icon(
+            BotaIcons.check,
+            size: 12,
+            color: AppColors.onPrimary,
+          ),
         ),
       ),
     );

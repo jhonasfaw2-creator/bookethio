@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/admin_widgets.dart';
 import '../root_shell.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 /// The signed-in administrator and a way to sign out. Platform-wide settings
 /// have no backend yet, so none are shown.
@@ -26,7 +27,7 @@ class AdminSettingsScreen extends StatelessWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const CircleAvatar(
-                child: Icon(Icons.admin_panel_settings_outlined),
+                child: Icon(BotaIcons.shieldCheckFill),
               ),
               title: Text(session?.displayName ?? 'Administrator'),
               subtitle: Text(session?.phoneNumber ?? ''),
@@ -42,7 +43,7 @@ class AdminSettingsScreen extends StatelessWidget {
                 (Route<dynamic> route) => false,
               );
             },
-            icon: const Icon(Icons.logout),
+            icon: const Icon(BotaIcons.signOutFill),
             label: const Text('Sign out'),
           ),
         ],

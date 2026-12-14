@@ -8,6 +8,7 @@ import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../models/admin_models.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
   const AdminOverviewScreen({super.key});
@@ -61,7 +62,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               IconButton(
                 tooltip: 'Refresh dashboard',
                 icon: const Icon(
-                  Icons.refresh_rounded,
+                  BotaIcons.arrowsClockwiseFill,
                   color: AppColors.textPrimary,
                 ),
                 onPressed: _reload,
@@ -95,7 +96,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           child: AdminStatCard(
                             label: 'Total Users',
                             value: _fmt(stats.totalUsers),
-                            icon: Icons.people_outline_rounded,
+                            icon: BotaIcons.usersFill,
                             delta: '+${stats.newUsersThisWeek}',
                           ),
                         ),
@@ -104,7 +105,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           child: AdminStatCard(
                             label: 'Active Businesses',
                             value: _fmt(stats.activeBusinesses),
-                            icon: Icons.storefront_outlined,
+                            icon: BotaIcons.storefrontFill,
                             iconColor: AppColors.success,
                             delta: '+${stats.newBusinessesThisWeek}',
                           ),
@@ -114,7 +115,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           child: AdminStatCard(
                             label: 'Total Bookings',
                             value: _fmt(stats.totalBookings),
-                            icon: Icons.event_note_outlined,
+                            icon: BotaIcons.calendarDotsFill,
                             iconColor: AppColors.info,
                           ),
                         ),
@@ -123,7 +124,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           child: AdminStatCard(
                             label: 'Pending Verifications',
                             value: '${stats.pendingVerifications}',
-                            icon: Icons.verified_outlined,
+                            icon: BotaIcons.sealCheckFill,
                             iconColor: AppColors.warning,
                           ),
                         ),
@@ -144,7 +145,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   child: recentBookings.isEmpty
                       ? const AdminEmptyState(
                           message: 'No bookings have been recorded yet.',
-                          icon: Icons.event_note_outlined,
+                          icon: BotaIcons.calendarDotsFill,
                         )
                       : Column(
                           children: [
@@ -239,7 +240,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           padding: EdgeInsets.all(18),
                           child: AdminEmptyState(
                             message: 'No businesses are waiting for review.',
-                            icon: Icons.verified_rounded,
+                            icon: BotaIcons.sealCheckFill,
                           ),
                         ),
                       for (int i = 0; i < recentProviders.length; i++) ...[
@@ -255,7 +256,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Icon(
-                                  Icons.storefront_outlined,
+                                  BotaIcons.storefrontFill,
                                   color: AppColors.onWarningSoft,
                                   size: 20,
                                 ),
@@ -421,7 +422,7 @@ class _AdminError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_outlined, size: 40),
+          const Icon(BotaIcons.cloudSlashFill, size: 40),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),

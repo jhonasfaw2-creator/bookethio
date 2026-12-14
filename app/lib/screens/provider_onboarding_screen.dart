@@ -1565,7 +1565,7 @@ class _Stepper extends StatelessWidget {
     children: <Widget>[
       Expanded(child: Text(caption, style: AppTypography.bodyLarge)),
       _Round(
-        icon: Icons.remove,
+        icon: BotaIcons.minusFill,
         label: 'Less',
         onTap: () => onChanged(value - step),
       ),

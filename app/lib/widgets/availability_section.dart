@@ -5,6 +5,7 @@ import '../design_system/app_typography.dart';
 import '../models/availability_models.dart';
 import 'booking_picker_widgets.dart';
 import 'shimmer_skeleton.dart';
+import '../design_system/bota_icons.dart';
 
 /// Availability section for the provider profile (§19.3.3).
 ///
@@ -97,14 +98,14 @@ class _AvailabilitySectionState extends State<AvailabilitySection> {
           const SizedBox(height: 12),
           if (day.isClosed)
             AvailabilityNotice(
-              icon: Icons.event_busy_outlined,
+              icon: BotaIcons.calendarXFill,
               message: isAmharic
                   ? 'በዚህ ቀን አይከፍትም።'
                   : 'Closed on this day — try another date.',
             )
           else if (day.availableCount == 0)
             AvailabilityNotice(
-              icon: Icons.check_circle_outline,
+              icon: BotaIcons.checkCircleFill,
               message: isAmharic
                   ? 'ሁሉም ሰዓቶች ተይዘዋል።'
                   : 'Fully booked — every slot is taken.',

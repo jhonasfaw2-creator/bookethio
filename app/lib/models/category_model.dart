@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../design_system/bota_icons.dart';
 
 /// A bookable service category shown on Home and used to filter Search.
 @immutable
@@ -60,23 +61,23 @@ final class CategoryModel {
   static IconData iconFor(String name) {
     switch (name.toLowerCase()) {
       case 'beauty':
-        return Icons.face_retouching_natural;
+        return BotaIcons.sparkleFill;
       case 'barber':
-        return Icons.content_cut;
+        return BotaIcons.scissors;
       case 'fitness':
-        return Icons.fitness_center;
+        return BotaIcons.barbell;
       case 'medical':
-        return Icons.medical_services_outlined;
+        return BotaIcons.stethoscope;
       case 'auto':
-        return Icons.directions_car_outlined;
+        return BotaIcons.car;
       case 'photography':
-        return Icons.camera_alt_outlined;
+        return BotaIcons.camera;
       case 'cleaning':
-        return Icons.cleaning_services;
+        return BotaIcons.broomFill;
       case 'moving':
-        return Icons.local_shipping_outlined;
+        return BotaIcons.truckFill;
       default:
-        return Icons.storefront_outlined;
+        return BotaIcons.storefrontFill;
     }
   }
 

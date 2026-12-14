@@ -642,8 +642,8 @@ class _ProviderRootShellState extends State<ProviderRootShell>
               children: [
                 Icon(
                   isNoProfile
-                      ? Icons.storefront_outlined
-                      : Icons.cloud_off_outlined,
+                      ? BotaIcons.storefrontFill
+                      : BotaIcons.cloudSlashFill,
                   size: 48,
                   color: AppColors.textSecondary,
                 ),
@@ -664,13 +664,13 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                         (Route<dynamic> route) => false,
                       );
                     },
-                    icon: const Icon(Icons.arrow_forward),
+                    icon: const Icon(BotaIcons.arrowRightFill),
                     label: const Text('Complete onboarding'),
                   )
                 else
                   FilledButton.icon(
                     onPressed: _loadAll,
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(BotaIcons.arrowsClockwiseFill),
                     label: const Text('Retry'),
                   ),
                 const SizedBox(height: 12),
@@ -685,7 +685,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                       (Route<dynamic> route) => false,
                     );
                   },
-                  icon: const Icon(Icons.logout, size: 18),
+                  icon: const Icon(BotaIcons.signOutFill, size: 18),
                   label: const Text('Sign out'),
                 ),
               ],

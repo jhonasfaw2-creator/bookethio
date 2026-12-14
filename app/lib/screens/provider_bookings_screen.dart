@@ -7,6 +7,7 @@ import '../models/provider_models.dart';
 import '../services/api_client.dart';
 import '../widgets/provider_appointment_card.dart';
 import '../widgets/settings_parts.dart';
+import '../design_system/bota_icons.dart';
 
 /// Signature of the shell's status change: sends it and returns the
 /// server's version of the booking.
@@ -155,7 +156,7 @@ class _BookingList extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.calendar_today_outlined,
+              BotaIcons.calendarBlank,
               size: 48,
               color: AppColors.textSecondary.withValues(alpha: 0.5),
             ),

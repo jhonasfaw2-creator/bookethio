@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
+import '../design_system/bota_icons.dart';
 
 /// Bottom-sheet flows opened from the provider dashboard's quick actions.
 ///
@@ -75,7 +76,7 @@ class _AppointmentDetailsSheet extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(BotaIcons.x, size: 18),
                 label: const Text('Close'),
               ),
             ),

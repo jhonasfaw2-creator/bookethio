@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 
 /// A business's photos as a horizontal strip; tapping one opens a full
 /// screen viewer with pinch-to-zoom. Shows nothing when there are none.
@@ -65,7 +66,7 @@ class GalleryTile extends StatelessWidget {
             errorBuilder: (_, _, _) => Container(
               color: AppColors.surfaceAlt,
               child: const Icon(
-                Icons.image_outlined,
+                BotaIcons.imageFill,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -117,7 +118,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               widget.photos[i],
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => const Icon(
-                Icons.broken_image_outlined,
+                BotaIcons.imageBrokenFill,
                 color: Colors.white54,
                 size: 48,
               ),

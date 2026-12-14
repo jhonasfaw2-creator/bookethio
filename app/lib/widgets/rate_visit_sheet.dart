@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
+import '../design_system/bota_icons.dart';
 
 /// What the customer chose: 1–5 stars and an optional comment.
 @immutable
@@ -87,9 +88,7 @@ class _RateVisitSheetState extends State<_RateVisitSheet> {
                   iconSize: 36,
                   onPressed: () => setState(() => _stars = i),
                   icon: Icon(
-                    i <= _stars
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
+                    i <= _stars ? BotaIcons.starFill : BotaIcons.star,
                     color: i <= _stars
                         ? AppColors.star
                         : AppColors.textSecondary,

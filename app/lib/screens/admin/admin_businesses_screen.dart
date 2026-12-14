@@ -6,6 +6,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminBusinessesScreen extends StatefulWidget {
   const AdminBusinessesScreen({super.key});
@@ -196,7 +197,7 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
               if (rows.isEmpty) {
                 return const AdminEmptyState(
                   message: 'No businesses match your filters.',
-                  icon: Icons.storefront_outlined,
+                  icon: BotaIcons.storefrontFill,
                 );
               }
               return ListView.separated(
@@ -246,7 +247,7 @@ class _BusinessCard extends StatelessWidget {
           children: [
             const CircleAvatar(
               backgroundColor: AppColors.primarySoft,
-              child: Icon(Icons.storefront_outlined, color: AppColors.primary),
+              child: Icon(BotaIcons.storefrontFill, color: AppColors.primary),
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -7,6 +7,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 String _when(DateTime d) =>
     '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:'
@@ -261,7 +262,7 @@ class _AttentionTabState extends State<_AttentionTab> {
       if (data.disputes.isEmpty && data.refunds.isEmpty) {
         return const AdminEmptyState(
           message: 'Nothing needs you right now.',
-          icon: Icons.check_circle_outline,
+          icon: BotaIcons.checkCircleFill,
         );
       }
       return RefreshIndicator(
@@ -511,7 +512,7 @@ class _OwedTabState extends State<_OwedTab> {
       if (rows.isEmpty) {
         return const AdminEmptyState(
           message: 'BOTA holds no deposits for any business.',
-          icon: Icons.account_balance_outlined,
+          icon: BotaIcons.bankFill,
         );
       }
       return RefreshIndicator(
@@ -636,7 +637,7 @@ class _PaymentsTabState extends State<_PaymentsTab> {
           builder: (rows) => rows.isEmpty
               ? const AdminEmptyState(
                   message: 'No payments yet.',
-                  icon: Icons.receipt_long_outlined,
+                  icon: BotaIcons.receiptFill,
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),

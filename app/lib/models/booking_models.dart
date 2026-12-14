@@ -6,6 +6,7 @@ import 'availability_models.dart';
 import 'category_model.dart';
 import 'service_model.dart';
 import 'service_provider_model.dart';
+import '../design_system/bota_icons.dart';
 
 /// Lifecycle state shown in the customer's bookings list.
 enum BookingStatus {
@@ -258,7 +259,7 @@ final class CustomerBookingModel {
           id: 'other',
           titleEn: 'Business',
           titleAm: '',
-          icon: Icons.storefront_outlined,
+          icon: BotaIcons.storefrontFill,
         ),
       ),
       service: ServiceModel(

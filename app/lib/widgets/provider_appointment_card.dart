@@ -5,6 +5,7 @@ import '../models/provider_booking_rules.dart';
 import '../models/provider_models.dart';
 import 'reason_chips.dart';
 import '../models/service_model.dart' show formatEtb;
+import '../design_system/bota_icons.dart';
 
 /// One booking as the provider sees it: who, what, when, its real status,
 /// and only the buttons the server will accept right now.
@@ -198,7 +199,7 @@ class _ProviderAppointmentCardState extends State<ProviderAppointmentCard> {
                         Row(
                           children: [
                             const Icon(
-                              Icons.access_time_rounded,
+                              BotaIcons.clock,
                               size: 14,
                               color: AppColors.textSecondary,
                             ),

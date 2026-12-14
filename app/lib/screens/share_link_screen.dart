@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../widgets/settings_parts.dart';
+import '../design_system/bota_icons.dart';
 
 /// The business's booking link and its QR code (BOTA decision 29): copy it,
 /// share it to Telegram or WhatsApp, or show the code at the counter.
@@ -84,7 +85,7 @@ class ShareLinkScreen extends StatelessWidget {
               title: SelectableText(url, style: AppTypography.bodyMedium),
               trailing: IconButton(
                 tooltip: 'Copy link',
-                icon: const Icon(Icons.copy_rounded),
+                icon: const Icon(BotaIcons.copyFill),
                 onPressed: () => _copy(context),
               ),
             ),
@@ -95,7 +96,7 @@ class ShareLinkScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
             ),
-            icon: const Icon(Icons.ios_share_rounded),
+            icon: const Icon(BotaIcons.shareNetworkFill),
             label: const Text('Share link'),
           ),
           const SizedBox(height: 12),

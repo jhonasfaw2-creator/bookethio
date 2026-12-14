@@ -6,6 +6,7 @@ import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/settings_parts.dart';
+import '../../design_system/bota_icons.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});
@@ -128,7 +129,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               if (rows.isEmpty) {
                 return const AdminEmptyState(
                   message: 'No bookings match your filters.',
-                  icon: Icons.event_busy_outlined,
+                  icon: BotaIcons.calendarXFill,
                 );
               }
               return ListView.separated(
@@ -188,7 +189,7 @@ class _BookingRow extends StatelessWidget {
           Row(
             children: [
               const Icon(
-                Icons.access_time_rounded,
+                BotaIcons.clock,
                 size: 14,
                 color: AppColors.textSecondary,
               ),

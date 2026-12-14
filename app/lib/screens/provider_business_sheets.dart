@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../design_system/app_colors.dart';
+import '../widgets/settings_parts.dart';
+import '../design_system/widgets/bota_button.dart';
+import '../design_system/bota_icons.dart';
 import '../design_system/app_typography.dart';
 import '../models/category_model.dart';
 import '../models/provider_models.dart';
@@ -70,11 +73,9 @@ Future<ProviderBusinessModel?> showEditBusinessSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     backgroundColor: AppColors.surface,
     barrierColor: AppColors.backdrop,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
     builder: (BuildContext context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: _EditBusinessSheet(business: business, onSave: onSave),
@@ -187,22 +188,29 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Edit business', style: AppTypography.titleLarge),
+                Text(
+                  'Details and location',
+                  style: AppTypography.titleLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  'Update the details customers see when they find you.',
-                  style: AppTypography.bodySmall,
+                  'What customers see when they find you.',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -212,9 +220,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     TextFormField(
                       controller: _name,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g. Master Cut',
-                      ),
+                      decoration: botaInput(hint: 'e.g. Master Cut'),
                       validator: (String? value) {
                         final String name = (value ?? '').trim();
                         if (name.isEmpty) return 'Enter a business name';
@@ -252,23 +258,28 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                             final String? selected = ids.contains(_categoryId)
                                 ? _categoryId
                                 : null;
-                            return DropdownButtonFormField<String>(
-                              initialValue: selected,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                hintText: 'Select category',
-                              ),
-                              items: <DropdownMenuItem<String>>[
-                                for (final CategoryModel category in categories)
-                                  DropdownMenuItem<String>(
-                                    value: category.id,
-                                    child: Text(category.titleEn),
-                                  ),
-                              ],
-                              onChanged: (String? value) =>
-                                  setState(() => _categoryId = value),
-                              validator: (String? value) =>
-                                  value == null ? 'Choose a category' : null,
+                            final CategoryModel? current = categories
+                                .where((c) => c.id == selected)
+                                .firstOrNull;
+                            return PickField(
+                              label: 'Kind of business',
+                              value: current?.titleEn,
+                              onTap: () async {
+                                final String? picked =
+                                    await showChoiceSheet<String>(
+                                      context,
+                                      title: 'Kind of business',
+                                      current: selected ?? '',
+                                      choices: <Choice<String>>[
+                                        for (final CategoryModel c
+                                            in categories)
+                                          Choice<String>(c.id, c.titleEn),
+                                      ],
+                                    );
+                                if (picked != null) {
+                                  setState(() => _categoryId = picked);
+                                }
+                              },
                             );
                           },
                     ),
@@ -278,8 +289,8 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        hintText: '9XX XXX XXX or +2519XXXXXXXX',
+                      decoration: botaInput(
+                        hint: '9XX XXX XXX or +2519XXXXXXXX',
                       ),
                       validator: (String? value) =>
                           AuthService.normalizeEthiopianPhone(value ?? '') ==
@@ -292,9 +303,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     TextFormField(
                       controller: _location,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g. Bole, Addis Ababa',
-                      ),
+                      decoration: botaInput(hint: 'e.g. Bole, Addis Ababa'),
                       validator: (String? value) =>
                           (value ?? '').trim().length < 2
                           ? 'Enter a location'
@@ -307,8 +316,8 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       maxLines: 4,
                       // The server takes up to 1000 characters.
                       maxLength: 1000,
-                      decoration: const InputDecoration(
-                        hintText:
+                      decoration: botaInput(
+                        hint:
                             'Describe your services, experience, and facilities...',
                       ),
                     ),
@@ -318,8 +327,8 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                       controller: _policy,
                       maxLines: 3,
                       maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText:
+                      decoration: botaInput(
+                        hint:
                             'e.g. Please come 10 minutes early. Late arrivals may get a shorter service.',
                       ),
                     ),
@@ -331,7 +340,7 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Opening hours are set under Business → Opening hours.',
+                      'Hours are set under Business › Hours.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (_error != null) ...<Widget>[
@@ -345,20 +354,11 @@ class _EditBusinessSheetState extends State<_EditBusinessSheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: _saving
-                    ? const _ButtonLoader()
-                    : const Text('Save changes'),
-              ),
+            child: BotaButton(
+              label: 'Save changes',
+              loading: _saving,
+              semanticsLabel: 'Saving',
+              onPressed: _submit,
             ),
           ),
         ],
@@ -380,11 +380,9 @@ Future<bool?> showEditAvailabilitySheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
     backgroundColor: AppColors.surface,
     barrierColor: AppColors.backdrop,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
     builder: (BuildContext context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: _EditAvailabilitySheet(availability: availability, onSave: onSave),
@@ -572,22 +570,29 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Opening hours', style: AppTypography.titleLarge),
+                Text(
+                  'Hours',
+                  style: AppTypography.titleLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  'The same hours apply to every selected working day.',
-                  style: AppTypography.bodySmall,
+                  'The same hours on every day you pick.',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -597,24 +602,14 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
                     runSpacing: 8,
                     children: <Widget>[
                       for (final int day in _dayOrder)
-                        FilterChip(
-                          label: Text(_dayLabels[day]!),
+                        InkPill(
+                          label: _dayLabels[day]!,
                           selected: _selectedDays.contains(day),
-                          selectedColor: AppColors.primary,
-                          labelStyle: AppTypography.labelLarge.copyWith(
-                            color: _selectedDays.contains(day)
-                                ? AppColors.onPrimary
-                                : AppColors.textPrimary,
-                          ),
-                          onSelected: (bool selected) {
-                            setState(() {
-                              if (selected) {
-                                _selectedDays.add(day);
-                              } else {
-                                _selectedDays.remove(day);
-                              }
-                            });
-                          },
+                          onTap: () => setState(() {
+                            if (!_selectedDays.remove(day)) {
+                              _selectedDays.add(day);
+                            }
+                          }),
                         ),
                     ],
                   ),
@@ -642,17 +637,16 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Break time', style: AppTypography.titleSmall),
-                    subtitle: Text(
-                      'Block bookings during a daily break.',
-                      style: AppTypography.bodySmall,
+                  SettingsRow(
+                    title: 'Daily break',
+                    value: 'No bookings during it',
+                    divider: false,
+                    onTap: () => setState(() => _breakEnabled = !_breakEnabled),
+                    trailing: Switch(
+                      value: _breakEnabled,
+                      onChanged: (bool value) =>
+                          setState(() => _breakEnabled = value),
                     ),
-                    value: _breakEnabled,
-                    activeThumbColor: AppColors.primary,
-                    onChanged: (bool value) =>
-                        setState(() => _breakEnabled = value),
                   ),
                   if (_breakEnabled)
                     Row(
@@ -698,7 +692,7 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
                             child: Row(
                               children: <Widget>[
                                 const Icon(
-                                  Icons.event_busy_outlined,
+                                  BotaIcons.calendarXFill,
                                   size: 18,
                                   color: AppColors.textSecondary,
                                 ),
@@ -713,9 +707,9 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
                                   tooltip: 'Remove day off',
                                   visualDensity: VisualDensity.compact,
                                   icon: const Icon(
-                                    Icons.close,
+                                    BotaIcons.x,
                                     size: 18,
-                                    color: AppColors.error,
+                                    color: AppColors.textSecondary,
                                   ),
                                   onPressed: () => setState(() {
                                     _daysOff = <_DayOff>[
@@ -730,10 +724,11 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
                       ],
                     ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
+                  BotaButton(
+                    label: 'Add a day off',
+                    icon: BotaIcons.plus,
+                    style: BotaButtonStyle.ghost,
                     onPressed: _addDayOff,
-                    icon: const Icon(Icons.event_available_outlined, size: 18),
-                    label: const Text('Add date off'),
                   ),
                   if (_error != null) ...<Widget>[
                     const SizedBox(height: 16),
@@ -745,20 +740,11 @@ class _EditAvailabilitySheetState extends State<_EditAvailabilitySheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: _saving
-                    ? const _ButtonLoader()
-                    : const Text('Save availability'),
-              ),
+            child: BotaButton(
+              label: 'Save hours',
+              loading: _saving,
+              semanticsLabel: 'Saving',
+              onPressed: _submit,
             ),
           ),
         ],
@@ -820,20 +806,6 @@ class _InlineLoader extends StatelessWidget {
   );
 }
 
-class _ButtonLoader extends StatelessWidget {
-  const _ButtonLoader();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(
-    width: 20,
-    height: 20,
-    child: CircularProgressIndicator(
-      strokeWidth: 2,
-      color: AppColors.onPrimary,
-    ),
-  );
-}
-
 class _ErrorBanner extends StatelessWidget {
   const _ErrorBanner({required this.message});
 
@@ -878,12 +850,12 @@ class _TimeField extends StatelessWidget {
           );
           if (picked != null) onChanged(picked);
         },
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.borderStrong),
           ),
           child: Row(
@@ -892,7 +864,7 @@ class _TimeField extends StatelessWidget {
                 child: Text(_hhmm(time), style: AppTypography.bodyMedium),
               ),
               const Icon(
-                Icons.schedule_outlined,
+                BotaIcons.clock,
                 size: 18,
                 color: AppColors.textSecondary,
               ),

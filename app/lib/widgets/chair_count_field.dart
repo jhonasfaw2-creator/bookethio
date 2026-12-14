@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../design_system/bota_icons.dart';
 
 /// The most customers a business can set (the server allows 1–50).
 const int maxChairs = 50;
@@ -29,7 +30,7 @@ class ChairCountField extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'One fewer',
-          icon: const Icon(Icons.remove_circle_outline),
+          icon: const Icon(BotaIcons.minusCircleFill),
           onPressed: value > 1 ? () => onChanged(value - 1) : null,
         ),
         SizedBox(
@@ -42,7 +43,7 @@ class ChairCountField extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'One more',
-          icon: const Icon(Icons.add_circle_outline),
+          icon: const Icon(BotaIcons.plusCircleFill),
           onPressed: value < maxChairs ? () => onChanged(value + 1) : null,
         ),
       ],

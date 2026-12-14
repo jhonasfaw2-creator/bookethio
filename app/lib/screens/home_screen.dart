@@ -218,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
               id: 'other',
               titleEn: 'Business',
               titleAm: '',
-              icon: Icons.storefront_outlined,
+              icon: BotaIcons.storefrontFill,
             ),
           ),
         );

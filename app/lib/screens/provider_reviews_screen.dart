@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../widgets/section_empty_widget.dart';
 import '../widgets/section_error_widget.dart';
 import '../widgets/settings_parts.dart';
+import '../design_system/bota_icons.dart';
 
 /// The business's reviews, each with a Reply button until it has replied.
 /// Data comes in through [loadReviews] and [onReply] so the screen can be
@@ -82,7 +83,7 @@ class _ProviderReviewsScreenState extends State<ProviderReviewsScreen> {
           : reviews.isEmpty
           ? const Center(
               child: SectionEmptyWidget(
-                icon: Icons.star_outline_rounded,
+                icon: BotaIcons.star,
                 title: 'No reviews yet',
                 message:
                     'Customers can rate a visit after you mark it completed.',
@@ -123,9 +124,7 @@ class _ReviewTile extends StatelessWidget {
                 ),
                 for (int i = 1; i <= 5; i++)
                   Icon(
-                    i <= review.rating
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
+                    i <= review.rating ? BotaIcons.starFill : BotaIcons.star,
                     size: 16,
                     color: AppColors.star,
                   ),
@@ -157,7 +156,7 @@ class _ReviewTile extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () => onReply(review),
-                  icon: const Icon(Icons.reply_rounded, size: 18),
+                  icon: const Icon(BotaIcons.arrowRightFill, size: 18),
                   label: const Text('Reply'),
                 ),
               ),

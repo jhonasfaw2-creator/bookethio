@@ -238,6 +238,7 @@ export class PublicProvidersService {
       phone: b.phone,
       fullAddress: b.fullAddress,
       homeFeeETB: santimToEtb(b.homeFeeSantim),
+      takesGifts: b.chapaSubaccountRef !== null && paying,
       loyalty:
         b.loyaltyEvery !== null && b.loyaltyReward !== null
           ? { every: b.loyaltyEvery, reward: b.loyaltyReward }

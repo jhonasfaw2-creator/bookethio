@@ -315,6 +315,8 @@ export const providerDetailResponse = providerListItem.extend({
   cancelWindowHours: z.number(),
   /** Travel fee for a home visit, in birr (services marked atHome). */
   homeFeeETB: z.number(),
+  /** Gifts can be bought for it (it has a payout account for the split). */
+  takesGifts: z.boolean(),
   /** The business's loyalty card, when it has one. */
   loyalty: z.object({ every: z.number(), reward: z.string() }).nullable(),
   /** Deals running now. */

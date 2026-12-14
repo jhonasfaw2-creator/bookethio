@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/auth_models.dart';
 import '../screens/auth/phone_entry_screen.dart';
 import '../screens/auth/profile_setup_screen.dart';
+import '../screens/provider_onboarding_screen.dart';
+import '../screens/side_switch.dart';
 import '../widgets/app_page_route.dart';
+import 'api_client.dart';
 import 'auth_service.dart';
+import 'side_preference.dart';
 
 /// Whether someone is signed in with a finished account (a name).
 bool get isSignedIn {
@@ -40,4 +44,32 @@ Future<bool> requireSignIn(BuildContext context, {String? reason}) async {
         : PhoneEntryScreen(reason: reason, onSignedIn: done),
   );
   return await navigator.push(route) ?? false;
+}
+
+/// From "I have a business" on the welcome screen: sign in (or sign up),
+/// then open the business sign-up. Someone who already has a business goes
+/// straight to it. Backing out of sign-in leaves them browsing as a guest.
+Future<void> startListingBusiness(BuildContext context) async {
+  final NavigatorState navigator = Navigator.of(context);
+  if (!await requireSignIn(context, reason: 'Sign in to list your business')) {
+    return;
+  }
+  if (AuthService.instance.session?.accountType == AccountType.provider) {
+    if (context.mounted) await switchSide(context, AppSide.business);
+    return;
+  }
+  try {
+    await AuthService.instance.becomeProvider();
+  } on ApiException catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    return;
+  }
+  navigator.pushAndRemoveUntil(
+    AppPageRoute<void>(builder: (_) => const ProviderOnboardingScreen()),
+    (_) => false,
+  );
 }

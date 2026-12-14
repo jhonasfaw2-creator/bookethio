@@ -38,15 +38,20 @@ class _LaunchGateState extends State<LaunchGate> {
   late final Widget _home =
       widget.home ?? sessionHome(AuthService.instance.session);
 
-  void _leaveFilm({required bool signIn}) {
+  void _leaveFilm({required bool signIn, bool business = false}) {
     WelcomePreference.instance.markSeen();
     setState(() {
       _film = false;
       _splash = false;
     });
-    if (signIn) {
+    if (signIn || business) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) requireSignIn(context);
+        if (!mounted) return;
+        if (business) {
+          startListingBusiness(context);
+        } else {
+          requireSignIn(context);
+        }
       });
     }
   }
@@ -60,6 +65,7 @@ class _LaunchGateState extends State<LaunchGate> {
               key: const ValueKey<String>('film'),
               onExplore: () => _leaveFilm(signIn: false),
               onSignIn: () => _leaveFilm(signIn: true),
+              onBusiness: () => _leaveFilm(signIn: false, business: true),
             )
           : Stack(
               key: const ValueKey<String>('home'),

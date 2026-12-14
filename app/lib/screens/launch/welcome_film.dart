@@ -40,11 +40,15 @@ class WelcomeFilm extends StatefulWidget {
     super.key,
     required this.onExplore,
     required this.onSignIn,
+    this.onBusiness,
     this.debugTime,
   });
 
   final VoidCallback onExplore;
   final VoidCallback onSignIn;
+
+  /// "I have a business": sign in, then list it.
+  final VoidCallback? onBusiness;
 
   /// Freezes the film at this second (tests and screenshots).
   final double? debugTime;
@@ -112,6 +116,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
       time: ft,
       onExplore: widget.onExplore,
       onSignIn: widget.onSignIn,
+      onBusiness: widget.onBusiness,
     );
   }
 }
@@ -124,11 +129,15 @@ class FilmFrame extends StatelessWidget {
     required this.time,
     required this.onExplore,
     required this.onSignIn,
+    this.onBusiness,
   });
 
   final FilmTime time;
   final VoidCallback onExplore;
   final VoidCallback onSignIn;
+
+  /// "I have a business": sign in, then list it.
+  final VoidCallback? onBusiness;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +203,7 @@ class FilmFrame extends StatelessWidget {
                               ribbon: rib,
                               onExplore: onExplore,
                               onSignIn: onSignIn,
+                              onBusiness: onBusiness,
                             ),
                           ),
                         ],
@@ -367,12 +377,16 @@ class _WhiteLayer extends StatelessWidget {
     required this.ribbon,
     required this.onExplore,
     required this.onSignIn,
+    this.onBusiness,
   });
 
   final FilmTime time;
   final _Ribbon ribbon;
   final VoidCallback onExplore;
   final VoidCallback onSignIn;
+
+  /// "I have a business": sign in, then list it.
+  final VoidCallback? onBusiness;
 
   static const List<_Biz> _biz = <_Biz>[
     _Biz(22, 118, 'Abebe Barbershop', 'Bole', '4.8', GlassKind.barber, 2.48),
@@ -458,13 +472,44 @@ class _WhiteLayer extends StatelessWidget {
         Positioned(
           left: 20,
           right: 20,
-          top: 750,
+          top: onBusiness == null ? 750 : 716,
           child: _Fade(
             opacity: ft.at(2.55, 0.5, FilmTime.dec),
             dy: ft.move(16 * (1 - ft.at(2.55, 0.5, FilmTime.dec))),
             child: _PrimaryButton(label: 'Explore BOTA', onTap: onExplore),
           ),
         ),
+        if (onBusiness != null)
+          Positioned(
+            left: 20,
+            right: 20,
+            top: 776,
+            child: _Fade(
+              opacity: ft.at(2.7, 0.5, FilmTime.dec),
+              dy: ft.move(16 * (1 - ft.at(2.7, 0.5, FilmTime.dec))),
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  onTap: onBusiness,
+                  behavior: HitTestBehavior.opaque,
+                  child: const SizedBox(
+                    height: 48,
+                    child: Center(
+                      child: Text(
+                        'I have a business',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          color: _ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (!ft.reduceMotion) ...<Widget>[
           _TapRing(x: 195, y: 216, at: 5.95, time: ft),
           _TapRing(x: 86, y: 367, at: 6.62, time: ft),

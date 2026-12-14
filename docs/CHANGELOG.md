@@ -4,6 +4,8 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Business owners find the sign-up.** The welcome screen has "I have a business" under Explore BOTA (sign in, then the business sign-up). Home shows a "Have a business? List it free" card to guests and customers, after the Popular rail, closed with its × and remembered; people who already have a business don't see it. Same idea as Booking.com's "List your property" and Airbnb's "Airbnb your home", which stay in view instead of inside a menu.
+
 **Business tab tidied, services made clear, photos required at sign-up.**
 - **Business tab:** Services, Hours, Photos and Share stay in view; the rest sits in three groups that open with a tap: *Money and booking rules* (deposit, payout, instant booking, home visits), *Customers and growth* (reviews, customers, insights, loyalty, offers, come-back reminders, gifts) and *Page and location* (details, map pin). A group with something to do (no payout, no map pin) shows a violet dot and starts open.
 - **Services:** the page lists regular and premium services apart, with "Add a service" and "Add a premium service". The service sheet starts with a Regular or Premium choice; premium asks for what's included and explains that a regular and a premium version are two services ("Haircut" next to "Premium haircut").

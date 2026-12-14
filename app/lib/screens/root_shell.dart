@@ -446,6 +446,9 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
                   bookingsRevision: _bookingsRevision,
                   onOpenProfile: () => setState(() => _index = 3),
                   onOpenBookings: () => setState(() => _index = 2),
+                  onListBusiness: session?.accountType == AccountType.provider
+                      ? null
+                      : _openBusiness,
                   onOpenNotifications: _openNotifications,
                   onBook: (provider) => _pushProviderProfile(context, provider),
                   onOpenProvider: (provider) =>

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../design_system/app_colors.dart';
 import '../design_system/app_motion.dart';
@@ -44,6 +45,7 @@ class HomeScreen extends StatefulWidget {
     this.onOpenNotifications,
     this.onOpenProfile,
     this.onOpenBookings,
+    this.onListBusiness,
     this.userName = '',
     this.unreadNotifications = 0,
     this.bookingsRevision = 0,
@@ -56,6 +58,10 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenNotifications;
   final VoidCallback? onOpenProfile;
   final VoidCallback? onOpenBookings;
+
+  /// "List your business" on Home, for guests and customers (null for
+  /// someone who already has a business).
+  final VoidCallback? onListBusiness;
 
   /// First name for the greeting; empty for a guest.
   final String userName;
@@ -79,6 +85,16 @@ class _HomeScreenState extends State<HomeScreen> {
   List<CustomerBookingModel> _bookings = const <CustomerBookingModel>[];
   Set<String> _saved = const <String>{};
 
+  /// The "Have a business?" card, until it's closed (remembered).
+  bool _bizCard = false;
+  static const String _bizCardKey = 'home.listBusinessClosed';
+
+  Future<void> _closeBizCard() async {
+    setState(() => _bizCard = false);
+    final SharedPreferences p = await SharedPreferences.getInstance();
+    await p.setBool(_bizCardKey, true);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -97,9 +113,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _start() async {
     final DeliveryArea area = await AreaPreference.instance.load();
     final Set<String> saved = await FavoriteStorage.instance.load();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     _area = area;
     _saved = saved;
+    _bizCard = !(prefs.getBool(_bizCardKey) ?? false);
     await Future.wait<void>(<Future<void>>[_load(), _loadBookings()]);
   }
 
@@ -375,6 +393,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+      if (!loading && _bizCard && widget.onListBusiness != null)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+            child: ListBusinessCard(
+              onTap: widget.onListBusiness!,
+              onClose: _closeBizCard,
+            ),
+          ),
+        ),
       if (loading || _topRated.isNotEmpty) ...<Widget>[
         const _Heading('Top rated near you'),
         SliverPadding(
@@ -400,6 +428,104 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
     ];
   }
+}
+
+/// "Have a business?" on Home, so owners find the business sign-up without
+/// hunting in the You tab (as Booking.com keeps "List your property" and
+/// Airbnb "Airbnb your home" in view). Closed with its ×, and remembered.
+class ListBusinessCard extends StatelessWidget {
+  const ListBusinessCard({
+    super.key,
+    required this.onTap,
+    required this.onClose,
+  });
+
+  final VoidCallback onTap;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Material(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 8, 18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  BotaIcons.storefrontFill,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Have a business?',
+                      style: AppTypography.titleMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'List it free. Customers find you, book a time and '
+                      'pay a deposit to hold it.',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.textPrimary,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'List your business',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.onPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: onClose,
+                tooltip: 'Close',
+                icon: const Icon(
+                  BotaIcons.x,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 DateTime _at(CustomerBookingModel b) =>

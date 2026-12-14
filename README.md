@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**About 88% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
+**About 89% of the work to launch.** Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[██████████████████░░]  88%
+[██████████████████░░]  89%
 ```
 
 | Phase | Work | Status |
@@ -22,7 +22,7 @@ Any business can join and is listed right away. No trade license is needed; veri
 | 2 | Deposits through Chapa (BOTA keeps 10%), refunds, no-show disputes, payments admin | ✅ 2026-12-11 |
 | 3 | Share links and QR codes, real SMS (AfroMessage) | ✅ 2026-12-11 |
 | 4 | Hosting, UI/UX from scratch, iOS build, store submission | ⏳ App and store listing done; hosting, screenshots, accounts and iOS build left (list below) |
-| 5 | After launch: referrals, loyalty, group booking | ⏳ |
+| 5 | After launch: referrals, staff, reports | ⏳ |
 
 ### Left before launch
 
@@ -31,6 +31,7 @@ Any business can join and is listed right away. No trade license is needed; veri
 | Redesign: Home, booking, Bookings, business side, first launch, sign-in, You and settings, service sheet, payout | ✅ |
 | Fixes from the owner's phone run, push, Search, calendar, call, notifications list, payout page, cancel reasons, locations, motion | ✅ (push still to check on the A06's network) |
 | Locations: GPS pin or pasted Google Maps link, Directions to the pin, Near me, distance ✅; a map to drag the pin | after launch (needs a Google Maps key) |
+| Groups, home visits and gifts (to stand out) | ✅ 2026-12-14 |
 | Report a review (Apple 1.2), store-reviewer sign-in, rate limits fixed for hosting | ✅ |
 | Admin screens: BOTA headers ✅; bodies still the old look (team only) | optional |
 | Hosting: server, database, photos, domain, HTTPS, backups | ⏳ not started |

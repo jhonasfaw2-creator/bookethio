@@ -4,6 +4,11 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Groups, home visits and gifts (to stand out at launch).**
+- **Group bookings:** pick 1 to 10 people in the time sheet. One booking holds side-by-side seats for the same time (the overlap rule now covers a range of seats), so a bridal party gets chairs together; times show only when enough seats are free together. The price and deposit cover everyone. A group booking can't be moved; it is cancelled and booked again. It follows the business's normal rules (a deposit confirms it).
+- **Home visits:** a business marks a service "Also at the customer's place" and sets one home visit fee. The customer picks "At my place", types the address or uses their location; the fee is added once. The business sees "home visit" on the booking with the address and a Directions button. Search has a "Comes to you" filter.
+- **Gifts:** "Send a gift" on the page of a business that has a payout account: an amount (ETB 200 to 2,000 in the app), the person's name and phone, a message, then pay through Chapa. Chapa sends the business its share directly, so BOTA never holds gift money. The person gets an SMS with an 8-character code (and a notice if they have the app); it lasts 12 months and can be spent in parts. The business types the code in Business › Redeem a gift and takes an amount off the bill. You › Gifts lists gifts sent and received.
+
 **Live line and growth.**
 - **Live line:** a business turns on its line from Today. Customers see "Live line · 2 waiting · about 1 h" on its page, join for a service, follow their place ("You're 3rd in line · about 40 min") and leave it; refreshed every 20 seconds. The business calls the next person (who is told "It's your turn"), seats them (a real booking in a free seat, so online bookings can't take it) or skips them (who is told). Up to 30 in a line; the wait is the service time of everyone ahead shared across the seats.
 - **Loyalty card:** every 3, 5, 8 or 10 visits earns a reward the business names. Customers see their progress as dots on the business page and are told when the card is full; the business sees "Card full" on the customer page and taps Give reward, and the card starts again.

@@ -62,6 +62,9 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [ ] Reports and money: full revenue including pay-at-shop, by service, staff and day, busy hours, expenses, export.
 - [x] Growth: loyalty card, offers, come-back reminders.
 - [ ] Referrals (needs the owner to choose the reward and how to stop abuse).
+- [x] Group bookings (weddings and friends): side-by-side seats, one booking.
+- [x] Home visits: per service, with a fee; "Comes to you" in search.
+- [x] Gifts paid through Chapa, redeemed with a code at the business.
 
 ## Postponed
 
@@ -73,7 +76,6 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 Driven by what real users do:
 
 - Referral codes and loyalty.
-- Group booking.
 - Maps and "near me", if not done before launch.
 - A Telegram bot for providers.
 - A virtual queue: join the line from home.

@@ -29,6 +29,7 @@ import multipart from '@fastify/multipart';
 import { reviewRoutes } from './modules/reviews/routes.js';
 import { queueRoutes } from './modules/queue/routes.js';
 import { growthRoutes } from './modules/growth/routes.js';
+import { giftRoutes } from './modules/gifts/routes.js';
 import { providerBookingRoutes } from './modules/bookings/routes-provider.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { providerMeRoutes } from './modules/providers/routes-me.js';
@@ -147,6 +148,7 @@ export async function buildApp(input: AppDeps): Promise<FastifyInstance> {
   reviewRoutes(app, deps);
   queueRoutes(app, deps);
   growthRoutes(app, deps);
+  giftRoutes(app, deps);
   photoRoutes(app, deps, photos);
   adminRoutes(app, deps);
   legalRoutes(app);

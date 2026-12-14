@@ -1,3 +1,4 @@
+import { activateGift } from '../gifts/service.js';
 import { randomInt } from 'node:crypto';
 import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
@@ -11,6 +12,7 @@ import {
   users,
   type Booking,
   type Business,
+  type Gift,
   type Payment,
   type PaymentGatewayName,
   type Refund,
@@ -249,6 +251,94 @@ export class PaymentService {
     }
   }
 
+  /**
+   * Starts paying for a gift: the whole amount, the business's share split straight to its
+   * payout account (gifts are only sold where one is set up), BOTA's share kept.
+   */
+  async startGiftCheckout(
+    buyer: User,
+    gift: Gift,
+    business: Business,
+    gatewayName: PaymentGatewayName,
+  ): Promise<CheckoutResponse> {
+    const now = this.now();
+    const gateway = this.gateway(gatewayName);
+    const platformFeeSantim = platformFeeFor(
+      gift.amountSantim,
+      this.deps.config.payments.platformFeePercent,
+    );
+    const splitSantim =
+      gateway.settlement === 'SPLIT' && business.chapaSubaccountRef
+        ? gift.amountSantim - platformFeeSantim
+        : 0;
+    const [payment] = await this.deps.db
+      .insert(payments)
+      .values({
+        giftId: gift.id,
+        gateway: gatewayName,
+        merchantReference: newPaymentReference('P', randomInt),
+        amountSantim: gift.amountSantim,
+        platformFeeSantim,
+        splitSantim,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    if (!payment) throw new Error('payment insert returned nothing');
+    try {
+      const checkout = await gateway.createCheckout({
+        merchantReference: payment.merchantReference,
+        amountSantim: payment.amountSantim,
+        idempotencyKey: payment.id,
+        customer: { name: buyer.name, phone: buyer.phone },
+        title: business.name.slice(0, 50),
+        description: `Gift for ${gift.recipientName}`,
+        ...this.urls(payment.merchantReference, gatewayName),
+        ...(splitSantim > 0 && business.chapaSubaccountRef
+          ? {
+              split: {
+                subaccountReference: business.chapaSubaccountRef,
+                amountSantim: splitSantim,
+              },
+            }
+          : {}),
+      });
+      await this.deps.db
+        .update(payments)
+        .set({
+          checkoutUrl: checkout.checkoutUrl,
+          gatewayReference: checkout.gatewayReference,
+          expiresAt: checkout.expiresAt,
+          updatedAt: now,
+        })
+        .where(eq(payments.id, payment.id));
+      return {
+        checkoutUrl: checkout.checkoutUrl,
+        amountETB: santimToEtb(payment.amountSantim),
+        payBy: (checkout.expiresAt ?? new Date(now.getTime() + 3_600_000)).toISOString(),
+      };
+    } catch (err) {
+      if (err instanceof GatewayError) {
+        this.log?.error({ err, gateway: gatewayName }, 'gift checkout failed');
+        await this.deps.db
+          .update(payments)
+          .set({ status: 'FAILED', updatedAt: now })
+          .where(eq(payments.id, payment.id));
+        throw paymentUnavailable();
+      }
+      throw err;
+    }
+  }
+
+  /** Asks the companies about a gift's open payments now (the app's return). */
+  async checkGift(giftId: string): Promise<void> {
+    const open = await this.deps.db
+      .select()
+      .from(payments)
+      .where(and(eq(payments.giftId, giftId), eq(payments.status, 'PENDING')));
+    for (const p of open) await this.check(p);
+  }
+
   /** Asks the companies about a booking's open payments now (the app's return; decision 25). */
   async checkBooking(customer: User, bookingId: string): Promise<void> {
     const { booking } = await lockBooking(this.deps.db, bookingId, { customerId: customer.id });
@@ -347,8 +437,13 @@ export class PaymentService {
     });
   }
 
-  /** What a successful payment does to its booking. */
+  /** What a successful payment does: activates its gift, or confirms its booking. */
   private async applyPaid(tx: Tx, payment: Payment, now: Date): Promise<void> {
+    if (payment.giftId !== null) {
+      await activateGift(tx, payment.giftId, now, this.deps.sms, this.log);
+      return;
+    }
+    if (payment.bookingId === null) return;
     const [row] = await tx
       .select({ booking: bookings, business: businesses, service: services, customer: users })
       .from(bookings)

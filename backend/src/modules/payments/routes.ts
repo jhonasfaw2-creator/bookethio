@@ -89,7 +89,9 @@ export function paymentRoutes(app: FastifyInstance, deps: AppDeps): void {
         done
           ? page(
               'Payment received',
-              '<p>Your booking is confirmed. You can go back to the app.</p>',
+              payment.giftId
+                ? '<p>Your gift is on its way. You can go back to the app.</p>'
+                : '<p>Your booking is confirmed. You can go back to the app.</p>',
             )
           : page(
               'Payment not finished',

@@ -670,6 +670,45 @@ export const paymentStatus = pgEnum('payment_status', [
 ]);
 export type PaymentStatus = (typeof paymentStatus.enumValues)[number];
 
+export const giftStatus = pgEnum('gift_status', ['AWAITING_PAYMENT', 'ACTIVE', 'USED', 'EXPIRED']);
+
+/**
+ * A gift of money to spend at one business, bought in the app and paid through Chapa (the
+ * business's 90% straight to its payout account). The recipient shows the code at the business,
+ * which takes the amount off the bill. Lasts a year.
+ */
+export const gifts = pgTable(
+  'gifts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    /** What the recipient shows: 8 letters and digits, no 0/O/1/I. */
+    code: text('code').notNull().unique(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    buyerId: uuid('buyer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientName: text('recipient_name').notNull(),
+    recipientPhone: text('recipient_phone').notNull(),
+    message: text('message'),
+    amountSantim: integer('amount_santim').notNull(),
+    /** What is left to spend. */
+    balanceSantim: integer('balance_santim').notNull(),
+    status: giftStatus('status').notNull().default('AWAITING_PAYMENT'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('gifts_recipient_idx').on(t.recipientPhone),
+    check('gifts_balance_check', sql`${t.balanceSantim} between 0 and ${t.amountSantim}`),
+  ],
+);
+export type Gift = typeof gifts.$inferSelect;
+
 /** One try at paying a booking's deposit, with one payment company (decision 25). */
 export const payments = pgTable(
   'payments',
@@ -677,9 +716,9 @@ export const payments = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    bookingId: uuid('booking_id')
-      .notNull()
-      .references(() => bookings.id, { onDelete: 'cascade' }),
+    /** What was paid for: a booking's deposit, or a gift. Exactly one of the two. */
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'cascade' }),
+    giftId: uuid('gift_id').references(() => gifts.id, { onDelete: 'cascade' }),
     gateway: paymentGateway('gateway').notNull(),
     /** Our reference sent to the company: letters and digits only, 20 at most (Chapa's limit). */
     merchantReference: text('merchant_reference').notNull().unique(),
@@ -706,6 +745,7 @@ export const payments = pgTable(
     index('payments_pending_idx')
       .on(t.createdAt)
       .where(sql`${t.status} = 'PENDING'`),
+    check('payments_for_one_thing', sql`(${t.bookingId} is null) <> (${t.giftId} is null)`),
     check(
       'payments_amount_check',
       sql`${t.amountSantim} > 0 and ${t.platformFeeSantim} between 0 and ${t.amountSantim} and ${t.splitSantim} between 0 and ${t.amountSantim} - ${t.platformFeeSantim}`,

@@ -78,6 +78,7 @@ export class AdminPaymentsService {
         payment: payments,
         refund: refunds,
         reference: bookings.reference,
+        bookingId: bookings.id,
         businessName: businesses.name,
         customerName: users.name,
       })
@@ -90,9 +91,9 @@ export class AdminPaymentsService {
       .orderBy(desc(payments.createdAt), desc(payments.id))
       .limit(query.limit)
       .offset(query.offset);
-    return rows.map(({ payment: p, refund, reference, businessName, customerName }) => ({
+    return rows.map(({ payment: p, refund, reference, bookingId, businessName, customerName }) => ({
       id: p.id,
-      bookingId: p.bookingId,
+      bookingId,
       bookingReference: reference,
       businessName,
       customerName: customerName ?? '',

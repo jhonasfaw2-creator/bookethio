@@ -26,6 +26,10 @@ export const NOTIFICATION_TYPES = [
   'COME_BACK',
   /** To a customer whose loyalty card is full. */
   'LOYALTY_REWARD',
+  /** To a gift's buyer, once it is paid. */
+  'GIFT_SENT',
+  /** To a gift's recipient who has a BOTA account. */
+  'GIFT_RECEIVED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

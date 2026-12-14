@@ -49,6 +49,7 @@ export async function paymentFacts(
     .leftJoin(refunds, eq(refunds.paymentId, payments.id))
     .where(and(inArray(payments.bookingId, bookingIds), eq(payments.status, 'SUCCEEDED')));
   for (const r of rows) {
+    if (r.bookingId === null) continue; // a gift, not a deposit
     const f = facts.get(r.bookingId) ?? { ...NONE };
     if (r.refundReason === 'DUPLICATE' || r.refundReason === 'LATE_PAYMENT') {
       if (r.refundReason === 'LATE_PAYMENT' && r.refundAmount !== null && r.refundStatus !== null) {

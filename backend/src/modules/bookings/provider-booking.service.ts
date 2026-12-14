@@ -132,7 +132,7 @@ export function toAppointment(
             : 'customer'
           : null,
     cancelReason: b.cancelReason,
-    source: b.source === 'WALK_IN' ? 'walk_in' : 'online',
+    source: b.source === 'WALK_IN' ? 'walk_in' : b.source === 'QUEUE' ? 'queue' : 'online',
   };
 }
 

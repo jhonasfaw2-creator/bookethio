@@ -186,7 +186,7 @@ export const providerAppointmentResponse = z.object({
   cancelledBy: z.enum(['customer', 'business']).nullable(),
   cancelReason: z.string().nullable(),
   /** "walk_in" when the business added it at the counter. */
-  source: z.enum(['online', 'walk_in']),
+  source: z.enum(['online', 'walk_in', 'queue']),
 });
 export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
 

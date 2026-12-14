@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, count, desc, eq, gt, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, ne } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
 import type { Executor, Tx } from '../../db/client.js';
 import {
@@ -285,7 +285,7 @@ export class BookingService {
       .innerJoin(businesses, eq(businesses.id, bookings.businessId))
       .innerJoin(services, eq(services.id, bookings.serviceId))
       // Walk-ins are kept under the owner's account; they aren't the owner's own bookings.
-      .where(and(eq(bookings.customerId, customer.id), eq(bookings.source, 'ONLINE')))
+      .where(and(eq(bookings.customerId, customer.id), ne(bookings.source, 'WALK_IN')))
       .orderBy(desc(bookings.startsAt), desc(bookings.createdAt))
       .limit(100);
     const reviewed = await reviewsByBooking(this.deps.db, customer.id);

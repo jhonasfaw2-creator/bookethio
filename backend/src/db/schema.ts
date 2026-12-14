@@ -145,6 +145,13 @@ export const businesses = pgTable(
     status: businessStatus('status').notNull().default('PENDING'),
     instantBooking: boolean('instant_booking').notNull().default(false),
     acceptingBookings: boolean('accepting_bookings').notNull().default(true),
+    /** A live line customers can join from the app (walk-in style businesses). */
+    queueOpen: boolean('queue_open').notNull().default(false),
+    /** Loyalty card: every this many completed visits earns [loyaltyReward]. Null: off. */
+    loyaltyEvery: smallint('loyalty_every'),
+    loyaltyReward: text('loyalty_reward'),
+    /** Remind customers who haven't come back after this many weeks. Null: off. */
+    comeBackWeeks: smallint('come_back_weeks'),
     /** How many customers the business serves at the same time (chairs, bays, staff). */
     capacity: smallint('capacity').notNull().default(1),
     /** What a customer pays upfront to book (decision 24). */
@@ -289,7 +296,15 @@ export const ACTIVE_STATUSES = ['AWAITING_PAYMENT', 'PENDING', 'CONFIRMED', 'IN_
 
 export const cancelledBy = pgEnum('cancelled_by', ['CUSTOMER', 'PROVIDER']);
 /** Booked in the app, or added by the business for someone who walked in. */
-export const bookingSource = pgEnum('booking_source', ['ONLINE', 'WALK_IN']);
+export const bookingSource = pgEnum('booking_source', ['ONLINE', 'WALK_IN', 'QUEUE']);
+/** Someone in a business's live line. */
+export const queueStatus = pgEnum('queue_status', [
+  'WAITING',
+  'CALLED',
+  'SEATED',
+  'LEFT',
+  'SKIPPED',
+]);
 
 export const bookings = pgTable(
   'bookings',
@@ -436,6 +451,83 @@ export const reviews = pgTable(
  * Someone saying a review is offensive, spam or shares personal details (App Store Review
  * Guideline 1.2: a way to report user content, and a timely response). One per person.
  */
+/** One person in a business's live line, in the order they joined. */
+export const queueEntries = pgTable(
+  'queue_entries',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    status: queueStatus('status').notNull().default('WAITING'),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).notNull(),
+    calledAt: timestamp('called_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    /** The booking made when they were seated. */
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    index('queue_entries_business_idx').on(t.businessId, t.joinedAt),
+    // One place in a line at a time per person per business.
+    uniqueIndex('queue_entries_one_active')
+      .on(t.businessId, t.customerId)
+      .where(sql`${t.status} in ('WAITING', 'CALLED')`),
+  ],
+);
+export type QueueEntry = typeof queueEntries.$inferSelect;
+
+/** A loyalty reward handed over, at that many completed visits. */
+export const loyaltyRedemptions = pgTable(
+  'loyalty_redemptions',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    atVisits: integer('at_visits').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('loyalty_redemptions_lookup').on(t.businessId, t.phone)],
+);
+
+/** A deal a business shows on its page and on Home until it ends. */
+export const offers = pgTable(
+  'offers',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    details: text('details'),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('offers_business_ends_idx').on(t.businessId, t.endsAt)],
+);
+export type Offer = typeof offers.$inferSelect;
+
+/** A "come back" reminder sent after this completed visit (never twice for one visit). */
+export const comeBackSent = pgTable('come_back_sent', {
+  bookingId: uuid('booking_id')
+    .primaryKey()
+    .references(() => bookings.id, { onDelete: 'cascade' }),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+});
+
 /** A business's private note about one of its customers, keyed by phone number. */
 export const customerNotes = pgTable(
   'customer_notes',

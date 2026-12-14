@@ -18,6 +18,14 @@ export const NOTIFICATION_TYPES = [
   'DISPUTE_DECIDED',
   /** To the business: BOTA sent the deposits it held. */
   'PAYOUT_SENT',
+  /** To a customer in a live line: it's their turn. */
+  'QUEUE_CALLED',
+  /** To a customer in a live line: the business moved on without them. */
+  'QUEUE_SKIPPED',
+  /** To a customer who hasn't been back in a while. */
+  'COME_BACK',
+  /** To a customer whose loyalty card is full. */
+  'LOYALTY_REWARD',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

@@ -436,6 +436,20 @@ export const reviews = pgTable(
  * Someone saying a review is offensive, spam or shares personal details (App Store Review
  * Guideline 1.2: a way to report user content, and a timely response). One per person.
  */
+/** A business's private note about one of its customers, keyed by phone number. */
+export const customerNotes = pgTable(
+  'customer_notes',
+  {
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    note: text('note').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.phone] })],
+);
+
 export const reviewReports = pgTable(
   'review_reports',
   {

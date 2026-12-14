@@ -10,6 +10,7 @@ import '../widgets/app_page_route.dart';
 import '../widgets/bota_tab_bar.dart' show kBotaTabBarClearance;
 import '../widgets/settings_parts.dart';
 import 'help_screen.dart';
+import 'provider_customers_screen.dart';
 import 'provider_payments_screen.dart' show cancelWindowLabel;
 
 /// The Business tab, from the approved provider home prototype: the page as
@@ -253,6 +254,14 @@ class ProviderBusinessScreen extends StatelessWidget {
             : '${business.formattedRating} from ${business.reviewCount} '
                   'review${business.reviewCount == 1 ? '' : 's'}',
         onTap: onOpenReviews,
+      ),
+      SettingsRow(
+        icon: BotaIcons.userFill,
+        title: 'Customers',
+        value: 'Visits, spend and your notes',
+        onTap: () => Navigator.of(context).push(
+          AppPageRoute<void>(builder: (_) => const ProviderCustomersScreen()),
+        ),
       ),
       SettingsRow(
         icon: BotaIcons.chartBarFill,

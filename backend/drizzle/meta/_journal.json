@@ -183,6 +183,13 @@
       "when": 1797194702700,
       "tag": "0025_walk_ins",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797195384628,
+      "tag": "0026_customer_notes",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import '../models/provider_models.dart';
 import '../models/service_model.dart' show formatEtb;
 import '../services/api_client.dart';
 import '../services/links.dart';
+import '../widgets/business_line_panel.dart';
 import '../widgets/reason_chips.dart';
 import '../widgets/bota_tab_bar.dart';
 
@@ -109,6 +110,7 @@ class ProviderTodayScreen extends StatelessWidget {
             onPressed: onWalkIn,
           ),
         ),
+      if (onWalkIn != null) BusinessLinePanel(onSeated: () => onRefresh()),
       if (!business.isAcceptingBookings)
         _PausedBox(onResume: () => _resume(context)),
       if (day.requests.isNotEmpty) ...<Widget>[

@@ -17,6 +17,8 @@ import '../services/api_client.dart';
 import '../services/customer_api.dart';
 import '../services/favorite_storage.dart';
 import '../services/links.dart';
+import '../services/sign_in.dart';
+import '../widgets/queue_card.dart';
 import '../widgets/availability_section.dart';
 import '../widgets/cancellation_policy_section.dart';
 import '../widgets/reviews_section.dart';
@@ -533,6 +535,11 @@ class _Sheet extends StatelessWidget {
                         isFavorite: isFavorite,
                         onShare: onShare,
                         onToggleFavorite: onToggleFavorite,
+                      ),
+                      QueueCard(
+                        businessId: provider.id,
+                        services: services,
+                        onSignIn: () => requireSignIn(context),
                       ),
                       const _Rule(),
                       const _H3('Services'),

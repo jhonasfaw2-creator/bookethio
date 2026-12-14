@@ -4,6 +4,11 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Settings in Airbnb's colours, and the sign-in code fills itself.**
+- **Settings, You and Business tab:** plain ink icons and chevrons (no violet tiles), bold ink section headings, ink switches, an ink avatar. Violet stays for the main buttons and the "needs doing" dots, the way Airbnb keeps its brand colour for actions. The font stays Inter: Airbnb Cereal is licensed to Airbnb only.
+- **Code autofill on Android:** when the sign-in text arrives, Android asks "Allow BOTA to read this message?" and one tap fills and checks the code (Google's SMS User Consent API through `smart_auth`; no SMS permission, no change to the message). iPhone keeps the keyboard's one-time-code suggestion.
+- **AfroMessage beta:** codes reach only numbers verified in the AfroMessage dashboard until the account leaves beta; other numbers are refused ("unverified contact number").
+
 **Branded launch screen.** The system launch screen (Android, including the Android 12+ splash, and iOS) now shows the Ribbon B on violet instead of plain violet, at the size and spot where the app's own splash draws it (112 points, 30 above centre). The splash and the welcome film now start with the B already whole and go on from there (the "Bota" word, the lift), so opening the app reads as one motion. Apple asks for a launch screen "nearly identical to the first screen of your app" (Human Interface Guidelines, Launching).
 
 **Business owners find the sign-up.** The welcome screen has "I have a business" under Explore BOTA (sign in, then the business sign-up). Home shows a "Have a business? List it free" card to guests and customers, after the Popular rail, closed with its × and remembered; people who already have a business don't see it. Same idea as Booking.com's "List your property" and Airbnb's "Airbnb your home", which stay in view instead of inside a menu.

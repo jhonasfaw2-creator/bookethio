@@ -8,10 +8,10 @@ Any business can join and is listed right away. No trade license is needed; veri
 
 ## Status
 
-**About 90% of the work to launch.** All the app and server work is done; what's left is hosting, accounts and the iPhone build. Deadline: submit to the App Store and Google Play by 2026-12-23.
+**About 91% of the work to launch.** All the app and server work is done; what's left is hosting, accounts and the iPhone build. Deadline: submit to the App Store and Google Play by 2026-12-23.
 
 ```
-[██████████████████░░]  90%
+[██████████████████░░]  91%
 ```
 
 | Phase | Work | Status |
@@ -33,6 +33,7 @@ Any business can join and is listed right away. No trade license is needed; veri
 | Locations: GPS pin or pasted Google Maps link, Directions to the pin, Near me, distance ✅; a map to drag the pin | after launch (needs a Google Maps key) |
 | Groups, home visits and gifts (to stand out) | ✅ 2026-12-14 |
 | Book from the QR code on the web, no app needed | ✅ 2026-12-14 |
+| Owner's last pass: Business tab groups, clear premium services, both photos required, "I have a business" on welcome and Home, branded launch screen, Airbnb-style settings, SMS code autofill | ✅ 2026-12-14 |
 | iPhone check without a Mac: Codemagic build + Appetize (free), then TestFlight with the Apple account | ⏳ |
 | Report a review (Apple 1.2), store-reviewer sign-in, rate limits fixed for hosting | ✅ |
 | Admin screens: BOTA headers ✅; bodies still the old look (team only) | optional |

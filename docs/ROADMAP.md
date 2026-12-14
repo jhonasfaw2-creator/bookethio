@@ -77,6 +77,9 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 Order: fix what real users report first, then version 2. Nothing here is started.
 
 ### v1.1: from the first users' comments (first 2 to 4 weeks)
+- [ ] Times always in Addis Ababa time, whatever the phone's time zone (people booking from abroad). Postponed by the owner on 2026-12-14.
+- [ ] Send the sign-in code once per tap (seen: one tap made about four requests when AfroMessage refused).
+- [ ] Google and Apple sign-in together (App Store rule 4.8), still asking for a phone number once.
 - [ ] Fix whatever the first businesses and customers report (crashes, overflow, confusing words).
 - [ ] Watch weekly: active businesses, bookings, repeat customers, no-shows, deposits paid vs skipped.
 - [ ] Amharic on every screen (the switch is already there).

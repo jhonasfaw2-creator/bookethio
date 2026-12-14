@@ -73,7 +73,7 @@ void main() {
       await tester.enterText(field(1), '200');
       await tap(tester, 'Premium');
       await tap(tester, 'Add service');
-      expect(find.text('New service'), findsOneWidget);
+      expect(find.text('New premium service'), findsOneWidget);
     });
   });
 

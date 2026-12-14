@@ -45,6 +45,7 @@ Future<ServiceDraft?> showServiceSheet(
   BuildContext context, {
   ServiceDraft? initial,
   bool canDelete = false,
+  bool premium = false,
 }) => showModalBottomSheet<ServiceDraft>(
   context: context,
   isScrollControlled: true,
@@ -52,7 +53,8 @@ Future<ServiceDraft?> showServiceSheet(
   showDragHandle: true,
   backgroundColor: AppColors.surface,
   barrierColor: AppColors.backdrop,
-  builder: (_) => ServiceSheet(initial: initial, canDelete: canDelete),
+  builder: (_) =>
+      ServiceSheet(initial: initial, canDelete: canDelete, premium: premium),
 );
 
 /// Durations offered as pills; an existing service's own length is added.
@@ -69,10 +71,18 @@ String minutesLabel(int m) {
 }
 
 class ServiceSheet extends StatefulWidget {
-  const ServiceSheet({super.key, this.initial, this.canDelete = false});
+  const ServiceSheet({
+    super.key,
+    this.initial,
+    this.canDelete = false,
+    this.premium = false,
+  });
 
   final ServiceDraft? initial;
   final bool canDelete;
+
+  /// A new service starts as premium (from "Add a premium service").
+  final bool premium;
 
   @override
   State<ServiceSheet> createState() => _ServiceSheetState();
@@ -88,7 +98,7 @@ class _ServiceSheetState extends State<ServiceSheet> {
   final TextEditingController _item = TextEditingController();
   final FocusNode _itemFocus = FocusNode();
   late int _minutes = widget.initial?.minutes ?? 30;
-  late bool _premium = widget.initial?.premium ?? false;
+  late bool _premium = widget.initial?.premium ?? widget.premium;
   late bool _atHome = widget.initial?.atHome ?? false;
   late final List<String> _included = List<String>.of(
     widget.initial?.included ?? const <String>[],
@@ -218,7 +228,9 @@ class _ServiceSheetState extends State<ServiceSheet> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  editing ? 'Edit service' : 'New service',
+                  editing
+                      ? 'Edit service'
+                      : (_premium ? 'New premium service' : 'New service'),
                   style: AppTypography.titleLarge.copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -234,12 +246,32 @@ class _ServiceSheetState extends State<ServiceSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    _KindChoice(
+                      premium: _premium,
+                      onChanged: (bool v) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _premium = v);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _premium
+                          ? 'Want a regular one too? Add it as its own '
+                                'service, like "Haircut" next to '
+                                '"Premium haircut".'
+                          : 'The usual version. Customers see it in your '
+                                'list with its time and price.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
                     GroupedFields(
                       fields: <GroupedField>[
                         GroupedField(
                           label: 'Name',
                           controller: _name,
-                          hint: 'Haircut',
+                          hint: _premium ? 'Premium haircut' : 'Haircut',
                           textInputAction: TextInputAction.next,
                         ),
                         GroupedField(
@@ -278,6 +310,24 @@ class _ServiceSheetState extends State<ServiceSheet> {
                           ),
                       ],
                     ),
+                    AnimatedSize(
+                      duration: d,
+                      curve: AppMotion.std,
+                      alignment: Alignment.topCenter,
+                      child: _premium
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 22),
+                              child: _IncludedEditor(
+                                items: _included,
+                                controller: _item,
+                                focusNode: _itemFocus,
+                                onSubmit: _submitItem,
+                                onRemove: (String s) =>
+                                    setState(() => _included.remove(s)),
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
                     const SizedBox(height: 18),
                     const Divider(height: 1, color: AppColors.border),
                     SettingsRow(
@@ -289,29 +339,6 @@ class _ServiceSheetState extends State<ServiceSheet> {
                         value: _atHome,
                         onChanged: (bool v) => setState(() => _atHome = v),
                       ),
-                    ),
-                    _PremiumSwitch(
-                      value: _premium,
-                      onChanged: (bool v) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _premium = v);
-                        if (v && _included.isEmpty) _itemFocus.requestFocus();
-                      },
-                    ),
-                    AnimatedSize(
-                      duration: d,
-                      curve: AppMotion.std,
-                      alignment: Alignment.topCenter,
-                      child: _premium
-                          ? _IncludedEditor(
-                              items: _included,
-                              controller: _item,
-                              focusNode: _itemFocus,
-                              onSubmit: _submitItem,
-                              onRemove: (String s) =>
-                                  setState(() => _included.remove(s)),
-                            )
-                          : const SizedBox(width: double.infinity),
                     ),
                     if (editing && widget.canDelete) ...<Widget>[
                       const SizedBox(height: 18),
@@ -402,55 +429,101 @@ class _Pill extends StatelessWidget {
   );
 }
 
-class _PremiumSwitch extends StatelessWidget {
-  const _PremiumSwitch({required this.value, required this.onChanged});
+/// Regular or premium, as two tiles side by side; the chosen one is ink.
+class _KindChoice extends StatelessWidget {
+  const _KindChoice({required this.premium, required this.onChanged});
 
-  final bool value;
+  final bool premium;
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => onChanged(!value),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.textPrimary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              BotaIcons.sparkleFill,
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Expanded(
+        child: _KindTile(
+          icon: BotaIcons.listChecksFill,
+          title: 'Regular',
+          line: 'Time and price',
+          selected: !premium,
+          onTap: () => onChanged(false),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _KindTile(
+          icon: BotaIcons.sparkleFill,
+          title: 'Premium',
+          line: "Its own dark card, with what's included",
+          selected: premium,
+          onTap: () => onChanged(true),
+        ),
+      ),
+    ],
+  );
+}
+
+class _KindTile extends StatelessWidget {
+  const _KindTile({
+    required this.icon,
+    required this.title,
+    required this.line,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String line;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.durationOf(
+          context,
+          const Duration(milliseconds: 180),
+        ),
+        curve: AppMotion.std,
+        constraints: const BoxConstraints(minHeight: 104),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.textPrimary : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? AppColors.textPrimary : AppColors.borderStrong,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(
+              icon,
               size: 20,
-              color: AppColors.onPrimary,
+              color: selected ? AppColors.onPrimary : AppColors.textPrimary,
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Premium',
-                  style: AppTypography.bodyLarge.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  "Shown on its own dark card, with what's included",
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: AppTypography.bodyLarge.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.onPrimary : AppColors.textPrimary,
+              ),
             ),
-          ),
-          Switch(value: value, onChanged: onChanged),
-        ],
+            Text(
+              line,
+              style: AppTypography.bodySmall.copyWith(
+                color: selected
+                    ? AppColors.onPrimary.withValues(alpha: 0.75)
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

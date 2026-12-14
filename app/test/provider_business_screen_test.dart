@@ -41,6 +41,9 @@ void main() {
   testWidgets('rows show the current settings and a missing payout', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const MaterialApp(
         home: ProviderBusinessScreen(
@@ -61,6 +64,9 @@ void main() {
   testWidgets('a set payout names the bank and the last digits', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const MaterialApp(
         home: ProviderBusinessScreen(
@@ -77,7 +83,61 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
 
+    // Money settings sit in a closed group until it's opened.
+    expect(find.text('telebirr ·••• 5678'), findsNothing);
+    await tester.tap(find.text('Money and booking rules'));
+    await tester.pumpAndSettle();
     expect(find.text('telebirr ·••• 5678'), findsOneWidget);
+  });
+
+  testWidgets('a missing payout keeps its group open', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ProviderBusinessScreen(
+          business: business,
+          services: services,
+          payout: PayoutInfo(available: true, ready: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Deposit'), findsOneWidget);
+    expect(find.text('Loyalty card'), findsNothing);
+    await tester.tap(find.text('Customers and growth'));
+    await tester.pumpAndSettle();
+    expect(find.text('Loyalty card'), findsOneWidget);
+  });
+
+  testWidgets('services are split into regular and premium', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProviderServicesPage(
+          read: () => const <ProviderServiceModel>[
+            ProviderServiceModel(
+              id: 's1',
+              name: 'Haircut',
+              durationMinutes: 30,
+              priceETB: 200,
+            ),
+            ProviderServiceModel(
+              id: 's3',
+              name: 'Royal shave',
+              durationMinutes: 60,
+              priceETB: 600,
+              isPremium: true,
+              included: <String>['Hot towel'],
+            ),
+          ],
+          onAdd: ({bool premium = false}) async {},
+        ),
+      ),
+    );
+    expect(find.text('Premium'), findsOneWidget);
+    expect(find.textContaining('ETB 600 · 1 included'), findsOneWidget);
+    expect(find.text('Add a premium service'), findsOneWidget);
   });
 
   testWidgets('switching a service rereads the live list', (tester) async {

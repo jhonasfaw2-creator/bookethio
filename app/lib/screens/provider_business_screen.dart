@@ -4,6 +4,7 @@ import '../design_system/app_colors.dart';
 import '../design_system/app_motion.dart';
 import '../design_system/app_typography.dart';
 import '../design_system/bota_icons.dart';
+import '../design_system/widgets/bota_button.dart';
 import '../design_system/widgets/glass_icon.dart';
 import '../models/provider_models.dart';
 import '../models/service_model.dart' show formatEtb;
@@ -66,7 +67,7 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   /// Opens the booking link and QR code.
   final VoidCallback? onOpenShareLink;
-  final Future<void> Function()? onAddService;
+  final Future<void> Function({bool premium})? onAddService;
   final Future<void> Function(ProviderServiceModel)? onToggleService;
 
   /// Kept for callers; the switch itself is the pill on Today.
@@ -209,21 +210,6 @@ class ProviderBusinessScreen extends StatelessWidget {
         onTap: onEditAvailability,
       ),
       SettingsRow(
-        icon: BotaIcons.coinsFill,
-        title: 'Deposit',
-        value:
-            '${business.deposit.label} · free cancelling '
-            '${cancelWindowLabel(business.cancelWindowHours).toLowerCase()}',
-        onTap: onOpenPayments,
-      ),
-      SettingsRow(
-        icon: BotaIcons.walletFill,
-        title: 'Payout',
-        value: _payoutLine,
-        attention: payout != null && !payout!.ready,
-        onTap: onOpenPayments,
-      ),
-      SettingsRow(
         icon: BotaIcons.imageFill,
         title: 'Photos',
         value: _photoCount == 0
@@ -239,102 +225,133 @@ class ProviderBusinessScreen extends StatelessWidget {
             : 'Link and QR code',
         onTap: business.shareUrl == null ? null : onOpenShareLink,
       ),
-      SettingsRow(
-        icon: BotaIcons.mapPinFill,
-        title: 'Home visit fee',
-        value: business.homeFeeETB > 0
-            ? '${formatEtb(business.homeFeeETB)} on each home visit'
-            : 'No travel fee. Turn on home visits per service.',
-        onTap: onHomeFee,
+      const SizedBox(height: 18),
+      _Group(
+        title: 'Money and booking rules',
+        summary: 'Deposit, payout, instant booking, home visits',
+        attention: payout != null && !payout!.ready,
+        children: <Widget>[
+          SettingsRow(
+            icon: BotaIcons.coinsFill,
+            title: 'Deposit',
+            value:
+                '${business.deposit.label} · free cancelling '
+                '${cancelWindowLabel(business.cancelWindowHours).toLowerCase()}',
+            onTap: onOpenPayments,
+          ),
+          SettingsRow(
+            icon: BotaIcons.walletFill,
+            title: 'Payout',
+            value: _payoutLine,
+            attention: payout != null && !payout!.ready,
+            onTap: onOpenPayments,
+          ),
+          SettingsRow(
+            icon: BotaIcons.lightningFill,
+            title: 'Instant booking',
+            value: business.instantBooking
+                ? 'New bookings are confirmed at once'
+                : 'You accept each new booking',
+            trailing: Switch(
+              value: business.instantBooking,
+              onChanged: onToggleInstantBooking == null
+                  ? null
+                  : (_) => onToggleInstantBooking!(),
+            ),
+            onTap: onToggleInstantBooking,
+          ),
+          SettingsRow(
+            icon: BotaIcons.mapPinFill,
+            title: 'Home visit fee',
+            value: business.homeFeeETB > 0
+                ? '${formatEtb(business.homeFeeETB)} on each home visit'
+                : 'No travel fee. Turn on home visits per service.',
+            onTap: onHomeFee,
+          ),
+        ],
       ),
-      SettingsRow(
-        icon: BotaIcons.lightningFill,
-        title: 'Instant booking',
-        value: business.instantBooking
-            ? 'New bookings are confirmed at once'
-            : 'You accept each new booking',
-        trailing: Switch(
-          value: business.instantBooking,
-          onChanged: onToggleInstantBooking == null
-              ? null
-              : (_) => onToggleInstantBooking!(),
-        ),
-        onTap: onToggleInstantBooking,
+      _Group(
+        title: 'Customers and growth',
+        summary: 'Reviews, customers, loyalty, offers, gifts',
+        children: <Widget>[
+          SettingsRow(
+            icon: BotaIcons.starFill,
+            title: 'Reviews',
+            value: business.reviewCount == 0
+                ? 'None yet'
+                : '${business.formattedRating} from ${business.reviewCount} '
+                      'review${business.reviewCount == 1 ? '' : 's'}',
+            onTap: onOpenReviews,
+          ),
+          SettingsRow(
+            icon: BotaIcons.userFill,
+            title: 'Customers',
+            value: 'Visits, spend and your notes',
+            onTap: () => Navigator.of(context).push(
+              AppPageRoute<void>(
+                builder: (_) => const ProviderCustomersScreen(),
+              ),
+            ),
+          ),
+          SettingsRow(
+            icon: BotaIcons.chartBarFill,
+            title: 'Insights',
+            value: 'This month from your bookings',
+            onTap: onOpenInsights,
+          ),
+          SettingsRow(
+            icon: BotaIcons.starFill,
+            title: 'Loyalty card',
+            value: loyaltyLine(business.loyaltyEvery, business.loyaltyReward),
+            onTap: onLoyalty,
+          ),
+          SettingsRow(
+            icon: BotaIcons.sparkleFill,
+            title: 'Offers',
+            value: 'Deals on your page and on Home',
+            onTap: () => Navigator.of(context).push(
+              AppPageRoute<void>(builder: (_) => const ProviderOffersScreen()),
+            ),
+          ),
+          SettingsRow(
+            icon: BotaIcons.bellFill,
+            title: 'Come-back reminders',
+            value: comeBackLine(business.comeBackWeeks),
+            onTap: onComeBack,
+          ),
+          SettingsRow(
+            icon: BotaIcons.giftFill,
+            title: 'Redeem a gift',
+            value: 'Take a gift code off the bill',
+            onTap: () => Navigator.of(context).push(
+              AppPageRoute<void>(builder: (_) => const RedeemGiftScreen()),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 26),
-      Text(
-        'More',
-        style: AppTypography.labelLarge.copyWith(
-          color: AppColors.textSecondary,
-        ),
-      ),
-      const SizedBox(height: 4),
-      SettingsRow(
-        icon: BotaIcons.starFill,
-        title: 'Reviews',
-        value: business.reviewCount == 0
-            ? 'None yet'
-            : '${business.formattedRating} from ${business.reviewCount} '
-                  'review${business.reviewCount == 1 ? '' : 's'}',
-        onTap: onOpenReviews,
-      ),
-      SettingsRow(
-        icon: BotaIcons.userFill,
-        title: 'Customers',
-        value: 'Visits, spend and your notes',
-        onTap: () => Navigator.of(context).push(
-          AppPageRoute<void>(builder: (_) => const ProviderCustomersScreen()),
-        ),
-      ),
-      SettingsRow(
-        icon: BotaIcons.starFill,
-        title: 'Loyalty card',
-        value: loyaltyLine(business.loyaltyEvery, business.loyaltyReward),
-        onTap: onLoyalty,
-      ),
-      SettingsRow(
-        icon: BotaIcons.sparkleFill,
-        title: 'Offers',
-        value: 'Deals on your page and on Home',
-        onTap: () => Navigator.of(context).push(
-          AppPageRoute<void>(builder: (_) => const ProviderOffersScreen()),
-        ),
-      ),
-      SettingsRow(
-        icon: BotaIcons.giftFill,
-        title: 'Redeem a gift',
-        value: 'Take a gift code off the bill',
-        onTap: () => Navigator.of(
-          context,
-        ).push(AppPageRoute<void>(builder: (_) => const RedeemGiftScreen())),
-      ),
-      SettingsRow(
-        icon: BotaIcons.bellFill,
-        title: 'Come-back reminders',
-        value: comeBackLine(business.comeBackWeeks),
-        onTap: onComeBack,
-      ),
-      SettingsRow(
-        icon: BotaIcons.chartBarFill,
-        title: 'Insights',
-        value: 'This month from your bookings',
-        onTap: onOpenInsights,
-      ),
-      SettingsRow(
-        icon: BotaIcons.pencilSimpleFill,
-        title: 'Details and location',
-        value: business.address ?? business.area,
-        onTap: onEditDetails,
-      ),
-      SettingsRow(
-        icon: BotaIcons.mapPinFill,
-        title: 'Map pin for Directions',
-        value: business.pinned
-            ? 'Pinned. Customers get directions to your door.'
-            : 'Not set. Tap to pin your shop.',
+      _Group(
+        title: 'Page and location',
+        summary: 'Name, address and map pin',
         attention: !business.pinned,
-        onTap: onPinSpot,
+        children: <Widget>[
+          SettingsRow(
+            icon: BotaIcons.pencilSimpleFill,
+            title: 'Details and location',
+            value: business.address ?? business.area,
+            onTap: onEditDetails,
+          ),
+          SettingsRow(
+            icon: BotaIcons.mapPinFill,
+            title: 'Map pin for Directions',
+            value: business.pinned
+                ? 'Pinned. Customers get directions to your door.'
+                : 'Not set. Tap to pin your shop.',
+            attention: !business.pinned,
+            onTap: onPinSpot,
+          ),
+        ],
       ),
+      const SizedBox(height: 8),
       SettingsRow(
         icon: BotaIcons.questionFill,
         title: 'Help for businesses',
@@ -387,6 +404,119 @@ class ProviderBusinessScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A closed group of settings: one row naming what's inside, opened with a
+/// tap. Keeps the Business tab short; a group that needs doing (payout not
+/// set, no map pin) shows a violet dot and starts open.
+class _Group extends StatefulWidget {
+  const _Group({
+    required this.title,
+    required this.summary,
+    required this.children,
+    this.attention = false,
+  });
+
+  final String title;
+  final String summary;
+  final List<Widget> children;
+  final bool attention;
+
+  @override
+  State<_Group> createState() => _GroupState();
+}
+
+class _GroupState extends State<_Group> {
+  late bool _open = widget.attention;
+
+  @override
+  Widget build(BuildContext context) {
+    final Duration d = AppMotion.durationOf(
+      context,
+      const Duration(milliseconds: 240),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 64),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                widget.title,
+                                style: AppTypography.titleMedium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (widget.attention) ...<Widget>[
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.summary,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: d,
+                    curve: AppMotion.std,
+                    child: const Icon(
+                      BotaIcons.caretDown,
+                      size: 18,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: d,
+          curve: AppMotion.std,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Column(children: widget.children),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 }
@@ -636,7 +766,7 @@ class ProviderServicesPage extends StatefulWidget {
   });
 
   final List<ProviderServiceModel> Function() read;
-  final Future<void> Function()? onAdd;
+  final Future<void> Function({bool premium})? onAdd;
   final Future<void> Function(ProviderServiceModel)? onToggle;
   final Future<void> Function(ProviderServiceModel)? onEdit;
 
@@ -652,55 +782,77 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
     if (mounted) setState(() => _services = widget.read());
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.surface,
-    appBar: BotaAppBar(
-      title: 'Services',
-      actions: <Widget>[
-        if (widget.onAdd != null)
-          TextButton.icon(
-            onPressed: () => _then(widget.onAdd!()),
-            icon: const Icon(BotaIcons.plus, size: 18),
-            label: const Text('Add'),
-          ),
-        const SizedBox(width: 8),
-      ],
+  Widget _row(ProviderServiceModel s) => SettingsRow(
+    title: s.name,
+    value:
+        '${s.formattedDuration} · ${s.formattedPrice}'
+        '${s.isPremium ? ' · ${s.included.length} included' : ''}'
+        '${s.atHome ? ' · home visits' : ''}'
+        '${s.isActive ? '' : ' · paused'}',
+    onTap: widget.onEdit == null ? null : () => _then(widget.onEdit!(s)),
+    trailing: Switch(
+      value: s.isActive,
+      onChanged: widget.onToggle == null
+          ? null
+          : (_) => _then(widget.onToggle!(s)),
     ),
-    body: _services.isEmpty
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                'No services yet. Add what customers can book, with its '
-                'time and price.',
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyLarge.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final List<ProviderServiceModel> regular = <ProviderServiceModel>[
+      for (final ProviderServiceModel s in _services)
+        if (!s.isPremium) s,
+    ];
+    final List<ProviderServiceModel> premium = <ProviderServiceModel>[
+      for (final ProviderServiceModel s in _services)
+        if (s.isPremium) s,
+    ];
+    final Future<void> Function({bool premium})? add = widget.onAdd;
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      appBar: const BotaAppBar(title: 'Services'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+        children: <Widget>[
+          Text(
+            'Tap a service to change it. The switch pauses it, so nobody '
+            'can book it for now.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SettingsLabel('Services'),
+          if (regular.isEmpty)
+            Text(
+              'None yet. Add what customers can book, with its time and price.',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
               ),
             ),
-          )
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-            children: <Widget>[
-              for (final ProviderServiceModel s in _services)
-                SettingsRow(
-                  title: s.name,
-                  value:
-                      '${s.formattedDuration} · ${s.formattedPrice}'
-                      '${s.isActive ? '' : ' · paused'}',
-                  onTap: widget.onEdit == null
-                      ? null
-                      : () => _then(widget.onEdit!(s)),
-                  trailing: Switch(
-                    value: s.isActive,
-                    onChanged: widget.onToggle == null
-                        ? null
-                        : (_) => _then(widget.onToggle!(s)),
-                  ),
-                ),
-            ],
-          ),
-  );
+          for (final ProviderServiceModel s in regular) _row(s),
+          const SettingsLabel('Premium'),
+          if (premium.isEmpty)
+            Text(
+              "Optional. A bigger version of a service, shown on its own dark "
+              "card with what's included (like a hot towel or a drink).",
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          for (final ProviderServiceModel s in premium) _row(s),
+          if (add != null) ...<Widget>[
+            const SizedBox(height: 24),
+            BotaButton(label: 'Add a service', onPressed: () => _then(add())),
+            const SizedBox(height: 10),
+            BotaButton(
+              label: 'Add a premium service',
+              style: BotaButtonStyle.ghost,
+              onPressed: () => _then(add(premium: true)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

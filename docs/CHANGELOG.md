@@ -4,6 +4,11 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Business tab tidied, services made clear, photos required at sign-up.**
+- **Business tab:** Services, Hours, Photos and Share stay in view; the rest sits in three groups that open with a tap: *Money and booking rules* (deposit, payout, instant booking, home visits), *Customers and growth* (reviews, customers, insights, loyalty, offers, come-back reminders, gifts) and *Page and location* (details, map pin). A group with something to do (no payout, no map pin) shows a violet dot and starts open.
+- **Services:** the page lists regular and premium services apart, with "Add a service" and "Add a premium service". The service sheet starts with a Regular or Premium choice; premium asks for what's included and explains that a regular and a premium version are two services ("Haircut" next to "Premium haircut").
+- **Sign-up:** a business now needs both a cover photo and a profile photo (logo or owner) to continue; the four extra photos stay optional.
+
 **Book from the QR code, no app needed.** Scanning a business's QR code (or opening its link) now shows "Two ways to book": **Book now, here** or **Get the BOTA app** (and "Open it" for people who have it). Booking on the web page: choose a service, a day and a free time, type your phone number and the SMS code (and your name the first time), then pay the deposit on Chapa's page. The page after paying shows the code to show at the business. The same account works in the app later, where people cancel, move, review and send gifts. Built on the existing API (one plain script at `/b/book.js`, allowed by the site's security policy); tried end to end in a phone-sized browser with test payments.
 
 **Groups, home visits and gifts (to stand out at launch).**

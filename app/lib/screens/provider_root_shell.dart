@@ -309,8 +309,11 @@ class _ProviderRootShellState extends State<ProviderRootShell>
     return updated;
   }
 
-  Future<void> _openAddService() async {
-    final ServiceDraft? draft = await showServiceSheet(context);
+  Future<void> _openAddService({bool premium = false}) async {
+    final ServiceDraft? draft = await showServiceSheet(
+      context,
+      premium: premium,
+    );
     if (draft == null) return;
 
     try {

@@ -295,7 +295,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
           AuthService.normalizeEthiopianPhone(_d.phone) != null,
     _Step.hours => _d.hoursProblem == null,
     _Step.services => _d.services.isNotEmpty,
-    _Step.photos => _d.cover != null,
+    _Step.photos => _d.cover != null && _d.face != null,
     _ => true,
   };
 
@@ -859,7 +859,10 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
 
   Widget _photos() => _Page(
     title: 'Add your photos',
-    subtitle: 'The cover is what customers see first. The rest are optional.',
+    subtitle:
+        'Customers see these first, so both are needed: a cover photo of '
+        'your place and a profile photo (your logo or you). The four below '
+        'are optional.',
     children: <Widget>[
       _CoverPicker(
         cover: _d.cover,

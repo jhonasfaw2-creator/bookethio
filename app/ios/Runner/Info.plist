@@ -67,7 +67,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>BookEthio uses your photos so you can add a profile picture or show your business.</string>
+	<string>BOTA uses your photos so you can add a profile picture or show your business.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>BOTA adds your booking to your calendar when you ask it to.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
@@ -77,6 +77,6 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>BOTA uses your location to show places near you, and to pin your business so customers can find it.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>BookEthio uses the camera so you can take a profile picture or photos of your business.</string>
+	<string>BOTA uses the camera so you can take a profile picture or photos of your business.</string>
 </dict>
 </plist>

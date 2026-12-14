@@ -111,7 +111,7 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 | Book a time, instant confirmation | Join the line from home (live wait time) | Cinemas and hotels |
 | Deposits via Chapa + no-show protection | Telegram bot for providers | Mini app inside Telebirr / M-PESA |
 | Prices upfront, real reviews | Referral codes | Quiet-hour deals |
-| Reminders | Loyalty rewards | Provider subscriptions (optional) |
+| Reminders | Loyalty rewards ✅ (built early) | BOTA Pro (optional, see section 6) |
 | Provider share link + QR + free web page | | |
 | Amharic + English | | |
 
@@ -147,3 +147,36 @@ The lesson from the market: a booking calendar alone does not excite Ethiopian p
 | Running out of money | Costs ~$15/month. Grow on revenue. |
 | Not knowing if it's working | Every week: active providers, bookings per week, repeat customers, no-show rate. If bookings don't grow for 3 weeks in a row, change something. |
 | Legal | Correct license category; privacy policy; follow Ethiopia's 2024 personal data protection law |
+
+## 6. How BOTA makes money
+
+**Decision for launch: keep the commission. No subscription.** Add an optional paid plan (BOTA Pro) in version 2, never a required one.
+
+### What BOTA earns today
+- **10% of every deposit**, split by Chapa at payment, so BOTA never holds the business's money.
+- **10% of every gift.**
+- Example: a ETB 300 haircut with the minimum deposit of ETB 50 earns BOTA **ETB 5**. Small per booking; the money comes from volume, so getting many businesses in is the first job.
+
+### Why not a subscription now
+- **Ethiopia:** Mido Booking charged Addis salons a monthly subscription, and its founder told Shega that subscriptions don't work in Ethiopia's consumer market. Many small businesses also have no trade licence or steady cash flow, and BOTA's promise is open listing for everyone.
+- **A free start removes the reason to say no.** The business pays only when BOTA brings a paid booking.
+- **Even the global leaders mix both:** Fresha (UK) was free for years and lived on fees; it now charges a monthly fee per team member *and* a 20% fee on brand-new marketplace clients. Booksy charges $29.99 a month plus $20 for each extra team member, with an optional "Boost" fee on new clients. StyleSeat charges $35 a month plus 30% (up to $50) on a new client's first visit. None of them started with the subscription in a market where businesses had never paid for software.
+
+### Version 2: add BOTA Pro (optional)
+Free stays free: listing, bookings, deposits, reminders, live line, loyalty. Pro sells **tools that save time or bring money**, for businesses already earning through BOTA:
+- staff (several people, choose a stylist, staff sign-in);
+- reports and money (revenue, expenses, export);
+- unlimited SMS reminders (free tier: push and Telegram only);
+- a "Featured" spot in search and on Home, clearly marked.
+
+Price to test, not decided: about ETB 300 to 500 a month, or a lower commission for Pro businesses. Decide after 2 to 3 months of real numbers.
+
+### Other ways to earn, later
+- **A fee on new customers only** (like Fresha and StyleSeat): a higher share on a customer's first visit when BOTA brought them, nothing on regulars. Fair, because BOTA only charges for customers it found.
+- **Featured placement** (paid, always labelled).
+- **Gifts at holidays** (Genna, Timket, Fasika, Valentine's).
+
+### When to switch on Pro
+When at least about 100 businesses are taking bookings every week and some ask for staff or reports. Then offer Pro to them first and keep the commission for everyone.
+
+Sources: [Shega on Mido Booking](https://shega.co/news/can-mido-booking-crack-the-code-addis-ababa-hair-salon), [Fresha new client fee](https://www.fresha.com/help-center/knowledge-base/billing-and-fees/101357-about-the-marketplace-new-client-fee), [Fresha pricing](https://fresha.com/pricing), [Booksy pricing](https://biz.booksy.com/pricing), [StyleSeat pricing](https://help.styleseat.com/articles/13612670-how-much-does-styleseat-cost).

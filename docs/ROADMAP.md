@@ -73,10 +73,29 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 
 ## Phase 5: after launch
 
-Driven by what real users do:
+Order: fix what real users report first, then version 2. Nothing here is started.
 
-- Referral codes and loyalty.
-- Maps and "near me", if not done before launch.
-- A Telegram bot for providers.
-- A virtual queue: join the line from home.
-- More areas of Addis, then more categories, then cinemas and hotels.
+### v1.1: from the first users' comments (first 2 to 4 weeks)
+- [ ] Fix whatever the first businesses and customers report (crashes, overflow, confusing words).
+- [ ] Watch weekly: active businesses, bookings, repeat customers, no-shows, deposits paid vs skipped.
+- [ ] Amharic on every screen (the switch is already there).
+- [ ] Ethiopian time and calendar: "3 ሰዓት" for 9:00 AM, Ethiopian dates, holiday reminders (Meskel, Timket, Fasika). About a day.
+- [ ] Motion left from the redesign: tab bar shrinking on scroll, card growing into the business page.
+- [ ] Accessibility labels; small phones.
+- [ ] Map to drag the business pin (needs a Google Maps key or a tile host).
+- [ ] Rotate the Firebase key; move to `material_ui` (deprecation notes only).
+
+### Version 2: features (about 1 to 3 months after launch)
+1. [ ] **Staff:** each person's profile, services and hours; customers choose a stylist; staff sign in and see only their own day.
+2. [ ] **Reports and money:** all revenue including pay-at-shop, by service, staff and day; busy hours; expenses; export to Excel.
+3. [ ] **Book through Telegram:** a BOTA mini app and bot; booking from a link without installing; new bookings and reminders sent in Telegram (free, cuts SMS cost).
+4. [ ] **Referrals:** invite a friend, both get a reward (owner picks the reward and the abuse limits).
+5. [ ] **Reliable customer badge:** customers who always show up can skip the deposit where the business allows it.
+6. [ ] **telebirr direct** (needs Ethio Telecom merchant credentials).
+7. [ ] **Wedding packages:** a team going to the venue, several services in one group booking.
+8. [ ] **BOTA Pro** (optional paid plan, see [BUSINESS-PLAN.md](BUSINESS-PLAN.md#6-how-bota-makes-money)).
+
+### Later
+- Search by voice in Amharic and Afaan Oromo.
+- Mini apps inside telebirr / M-PESA.
+- More areas of Addis, then other cities; then cinemas and hotels.

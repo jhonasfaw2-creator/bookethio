@@ -134,6 +134,8 @@ export function toAppointment(
           : null,
     cancelReason: b.cancelReason,
     source: b.source === 'WALK_IN' ? 'walk_in' : b.source === 'QUEUE' ? 'queue' : 'online',
+    partySize: b.partySize,
+    home: b.homeAddress ? { address: b.homeAddress, lat: b.homeLat, lng: b.homeLng } : null,
   };
 }
 

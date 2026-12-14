@@ -48,6 +48,11 @@ export function providerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
       },
     },
     (request) =>
-      availability.forProvider(request.params.id, request.query.serviceId, request.query.days),
+      availability.forProvider(
+        request.params.id,
+        request.query.serviceId,
+        request.query.days,
+        request.query.party,
+      ),
   );
 }

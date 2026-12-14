@@ -50,6 +50,7 @@ export async function nextFreeStarts(
         start: bookings.startsAt,
         end: bookings.endsAt,
         seat: bookings.seat,
+        party: bookings.partySize,
       })
       .from(bookings)
       .where(

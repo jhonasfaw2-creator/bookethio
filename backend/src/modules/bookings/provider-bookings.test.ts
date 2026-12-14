@@ -93,6 +93,8 @@ describe('GET /providers/me/bookings', () => {
         cancelledBy: null,
         cancelReason: null,
         source: 'online',
+        partySize: 1,
+        home: null,
       },
     ]);
   });

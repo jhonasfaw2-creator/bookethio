@@ -20,17 +20,43 @@ export interface TimeRange {
   end: Date;
 }
 
-/** A booked time and the chair (seat) it holds, 1 … capacity. */
+/** A booked time and the chairs (seats) it holds: seat … seat + party - 1, within capacity. */
 export interface BusyRange extends TimeRange {
   seat: number;
+  /** People in the booking; 1 when left out. */
+  party?: number;
 }
 
 /** Chairs 1 … `seats` that no busy range overlaps during [start, end). */
 export function freeSeats(busy: BusyRange[], seats: number, start: number, end: number): number[] {
-  const taken = new Set(
-    busy.filter((b) => b.start.getTime() < end && b.end.getTime() > start).map((b) => b.seat),
-  );
+  const taken = new Set<number>();
+  for (const b of busy) {
+    if (b.start.getTime() < end && b.end.getTime() > start) {
+      for (let s = b.seat; s < b.seat + (b.party ?? 1); s++) taken.add(s);
+    }
+  }
   return Array.from({ length: seats }, (_, i) => i + 1).filter((seat) => !taken.has(seat));
+}
+
+/**
+ * First chairs of every run of `party` free chairs side by side during [start, end), lowest
+ * first: where a group can sit together. For one person, the same as `freeSeats`.
+ */
+export function freeBlocks(
+  busy: BusyRange[],
+  seats: number,
+  start: number,
+  end: number,
+  party = 1,
+): number[] {
+  const free = new Set(freeSeats(busy, seats, start, end));
+  const out: number[] = [];
+  for (let s = 1; s + party - 1 <= seats; s++) {
+    let ok = true;
+    for (let k = s; k < s + party; k++) if (!free.has(k)) ok = false;
+    if (ok) out.push(s);
+  }
+  return out;
 }
 
 export interface DaySlotsInput {
@@ -44,6 +70,8 @@ export interface DaySlotsInput {
   busy: BusyRange[];
   /** How many customers the business serves at once. */
   seats: number;
+  /** People booking together; they need that many chairs side by side. */
+  party?: number;
   now: Date;
 }
 
@@ -76,7 +104,7 @@ export function daySlots(input: DaySlotsInput): DaySlots {
     }
     const start = dayStart + m * MINUTE_MS;
     const finish = dayStart + end * MINUTE_MS;
-    const taken = freeSeats(input.busy, input.seats, start, finish).length === 0;
+    const taken = freeBlocks(input.busy, input.seats, start, finish, input.party ?? 1).length === 0;
     slots.push({ start: new Date(start), available: start >= earliest && !taken });
   }
   return { isOpen: true, slots };

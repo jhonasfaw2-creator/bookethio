@@ -6,6 +6,8 @@ export const MAX_DAYS_AHEAD = 60;
 export const slotsQuery = z.object({
   serviceId: z.string(),
   days: z.coerce.number().int().min(1).max(MAX_DAYS_AHEAD).default(14),
+  /** People booking together: only times with that many chairs side by side. */
+  party: z.coerce.number().int().min(1).max(10).default(1),
 });
 
 export const slotsResponse = z.object({
@@ -30,6 +32,16 @@ export const createBookingBody = z
     /** Booking for someone else: who will actually come. */
     guestName: trimmed(80).optional(),
     guestPhone: z.string().max(20).optional(),
+    /** People coming together (a bride and her party), 1 to 10. */
+    partySize: z.number().int().min(1).max(10).optional(),
+    /** A home visit: the business comes to this address. */
+    atHome: z
+      .object({
+        address: z.string().trim().min(5).max(200),
+        lat: z.number().min(-90).max(90).optional(),
+        lng: z.number().min(-180).max(180).optional(),
+      })
+      .optional(),
   })
   .superRefine((d, ctx) => {
     if (d.guestPhone === undefined) return;
@@ -81,6 +93,10 @@ export const customerBookingResponse = z.object({
   /** Who cancelled ("you" or the business), and why, once cancelled or declined. */
   cancelledBy: z.enum(['you', 'business']).nullable(),
   cancelReason: z.string().nullable(),
+  /** People in the booking. */
+  partySize: z.number().int(),
+  /** Where the business comes for a home visit; null at its own place. */
+  atHome: z.object({ address: z.string() }).nullable(),
   review: z.object({ rating: z.number(), comment: z.string().nullable() }).nullable(),
   /** The deposit (decision 24); null for a booking without one. */
   deposit: z
@@ -187,6 +203,11 @@ export const providerAppointmentResponse = z.object({
   cancelReason: z.string().nullable(),
   /** "walk_in" when the business added it at the counter. */
   source: z.enum(['online', 'walk_in', 'queue']),
+  partySize: z.number().int(),
+  /** A home visit: where to go. Null at the business's own place. */
+  home: z
+    .object({ address: z.string(), lat: z.number().nullable(), lng: z.number().nullable() })
+    .nullable(),
 });
 export type ProviderAppointment = z.infer<typeof providerAppointmentResponse>;
 

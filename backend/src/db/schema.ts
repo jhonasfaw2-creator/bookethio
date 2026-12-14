@@ -152,6 +152,8 @@ export const businesses = pgTable(
     loyaltyReward: text('loyalty_reward'),
     /** Remind customers who haven't come back after this many weeks. Null: off. */
     comeBackWeeks: smallint('come_back_weeks'),
+    /** Travel fee added to a home visit, in santim. */
+    homeFeeSantim: integer('home_fee_santim').notNull().default(0),
     /** How many customers the business serves at the same time (chairs, bays, staff). */
     capacity: smallint('capacity').notNull().default(1),
     /** What a customer pays upfront to book (decision 24). */
@@ -211,6 +213,8 @@ export const services = pgTable(
     isActive: boolean('is_active').notNull().default(true),
     /** A premium service: shown on its own dark card with what it includes. */
     isPremium: boolean('is_premium').notNull().default(false),
+    /** Also done at the customer's place (home visit). */
+    atHome: boolean('at_home').notNull().default(false),
     /** What a premium service includes ("Hot towel", "Head massage"). */
     included: text('included')
       .array()
@@ -327,6 +331,12 @@ export const bookings = pgTable(
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     /** The chair this booking holds, 1 … the business's capacity. */
     seat: smallint('seat').notNull().default(1),
+    /** People coming together (a bride and her party). Holds seats seat … seat + partySize - 1. */
+    partySize: smallint('party_size').notNull().default(1),
+    /** A home visit: where the business goes. Null at the business's own place. */
+    homeAddress: text('home_address'),
+    homeLat: doublePrecision('home_lat'),
+    homeLng: doublePrecision('home_lng'),
     source: bookingSource('source').notNull().default('ONLINE'),
     status: bookingStatus('status').notNull(),
     /** Copied from the service at booking time, so later edits don't rewrite history. */

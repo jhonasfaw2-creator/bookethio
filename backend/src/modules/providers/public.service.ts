@@ -77,6 +77,22 @@ export class PublicProvidersService {
     const filters: (SQL | undefined)[] = [];
     if (query.category) filters.push(eq(businesses.categoryId, query.category));
     if (query.location) filters.push(ilike(businesses.location, contains(query.location)));
+    if (query.atHome) {
+      filters.push(
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(services)
+            .where(
+              and(
+                eq(services.businessId, businesses.id),
+                bookableService,
+                eq(services.atHome, true),
+              ),
+            ),
+        ),
+      );
+    }
     if (query.q) {
       const pattern = contains(query.q);
       const serviceMatch = db
@@ -221,6 +237,7 @@ export class PublicProvidersService {
       description: b.description,
       phone: b.phone,
       fullAddress: b.fullAddress,
+      homeFeeETB: santimToEtb(b.homeFeeSantim),
       loyalty:
         b.loyaltyEvery !== null && b.loyaltyReward !== null
           ? { every: b.loyaltyEvery, reward: b.loyaltyReward }
@@ -251,6 +268,7 @@ export class PublicProvidersService {
           depositETB: deposit > 0 ? santimToEtb(deposit) : null,
           isPremium: s.isPremium,
           included: s.isPremium ? s.included : [],
+          atHome: s.atHome,
         };
       }),
     };

@@ -373,7 +373,14 @@ export class PaymentService {
     }
     // Paid after the hold ended: keep the booking if the time is still free.
     if (booking.status === 'EXPIRED' && booking.startsAt > now) {
-      const [seat] = await freeSeatsAt(tx, business, booking.startsAt, booking.endsAt, booking.id);
+      const [seat] = await freeSeatsAt(
+        tx,
+        business,
+        booking.startsAt,
+        booking.endsAt,
+        booking.id,
+        booking.partySize,
+      );
       if (seat !== undefined) {
         try {
           await tx.transaction(async (sp) => {

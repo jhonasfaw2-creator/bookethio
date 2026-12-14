@@ -84,6 +84,7 @@ export function toMyBusiness(
         ? { every: b.loyaltyEvery, reward: b.loyaltyReward }
         : null,
     comeBackWeeks: b.comeBackWeeks,
+    homeFeeETB: santimToEtb(b.homeFeeSantim),
   };
 }
 
@@ -312,6 +313,7 @@ export class BusinessService {
         loyaltyReward: body.loyalty?.reward ?? null,
       }),
       ...(body.comeBackWeeks !== undefined && { comeBackWeeks: body.comeBackWeeks }),
+      ...(body.homeFeeETB !== undefined && { homeFeeSantim: body.homeFeeETB * 100 }),
     };
     if (Object.keys(changes).length > 0) {
       await this.deps.db

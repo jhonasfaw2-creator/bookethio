@@ -197,6 +197,13 @@
       "when": 1797229505572,
       "tag": "0027_queue_loyalty_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797232324470,
+      "tag": "0028_groups_home_visits",
+      "breakpoints": true
     }
   ]
 }

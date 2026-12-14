@@ -103,6 +103,8 @@ export function toCustomerBooking(
     canReview: isReviewable(b, review !== null, now),
     cancelledBy: whoCancelled(b),
     cancelReason: b.cancelReason,
+    partySize: b.partySize,
+    atHome: b.homeAddress ? { address: b.homeAddress } : null,
     review,
     deposit: depositView(b, facts, now),
   };
@@ -230,7 +232,19 @@ export class BookingService {
     const guestName = body.guestName ?? null;
     // With payments on, a priced service is paid upfront: the time is held while the customer
     // pays, then confirmed without an accept step (decisions 24, 25).
-    const deposit = paymentsOn(this.deps.payments) ? depositFor(service.priceSantim, business) : 0;
+    // A group needs that many chairs side by side; a home visit needs the service to travel.
+    const party = body.partySize ?? 1;
+    if (party > business.capacity) {
+      throw conflict(
+        'PARTY_TOO_BIG',
+        `${business.name} serves up to ${String(business.capacity)} people at once.`,
+      );
+    }
+    if (body.atHome && !service.atHome) {
+      throw conflict('NO_HOME_VISITS', `${service.name} is only done at ${business.name}.`);
+    }
+    const priceSantim = service.priceSantim * party + (body.atHome ? business.homeFeeSantim : 0);
+    const deposit = paymentsOn(this.deps.payments) ? depositFor(priceSantim, business) : 0;
     const timing =
       deposit > 0
         ? {
@@ -252,7 +266,11 @@ export class BookingService {
       ...timing,
       depositSantim: deposit,
       cancelWindowHours: business.cancelWindowHours,
-      priceSantim: service.priceSantim,
+      priceSantim,
+      partySize: party,
+      homeAddress: body.atHome?.address ?? null,
+      homeLat: body.atHome?.lat ?? null,
+      homeLng: body.atHome?.lng ?? null,
       durationMins: service.durationMins,
       notes: body.notes === undefined || body.notes === '' ? null : body.notes,
       guestName,
@@ -387,6 +405,12 @@ export class BookingService {
           if (booking.status === 'AWAITING_PAYMENT') {
             throw conflict('PAY_FIRST', 'Pay for this booking first, or cancel it and book again.');
           }
+          if (booking.partySize > 1) {
+            throw conflict(
+              'MOVE_NOT_ALLOWED',
+              "A group booking can't be moved. Cancel it and book the new time.",
+            );
+          }
           if (paid && (!early || booking.moveCount >= 1 || booking.status !== 'CONFIRMED')) {
             throw conflict(
               'MOVE_NOT_ALLOWED',
@@ -439,7 +463,14 @@ export async function insertInFreeSeat(
   values: Omit<typeof bookings.$inferInsert, 'reference' | 'seat'>,
 ): Promise<Booking> {
   for (let attempt = 0; attempt <= business.capacity + 4; attempt++) {
-    const [seat] = await freeSeatsAt(exec, business, values.startsAt, values.endsAt);
+    const [seat] = await freeSeatsAt(
+      exec,
+      business,
+      values.startsAt,
+      values.endsAt,
+      undefined,
+      values.partySize ?? 1,
+    );
     if (seat === undefined) throw slotTaken();
     try {
       return await exec.transaction(async (sp) => {
@@ -467,7 +498,14 @@ async function moveToFreeSeat(
   changes: { startsAt: Date; endsAt: Date } & Partial<typeof bookings.$inferInsert>,
 ): Promise<Booking | undefined> {
   for (let attempt = 0; attempt <= business.capacity; attempt++) {
-    const [seat] = await freeSeatsAt(exec, business, changes.startsAt, changes.endsAt, booking.id);
+    const [seat] = await freeSeatsAt(
+      exec,
+      business,
+      changes.startsAt,
+      changes.endsAt,
+      booking.id,
+      booking.partySize,
+    );
     if (seat === undefined) throw slotTaken();
     try {
       return await exec.transaction(async (sp) => {

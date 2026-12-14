@@ -78,6 +78,8 @@ export const serviceInput = z.object({
   /** Shown on its own dark card, with what it includes. */
   isPremium: z.boolean().optional(),
   included: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
+  /** Also done at the customer's place (home visit). */
+  atHome: z.boolean().optional(),
 });
 export type ServiceInput = z.infer<typeof serviceInput>;
 
@@ -159,6 +161,8 @@ export const updateBusinessBody = z.object({
     .optional(),
   /** Remind customers who haven't come back after this many weeks; null turns it off. */
   comeBackWeeks: z.number().int().min(2).max(26).nullable().optional(),
+  /** Travel fee added to a home visit, in birr. */
+  homeFeeETB: z.number().int().min(0).max(10_000).optional(),
 });
 export type UpdateBusinessBody = z.infer<typeof updateBusinessBody>;
 
@@ -196,6 +200,7 @@ export const myBusinessResponse = z.object({
   cancelWindowHours: z.number(),
   loyalty: z.object({ every: z.number(), reward: z.string() }).nullable(),
   comeBackWeeks: z.number().nullable(),
+  homeFeeETB: z.number(),
 });
 export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;
 
@@ -213,6 +218,7 @@ export const myServiceResponse = z.object({
   priceETB: z.number(),
   isActive: z.boolean(),
   isPremium: z.boolean(),
+  atHome: z.boolean(),
   included: z.array(z.string()),
 });
 export type MyServiceResponse = z.infer<typeof myServiceResponse>;
@@ -259,6 +265,11 @@ export const listProvidersQuery = z.object({
     .refine((p) => Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180, 'Out of range')
     .optional(),
   sort: z.enum(['recent', 'rating', 'price', 'popular', 'near']).default('recent'),
+  /** Only businesses that come to you (a service offered as a home visit). */
+  atHome: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -302,6 +313,8 @@ export const providerDetailResponse = providerListItem.extend({
   gallery: z.array(z.string()),
   /** Hours before the start after which a cancel keeps the deposit. */
   cancelWindowHours: z.number(),
+  /** Travel fee for a home visit, in birr (services marked atHome). */
+  homeFeeETB: z.number(),
   /** The business's loyalty card, when it has one. */
   loyalty: z.object({ every: z.number(), reward: z.string() }).nullable(),
   /** Deals running now. */
@@ -323,6 +336,7 @@ export const providerDetailResponse = providerListItem.extend({
       /** Paid when booking; null while payments are off. */
       depositETB: z.number().nullable(),
       isPremium: z.boolean(),
+      atHome: z.boolean(),
       included: z.array(z.string()),
     }),
   ),

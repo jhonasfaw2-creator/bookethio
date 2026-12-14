@@ -16,7 +16,7 @@ import { isUuid } from '../../lib/uuid.js';
 import { findVisibleBusiness } from '../providers/public.service.js';
 import { takesBookings } from './next-free.js';
 import { MAX_DAYS_AHEAD, type SlotsResponse } from './schemas.js';
-import { daySlots, freeSeats, type BusyRange, type DayHours } from './slots.js';
+import { daySlots, freeBlocks, type BusyRange, type DayHours } from './slots.js';
 
 /** A visible business and one of its bookable services, or 404. */
 export async function findBookable(
@@ -70,6 +70,7 @@ async function loadCalendar(
         start: bookings.startsAt,
         end: bookings.endsAt,
         seat: bookings.seat,
+        party: bookings.partySize,
       })
       .from(bookings)
       .where(
@@ -127,6 +128,7 @@ export async function freeSeatsAt(
   start: Date,
   end: Date,
   ignoreBookingId?: string,
+  party = 1,
 ): Promise<number[]> {
   const busy = await exec
     .select({
@@ -134,6 +136,7 @@ export async function freeSeatsAt(
       start: bookings.startsAt,
       end: bookings.endsAt,
       seat: bookings.seat,
+      party: bookings.partySize,
     })
     .from(bookings)
     .where(
@@ -144,11 +147,12 @@ export async function freeSeatsAt(
         gt(bookings.endsAt, start),
       ),
     );
-  return freeSeats(
+  return freeBlocks(
     busy.filter((b) => b.id !== ignoreBookingId),
     business.capacity,
     start.getTime(),
     end.getTime(),
+    party,
   );
 }
 
@@ -156,7 +160,12 @@ export async function freeSeatsAt(
 export class AvailabilityService {
   constructor(private readonly deps: AppDeps) {}
 
-  async forProvider(providerId: string, serviceId: string, days: number): Promise<SlotsResponse> {
+  async forProvider(
+    providerId: string,
+    serviceId: string,
+    days: number,
+    party = 1,
+  ): Promise<SlotsResponse> {
     const { db } = this.deps;
     const now = this.deps.now?.() ?? new Date();
     const { business, service } = await findBookable(db, providerId, serviceId);
@@ -176,6 +185,7 @@ export class AvailabilityService {
           durationMins: service.durationMins,
           busy: cal.busy,
           seats: business.capacity,
+          party,
           now,
         });
         return {

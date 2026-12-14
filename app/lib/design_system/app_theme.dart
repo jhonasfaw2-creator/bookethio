@@ -248,8 +248,9 @@ final class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: const WidgetStatePropertyAll<Color>(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
+          // On is ink, like Airbnb's switches; violet stays for buttons.
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? AppColors.textPrimary
               : const Color(0xFFDDDDDD),
         ),
         trackOutlineColor: const WidgetStatePropertyAll<Color>(

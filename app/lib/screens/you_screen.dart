@@ -489,7 +489,7 @@ class _Avatar extends StatelessWidget {
     final bool hasPhoto = url != null && url.isNotEmpty;
     final Widget circle = CircleAvatar(
       radius: 36,
-      backgroundColor: AppColors.primarySoft,
+      backgroundColor: AppColors.textPrimary,
       backgroundImage: hasPhoto ? NetworkImage(url) : null,
       child: hasPhoto
           ? null
@@ -498,7 +498,7 @@ class _Avatar extends StatelessWidget {
               style: AppTypography.titleLarge.copyWith(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryHover,
+                color: AppColors.onPrimary,
               ),
             ),
     );
@@ -581,7 +581,7 @@ class _BusinessCard extends StatelessWidget {
                   height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
+                    color: AppColors.surfaceAlt,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
@@ -589,7 +589,7 @@ class _BusinessCard extends StatelessWidget {
                         ? BotaIcons.arrowsLeftRight
                         : BotaIcons.storefrontFill,
                     size: 24,
-                    color: AppColors.primary,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 14),

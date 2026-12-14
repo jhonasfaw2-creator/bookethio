@@ -34,7 +34,8 @@ class SettingsTitle extends StatelessWidget {
   );
 }
 
-/// Grey words over a run of rows ("Settings", "Support").
+/// A bold ink heading over a run of rows ("Settings", "Support"), as
+/// Airbnb heads the groups on its profile page.
 class SettingsLabel extends StatelessWidget {
   const SettingsLabel(this.text, {super.key});
 
@@ -42,20 +43,23 @@ class SettingsLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 4),
+    padding: const EdgeInsets.only(top: 30, bottom: 6),
     child: Semantics(
       header: true,
       child: Text(
         text,
-        style: AppTypography.labelLarge.copyWith(
-          color: AppColors.textSecondary,
+        style: AppTypography.titleLarge.copyWith(
+          fontWeight: FontWeight.w700,
+          fontSize: 22,
+          letterSpacing: -0.3,
+          color: AppColors.textPrimary,
         ),
       ),
     ),
   );
 }
 
-/// One settings row: a violet icon tile, the name, the current value under
+/// One settings row: an ink icon, the name, the current value under
 /// it, and a caret (or a control).
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
@@ -99,20 +103,15 @@ class SettingsRow extends StatelessWidget {
           child: Row(
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: destructive
-                        ? AppColors.errorSoft
-                        : AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                // A plain ink icon, no tile (Airbnb's account rows).
+                SizedBox(
+                  width: 28,
                   child: Icon(
                     icon!,
-                    size: 20,
-                    color: destructive ? AppColors.error : AppColors.primary,
+                    size: 24,
+                    color: destructive
+                        ? AppColors.error
+                        : AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -135,7 +134,7 @@ class SettingsRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.bodySmall.copyWith(
                           color: attention
-                              ? AppColors.primaryHover
+                              ? AppColors.textPrimary
                               : AppColors.textSecondary,
                           fontWeight: attention ? FontWeight.w600 : null,
                         ),
@@ -149,8 +148,8 @@ class SettingsRow extends StatelessWidget {
                       ? const SizedBox.shrink()
                       : const Icon(
                           BotaIcons.caretRight,
-                          size: 16,
-                          color: AppColors.textPlaceholder,
+                          size: 18,
+                          color: AppColors.textPrimary,
                         )),
             ],
           ),

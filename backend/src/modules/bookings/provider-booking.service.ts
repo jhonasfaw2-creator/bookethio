@@ -1,5 +1,6 @@
 import { mapSlotTaken, reasonText } from './booking.service.js';
 import { remindersDue } from './reminders.js';
+import { afterVisitCompleted } from '../growth/service.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
 import { and, asc, eq, gte, lt, ne, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../../app.js';
@@ -215,6 +216,10 @@ export class ProviderBookingService {
         if (amount > 0) {
           refundNote = ` Your ${etbText(amount)} deposit is on its way back.`;
         }
+      }
+      // A completed visit may fill the customer's loyalty card.
+      if (to === 'COMPLETED') {
+        await afterVisitCompleted(tx, business, updated, customer.phone, now);
       }
       if (rule.tell) {
         await notify(

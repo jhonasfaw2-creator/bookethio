@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, exists, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { displayCategory } from './business.service.js';
 import type { AppDeps } from '../../app.js';
 import type { Executor } from '../../db/client.js';
-import { businesses, categories, services, users, type Business } from '../../db/schema.js';
+import { businesses, categories, offers, services, users, type Business } from '../../db/schema.js';
 import { notFound } from '../../lib/errors.js';
 import { santimToEtb } from '../../lib/money.js';
 import { containsPattern as contains } from '../../lib/like.js';
@@ -16,7 +16,7 @@ import { nextFreeStarts } from '../bookings/next-free.js';
 export const bookableService = and(eq(services.isActive, true), isNull(services.deletedAt));
 
 /** Businesses customers may see: new or verified (§15), with an active owner. */
-const visibleBusiness = (extra: (SQL | undefined)[] = []) =>
+export const visibleBusiness = (extra: (SQL | undefined)[] = []) =>
   and(inArray(businesses.status, ['PENDING', 'APPROVED']), eq(users.isActive, true), ...extra);
 
 /** A business customers can see and book, or null. A malformed id is simply not found. */
@@ -221,6 +221,22 @@ export class PublicProvidersService {
       description: b.description,
       phone: b.phone,
       fullAddress: b.fullAddress,
+      loyalty:
+        b.loyaltyEvery !== null && b.loyaltyReward !== null
+          ? { every: b.loyaltyEvery, reward: b.loyaltyReward }
+          : null,
+      offers: (
+        await db
+          .select()
+          .from(offers)
+          .where(and(eq(offers.businessId, b.id), gt(offers.endsAt, this.now())))
+          .orderBy(desc(offers.createdAt))
+      ).map((o) => ({
+        id: o.id,
+        title: o.title,
+        details: o.details,
+        endsAt: o.endsAt.toISOString(),
+      })),
       cancellationPolicy: b.cancellationPolicy,
       gallery: b.gallery,
       cancelWindowHours: b.cancelWindowHours,

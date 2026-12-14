@@ -79,6 +79,11 @@ export function toMyBusiness(
     shareUrl: shareBase ? `${shareBase}/b/${b.slug}` : null,
     deposit: depositSettingOf(b),
     cancelWindowHours: b.cancelWindowHours,
+    loyalty:
+      b.loyaltyEvery !== null && b.loyaltyReward !== null
+        ? { every: b.loyaltyEvery, reward: b.loyaltyReward }
+        : null,
+    comeBackWeeks: b.comeBackWeeks,
   };
 }
 
@@ -302,6 +307,11 @@ export class BusinessService {
       ...(body.capacity !== undefined && { capacity: body.capacity }),
       ...(body.deposit !== undefined && depositColumns(body.deposit)),
       ...(body.cancelWindowHours !== undefined && { cancelWindowHours: body.cancelWindowHours }),
+      ...(body.loyalty !== undefined && {
+        loyaltyEvery: body.loyalty?.every ?? null,
+        loyaltyReward: body.loyalty?.reward ?? null,
+      }),
+      ...(body.comeBackWeeks !== undefined && { comeBackWeeks: body.comeBackWeeks }),
     };
     if (Object.keys(changes).length > 0) {
       await this.deps.db

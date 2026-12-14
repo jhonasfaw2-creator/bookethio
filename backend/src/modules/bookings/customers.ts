@@ -5,6 +5,7 @@ import { bookings, customerNotes, services, users, type Business } from '../../d
 import { AppError } from '../../lib/errors.js';
 import { santimToEtb } from '../../lib/money.js';
 import { normalizeEthiopianPhone } from '../../lib/phone.js';
+import { loyaltyFor, loyaltyView } from '../growth/service.js';
 
 /**
  * A business's customers, made from its own bookings: one entry per phone number, because the
@@ -37,6 +38,8 @@ export const customerVisit = z.object({
 });
 export const customerDetailResponse = customerSummary.extend({
   history: z.array(customerVisit),
+  /** Where they stand on the loyalty card; null when the business has none. */
+  loyalty: loyaltyView.nullable(),
 });
 export const customerPhoneParams = z.object({ phone: z.string().max(20) });
 export const customerNoteBody = z.object({ note: z.string().trim().max(1000) });
@@ -118,6 +121,7 @@ export class CustomerService {
       .limit(100);
     return {
       ...summary,
+      loyalty: await loyaltyFor(this.deps.db, business, phone),
       history: history.map(({ booking: b, serviceName }) => ({
         id: b.id,
         serviceName,

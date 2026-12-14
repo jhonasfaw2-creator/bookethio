@@ -149,6 +149,16 @@ export const updateBusinessBody = z.object({
   deposit: depositSetting.optional(),
   /** A customer who cancels later than this many hours before the start keeps no deposit. */
   cancelWindowHours: z.number().int().min(0).max(168).optional(),
+  /** Loyalty card: every N completed visits earns the reward; null turns it off. */
+  loyalty: z
+    .object({
+      every: z.number().int().min(2).max(20),
+      reward: z.string().trim().min(3).max(80),
+    })
+    .nullable()
+    .optional(),
+  /** Remind customers who haven't come back after this many weeks; null turns it off. */
+  comeBackWeeks: z.number().int().min(2).max(26).nullable().optional(),
 });
 export type UpdateBusinessBody = z.infer<typeof updateBusinessBody>;
 
@@ -184,6 +194,8 @@ export const myBusinessResponse = z.object({
   shareUrl: z.string().nullable(),
   deposit: depositSetting,
   cancelWindowHours: z.number(),
+  loyalty: z.object({ every: z.number(), reward: z.string() }).nullable(),
+  comeBackWeeks: z.number().nullable(),
 });
 export type MyBusinessResponse = z.infer<typeof myBusinessResponse>;
 
@@ -290,6 +302,17 @@ export const providerDetailResponse = providerListItem.extend({
   gallery: z.array(z.string()),
   /** Hours before the start after which a cancel keeps the deposit. */
   cancelWindowHours: z.number(),
+  /** The business's loyalty card, when it has one. */
+  loyalty: z.object({ every: z.number(), reward: z.string() }).nullable(),
+  /** Deals running now. */
+  offers: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      details: z.string().nullable(),
+      endsAt: z.string(),
+    }),
+  ),
   services: z.array(
     z.object({
       id: z.string(),

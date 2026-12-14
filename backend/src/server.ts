@@ -1,3 +1,4 @@
+import { sendComeBackReminders } from './modules/growth/service.js';
 import { buildApp } from './app.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { closeDb, createDb } from './db/client.js';
@@ -73,6 +74,7 @@ async function main(): Promise<void> {
         run: (now) => checkPayments({ config, db, sms, payments, log: app.log }, now),
       },
       { name: 'release-unpaid', run: (now) => releaseUnpaid({ db }, now) },
+      { name: 'come-back', run: (now) => sendComeBackReminders({ db }, now) },
       { name: 'send-refunds', run: (now) => sendRefunds({ db, payments, log: app.log }, now) },
       {
         name: 'check-refunds',

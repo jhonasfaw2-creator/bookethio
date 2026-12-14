@@ -23,6 +23,7 @@ dependencies:
   share_plus: ^13.3.1
   add_2_calendar: ^3.1.1
   geolocator: 14.1.2
+  smart_auth: ^4.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

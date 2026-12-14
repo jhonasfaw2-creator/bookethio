@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:smart_auth/smart_auth.dart';
 
 import '../../design_system/app_colors.dart';
 import '../../design_system/app_motion.dart';
@@ -41,11 +43,39 @@ class _OtpScreenState extends State<OtpScreen> {
 
   int _cooldown = 30;
   Timer? _cooldownTimer;
+  final TextEditingController _code = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _startCooldown();
+    _listenForSms();
+  }
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    if (_listening) SmartAuth.instance.removeUserConsentApiListener();
+    _code.dispose();
+    super.dispose();
+  }
+
+  bool _listening = false;
+
+  /// Android: when the code's text arrives, the system asks "Allow BOTA to
+  /// read this message?"; one tap fills the code and checks it (Google's
+  /// SMS User Consent API: no SMS permission, no change to the message).
+  /// iPhone fills it from the keyboard (the field's one-time-code hint).
+  Future<void> _listenForSms() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    _listening = true;
+    final SmartAuthResult<SmartAuthSms> r = await SmartAuth.instance
+        .getSmsWithUserConsentApi(matcher: r'\b\d{6}\b');
+    _listening = false;
+    final String? code = r.data?.code;
+    if (!mounted || !r.isSuccess || code == null || _verifying) return;
+    _code.text = code;
+    _verify(code);
   }
 
   void _startCooldown() {
@@ -116,6 +146,7 @@ class _OtpScreenState extends State<OtpScreen> {
       if (!mounted) return;
       setState(() => _resending = false);
       _startCooldown();
+      if (!_listening) _listenForSms();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -134,12 +165,6 @@ class _OtpScreenState extends State<OtpScreen> {
         _errorKind = OtpErrorKind.network;
       });
     }
-  }
-
-  @override
-  void dispose() {
-    _cooldownTimer?.cancel();
-    super.dispose();
   }
 
   /// "+251 911 234 567".
@@ -190,6 +215,7 @@ class _OtpScreenState extends State<OtpScreen> {
           ),
           const SizedBox(height: 20),
           OtpInput(
+            controller: _code,
             enabled: !_verifying,
             hasError:
                 _errorKind == OtpErrorKind.invalid ||

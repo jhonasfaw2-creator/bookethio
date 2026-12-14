@@ -356,9 +356,13 @@ class OtpInput extends StatefulWidget {
     this.hasError = false,
     this.enabled = true,
     this.autofocus = true,
+    this.controller,
   });
 
   final int length;
+
+  /// Lets the screen put in a code read from the SMS.
+  final TextEditingController? controller;
   final ValueChanged<String> onCompleted;
   final ValueChanged<String>? onChanged;
   final bool hasError;
@@ -371,7 +375,8 @@ class OtpInput extends StatefulWidget {
 
 class _OtpInputState extends State<OtpInput>
     with SingleTickerProviderStateMixin {
-  final TextEditingController _ctrl = TextEditingController();
+  late final TextEditingController _ctrl =
+      widget.controller ?? TextEditingController();
   final FocusNode _focus = FocusNode();
   late final AnimationController _shake = AnimationController(
     vsync: this,
@@ -382,6 +387,10 @@ class _OtpInputState extends State<OtpInput>
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
+    // A code put in from outside (the SMS) redraws the boxes.
+    _ctrl.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -398,7 +407,7 @@ class _OtpInputState extends State<OtpInput>
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    if (widget.controller == null) _ctrl.dispose();
     _focus.dispose();
     _shake.dispose();
     super.dispose();

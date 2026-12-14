@@ -116,7 +116,9 @@ class _LaunchSplashState extends State<LaunchSplash>
   void initState() {
     super.initState();
     if (widget.debugTime == null) {
-      _c.forward().whenComplete(() {
+      final double total =
+          _c.duration!.inMilliseconds / 1000; // seconds in the splash
+      _c.forward(from: kNativeHandoff / total).whenComplete(() {
         if (mounted) widget.onDone();
       });
     }

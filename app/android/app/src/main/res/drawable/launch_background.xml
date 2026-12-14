@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain BOTA violet: the Flutter splash draws the logo on the same colour,
-     so the hand-over from the system launch screen can't be seen. -->
+<!-- BOTA violet with the Ribbon B, where the app's own splash draws it, so
+     the hand-over from the system launch screen can't be seen. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/bota_violet" />
+    <item android:drawable="@drawable/splash_mark" android:gravity="center" />
 </layer-list>

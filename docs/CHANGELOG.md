@@ -4,6 +4,8 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Branded launch screen.** The system launch screen (Android, including the Android 12+ splash, and iOS) now shows the Ribbon B on violet instead of plain violet, at the size and spot where the app's own splash draws it (112 points, 30 above centre). The splash and the welcome film now start with the B already whole and go on from there (the "Bota" word, the lift), so opening the app reads as one motion. Apple asks for a launch screen "nearly identical to the first screen of your app" (Human Interface Guidelines, Launching).
+
 **Business owners find the sign-up.** The welcome screen has "I have a business" under Explore BOTA (sign in, then the business sign-up). Home shows a "Have a business? List it free" card to guests and customers, after the Popular rail, closed with its × and remembered; people who already have a business don't see it. Same idea as Booking.com's "List your property" and Airbnb's "Airbnb your home", which stay in view instead of inside a menu.
 
 **Business tab tidied, services made clear, photos required at sign-up.**

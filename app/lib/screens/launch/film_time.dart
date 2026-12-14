@@ -77,3 +77,9 @@ class FilmTime {
     return math.sin(math.pi * e / period).abs();
   }
 }
+
+/// Where the splash and the welcome film start: the Ribbon B is already
+/// whole, as the system launch screen shows it (Android 12 splash icon,
+/// iOS LaunchScreen), so the hand-over to the app can't be seen. Apple: "a
+/// launch screen ... nearly identical to the first screen of your app".
+const double kNativeHandoff = 0.95;

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Ribbon B, whole, for the system launch screen. Same paths as
+     LaunchMark (lib/screens/launch/launch_mark.dart) in its 100-unit box,
+     drawn 112 dp wide and 30 dp above centre, where the app's own splash
+     draws it on an iPhone-sized frame, so the hand-over can't be seen.
+     288 dp is Android 12's splash icon size without an icon background
+     (the B stays inside its 192 dp circle). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:translateX="88"
+        android:translateY="58"
+        android:scaleX="1.12"
+        android:scaleY="1.12">
+        <!-- The loop, behind the stem: only its part right of the stem. -->
+        <group>
+            <clip-path android:pathData="M36.5,0 L106.5,0 L106.5,100 L36.5,100 Z" />
+            <path
+                android:pathData="M36,51 L58.25,51 A11.25,11.25 0 0 1 58.25,73.5 L36,73.5"
+                android:strokeColor="#D9C4F7"
+                android:strokeWidth="11" />
+        </group>
+        <path
+            android:pathData="M30.7,79 L30.7,36.2 A9,9 0 0 1 39.7,27.2 L52.75,27.2 A12.05,12.05 0 0 1 52.75,51.3 L46,51.3"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="11.8" />
+        <group>
+            <clip-path android:pathData="M24.8,0 L104.8,0 L104.8,100 L24.8,100 Z" />
+            <path
+                android:pathData="M52.75,51.3 L46,51.3 C39,51.3 31,54.5 23,61"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="11.8" />
+        </group>
+        <group>
+            <clip-path android:pathData="M24.8,0 L36.6,0 L36.6,100 L24.8,100 Z" />
+            <path
+                android:pathData="M52.75,51.3 L46,51.3 C39,51.3 31,54.5 23,61"
+                android:strokeColor="#EBE1FB"
+                android:strokeWidth="11.8" />
+        </group>
+    </group>
+</vector>

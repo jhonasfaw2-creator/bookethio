@@ -60,8 +60,8 @@ class WelcomeFilm extends StatefulWidget {
 class _WelcomeFilmState extends State<WelcomeFilm>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
-  double _t = 0;
-  double _last = 0;
+  double _t = kNativeHandoff;
+  double _last = kNativeHandoff;
   bool _firstPass = true;
 
   /// Haptics on the first pass only (prototype shot list).
@@ -85,7 +85,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   }
 
   void _tick(Duration elapsed) {
-    final double e = elapsed.inMicroseconds / 1e6;
+    final double e = elapsed.inMicroseconds / 1e6 + kNativeHandoff;
     double t = e;
     if (e >= kFilmEnd) {
       _firstPass = false;

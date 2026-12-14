@@ -19,6 +19,7 @@ import '../services/favorite_storage.dart';
 import '../services/sign_in.dart';
 import '../widgets/bota_tab_bar.dart';
 import '../widgets/business_card.dart';
+import '../widgets/growth_strip.dart' show untilLabel;
 import '../widgets/pen_refresh.dart';
 import '../widgets/location_selector_bar.dart';
 import '../widgets/shimmer_skeleton.dart';
@@ -73,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<ServiceProviderModel> _topRated = const <ServiceProviderModel>[];
   List<ServiceProviderModel> _popular = const <ServiceProviderModel>[];
+  List<ProviderOffer> _offers = const <ProviderOffer>[];
   List<CategoryModel> _categories = const <CategoryModel>[];
   List<CustomerBookingModel> _bookings = const <CustomerBookingModel>[];
   Set<String> _saved = const <String>{};
@@ -101,6 +103,17 @@ class _HomeScreenState extends State<HomeScreen> {
     await Future.wait<void>(<Future<void>>[_load(), _loadBookings()]);
   }
 
+  /// Offers are a bonus: if they can't load, Home shows without them.
+  Future<void> _loadOffers() async {
+    try {
+      final List<ProviderOffer> offers = await CustomerApi.instance
+          .listOffers();
+      if (mounted) setState(() => _offers = offers);
+    } on ApiException {
+      // Leave the rail out.
+    }
+  }
+
   Future<void> _load() async {
     if (_state != HomeState.loaded) setState(() => _state = HomeState.loading);
     try {
@@ -118,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
         CustomerApi.instance.listCategories(),
       ]);
       if (!mounted) return;
+      _loadOffers();
       setState(() {
         _topRated = (v[0] as ProviderListResult).providers;
         _popular = (v[1] as ProviderListResult).providers;
@@ -182,6 +196,33 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  /// Opens the business behind an offer (the page loads its own details).
+  void _openOffer(ProviderOffer o) {
+    final String? id = o.businessId;
+    if (id == null) return;
+    final ServiceProviderModel known =
+        <ServiceProviderModel>[..._popular, ..._topRated].firstWhere(
+          (p) => p.id == id,
+          orElse: () => ServiceProviderModel(
+            id: id,
+            name: o.businessName ?? '',
+            imageUrl: null,
+            isVerified: false,
+            rating: 0,
+            reviewCount: 0,
+            location: '',
+            startingPriceETB: 0,
+            category: const CategoryModel(
+              id: 'other',
+              titleEn: 'Business',
+              titleAm: '',
+              icon: Icons.storefront_outlined,
+            ),
+          ),
+        );
+    _open(known);
   }
 
   void _open(ServiceProviderModel p) =>
@@ -291,6 +332,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
         ),
       ),
+      if (!loading && _offers.isNotEmpty) ...<Widget>[
+        const _Heading('Offers'),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 104 * MediaQuery.textScalerOf(context).scale(1),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: _offers.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => _OfferCard(
+                offer: _offers[i],
+                onTap: () => _openOffer(_offers[i]),
+              ),
+            ),
+          ),
+        ),
+      ],
       if (loading || _popular.isNotEmpty) ...<Widget>[
         _Heading(
           'Popular near you',
@@ -713,6 +772,75 @@ class _BellButton extends StatelessWidget {
 }
 
 // ── Sections ──────────────────────────────────────────────────────────────
+
+/// An offer on Home: the deal, the business and until when.
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.offer, required this.onTap});
+
+  final ProviderOffer offer;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.textPrimary),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          width: 236,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  const Icon(
+                    BotaIcons.sparkleFill,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      offer.businessName ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                offer.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                untilLabel(offer.endsAt),
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 class _Heading extends StatelessWidget {
   const _Heading(this.title, {this.action});

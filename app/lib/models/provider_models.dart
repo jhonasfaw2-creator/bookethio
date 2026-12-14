@@ -119,7 +119,17 @@ final class ProviderBusinessModel {
     this.cancelWindowHours = 24,
     this.shareUrl,
     this.pinned = false,
+    this.loyaltyEvery,
+    this.loyaltyReward,
+    this.comeBackWeeks,
   });
+
+  /// Loyalty card: every [loyaltyEvery] completed visits earns [loyaltyReward].
+  final int? loyaltyEvery;
+  final String? loyaltyReward;
+
+  /// Come-back reminders after this many weeks; null when off.
+  final int? comeBackWeeks;
 
   final String id;
 
@@ -255,6 +265,12 @@ final class ProviderBusinessModel {
       cancelWindowHours: parseInt(json['cancelWindowHours'], fallback: 24),
       shareUrl: json['shareUrl'] as String?,
       pinned: json['coords'] is Map<String, dynamic>,
+      loyaltyEvery:
+          ((json['loyalty'] as Map<String, dynamic>?)?['every'] as num?)
+              ?.toInt(),
+      loyaltyReward:
+          (json['loyalty'] as Map<String, dynamic>?)?['reward'] as String?,
+      comeBackWeeks: (json['comeBackWeeks'] as num?)?.toInt(),
     );
   }
 
@@ -303,6 +319,9 @@ final class ProviderBusinessModel {
       cancelWindowHours: cancelWindowHours ?? this.cancelWindowHours,
       shareUrl: shareUrl,
       pinned: pinned ?? this.pinned,
+      loyaltyEvery: loyaltyEvery,
+      loyaltyReward: loyaltyReward,
+      comeBackWeeks: comeBackWeeks,
     );
   }
 

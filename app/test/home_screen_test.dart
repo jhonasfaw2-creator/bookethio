@@ -38,6 +38,7 @@ final MockClient _server = MockClient((req) async {
         _biz('2', 'Abebe Barbershop', 'Barber'),
       ],
     },
+    '/offers' => {'offers': <Object>[]},
     _ => <String, Object>{},
   };
   return http.Response(

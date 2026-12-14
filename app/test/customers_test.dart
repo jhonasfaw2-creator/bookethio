@@ -30,7 +30,13 @@ class _Api implements CustomersApi {
   ];
 
   @override
-  Future<(BusinessCustomer, List<CustomerVisit>)> detail(String phone) async => (
+  @override
+  Future<CardProgress?> giveReward(String phone) async => null;
+
+  @override
+  Future<(BusinessCustomer, List<CustomerVisit>, CardProgress?)> detail(
+    String phone,
+  ) async => (
     _sara,
     <CustomerVisit>[
       CustomerVisit(
@@ -41,6 +47,12 @@ class _Api implements CustomersApi {
         walkIn: true,
       ),
     ],
+    const CardProgress(
+      every: 5,
+      reward: 'a free haircut',
+      progress: 5,
+      due: true,
+    ),
   );
 
   @override
@@ -76,10 +88,13 @@ void main() {
     await tester.tap(find.text('Sara Bekele'));
     await tester.pumpAndSettle();
     expect(find.text('Haircut · walk-in'), findsOneWidget);
+    expect(find.text('Card full: give a free haircut.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Likes a low fade');
     await tester.pump();
     await tester.tap(find.text('Save note'));
     await tester.pumpAndSettle();
-    expect(api.notes, <(String, String)>[('+251911223344', 'Likes a low fade')]);
+    expect(api.notes, <(String, String)>[
+      ('+251911223344', 'Likes a low fade'),
+    ]);
   });
 }

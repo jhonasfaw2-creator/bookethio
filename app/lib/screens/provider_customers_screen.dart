@@ -75,6 +75,31 @@ class CustomerVisit {
   );
 }
 
+/// Where a customer stands on the loyalty card.
+@immutable
+class CardProgress {
+  const CardProgress({
+    required this.every,
+    required this.reward,
+    required this.progress,
+    required this.due,
+  });
+
+  final int every;
+  final String reward;
+  final int progress;
+  final bool due;
+
+  static CardProgress? fromApi(Object? j) => j is Map<String, dynamic>
+      ? CardProgress(
+          every: (j['every'] as num).toInt(),
+          reward: j['reward'] as String,
+          progress: (j['progress'] as num).toInt(),
+          due: j['due'] == true,
+        )
+      : null;
+}
+
 DateTime? _date(Object? v) => v is String ? DateTime.parse(v).toLocal() : null;
 
 const List<String> _months = <String>[
@@ -103,8 +128,11 @@ String customerLine(BusinessCustomer c) => <String>[
 /// What the customer screens need from the server; tests pass a fake.
 abstract interface class CustomersApi {
   Future<List<BusinessCustomer>> list();
-  Future<(BusinessCustomer, List<CustomerVisit>)> detail(String phone);
+  Future<(BusinessCustomer, List<CustomerVisit>, CardProgress?)> detail(
+    String phone,
+  );
   Future<void> setNote(String phone, String note);
+  Future<CardProgress?> giveReward(String phone);
 }
 
 class LiveCustomersApi implements CustomersApi {
@@ -121,7 +149,9 @@ class LiveCustomersApi implements CustomersApi {
   }
 
   @override
-  Future<(BusinessCustomer, List<CustomerVisit>)> detail(String phone) async {
+  Future<(BusinessCustomer, List<CustomerVisit>, CardProgress?)> detail(
+    String phone,
+  ) async {
     final json = await _api.get(
       '/providers/me/customers/${Uri.encodeComponent(phone)}',
     );
@@ -131,8 +161,16 @@ class LiveCustomersApi implements CustomersApi {
           .cast<Map<String, dynamic>>()
           .map(CustomerVisit.fromApi)
           .toList(),
+      CardProgress.fromApi(json['loyalty']),
     );
   }
+
+  @override
+  Future<CardProgress?> giveReward(String phone) async => CardProgress.fromApi(
+    await _api.post(
+      '/providers/me/customers/${Uri.encodeComponent(phone)}/reward',
+    ),
+  );
 
   @override
   Future<void> setNote(String phone, String note) async {
@@ -274,6 +312,7 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> {
   late BusinessCustomer _c = widget.customer;
   List<CustomerVisit>? _history;
+  CardProgress? _card;
   late final TextEditingController _note = TextEditingController(
     text: widget.customer.note ?? '',
   );
@@ -294,16 +333,31 @@ class _CustomerPageState extends State<CustomerPage> {
 
   Future<void> _load() async {
     try {
-      final (BusinessCustomer c, List<CustomerVisit> h) = await widget.api
-          .detail(_c.phone);
+      final (BusinessCustomer c, List<CustomerVisit> h, CardProgress? card) =
+          await widget.api.detail(_c.phone);
       if (mounted) {
         setState(() {
           _c = c;
           _history = h;
+          _card = card;
         });
       }
     } on ApiException {
       if (mounted) setState(() => _history = const <CustomerVisit>[]);
+    }
+  }
+
+  Future<void> _giveReward() async {
+    final ScaffoldMessengerState m = ScaffoldMessenger.of(context);
+    try {
+      final CardProgress? card = await widget.api.giveReward(_c.phone);
+      HapticFeedback.mediumImpact();
+      if (mounted) setState(() => _card = card);
+      m.showSnackBar(
+        const SnackBar(content: Text('Reward given. Their card starts again.')),
+      );
+    } on ApiException catch (e) {
+      m.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -350,6 +404,19 @@ class _CustomerPageState extends State<CustomerPage> {
             divider: false,
             onTap: () => openLink(context, phoneUri(_c.phone)),
           ),
+          if (_card != null) ...<Widget>[
+            const SettingsLabel('Loyalty card'),
+            Text(
+              _card!.due
+                  ? 'Card full: give ${_card!.reward}.'
+                  : '${_card!.progress} of ${_card!.every} visits toward ${_card!.reward}.',
+              style: AppTypography.bodyLarge,
+            ),
+            if (_card!.due) ...<Widget>[
+              const SizedBox(height: 10),
+              BotaButton(label: 'Give reward', onPressed: _giveReward),
+            ],
+          ],
           const SettingsLabel('Your note'),
           GroupedFields(
             fields: <GroupedField>[

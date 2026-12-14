@@ -13,20 +13,19 @@ const ProviderServiceModel _cut = ProviderServiceModel(
 
 void main() {
   test('walk-ins read as walk-ins on the business side', () {
-    final ProviderAppointmentModel a = ProviderAppointmentModel.fromApi(
-      <String, dynamic>{
-        'id': 'b1',
-        'customerName': 'Dawit',
-        'customerPhone': '+251911000010',
-        'serviceName': 'Haircut',
-        'start': '2026-12-13T07:30:00.000Z',
-        'durationMinutes': 30,
-        'priceETB': 200,
-        'status': 'IN_PROGRESS',
-        'notes': null,
-        'source': 'walk_in',
-      },
-    );
+    final ProviderAppointmentModel a =
+        ProviderAppointmentModel.fromApi(<String, dynamic>{
+          'id': 'b1',
+          'customerName': 'Dawit',
+          'customerPhone': '+251911000010',
+          'serviceName': 'Haircut',
+          'start': '2026-12-13T07:30:00.000Z',
+          'durationMinutes': 30,
+          'priceETB': 200,
+          'status': 'IN_PROGRESS',
+          'notes': null,
+          'source': 'walk_in',
+        });
     expect(a.isWalkIn, isTrue);
     expect(a.serviceLine, 'Haircut · walk-in');
   });

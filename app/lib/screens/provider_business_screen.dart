@@ -11,6 +11,7 @@ import '../widgets/bota_tab_bar.dart' show kBotaTabBarClearance;
 import '../widgets/settings_parts.dart';
 import 'help_screen.dart';
 import 'provider_customers_screen.dart';
+import 'provider_growth_screens.dart';
 import 'provider_payments_screen.dart' show cancelWindowLabel;
 
 /// The Business tab, from the approved provider home prototype: the page as
@@ -30,6 +31,8 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onToggleInstantBooking,
     this.onEditDetails,
     this.onPinSpot,
+    this.onLoyalty,
+    this.onComeBack,
     this.onEditAvailability,
     this.onEditService,
     this.onSwitchToBooking,
@@ -70,6 +73,12 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   /// Saves the business's spot from the phone, for "Near me".
   final VoidCallback? onPinSpot;
+
+  /// Sets up or turns off the loyalty card.
+  final VoidCallback? onLoyalty;
+
+  /// Chooses when customers who haven't come back get a reminder.
+  final VoidCallback? onComeBack;
   final VoidCallback? onEditAvailability;
   final Future<void> Function(ProviderServiceModel)? onEditService;
 
@@ -262,6 +271,26 @@ class ProviderBusinessScreen extends StatelessWidget {
         onTap: () => Navigator.of(context).push(
           AppPageRoute<void>(builder: (_) => const ProviderCustomersScreen()),
         ),
+      ),
+      SettingsRow(
+        icon: BotaIcons.starFill,
+        title: 'Loyalty card',
+        value: loyaltyLine(business.loyaltyEvery, business.loyaltyReward),
+        onTap: onLoyalty,
+      ),
+      SettingsRow(
+        icon: BotaIcons.sparkleFill,
+        title: 'Offers',
+        value: 'Deals on your page and on Home',
+        onTap: () => Navigator.of(context).push(
+          AppPageRoute<void>(builder: (_) => const ProviderOffersScreen()),
+        ),
+      ),
+      SettingsRow(
+        icon: BotaIcons.bellFill,
+        title: 'Come-back reminders',
+        value: comeBackLine(business.comeBackWeeks),
+        onTap: onComeBack,
       ),
       SettingsRow(
         icon: BotaIcons.chartBarFill,

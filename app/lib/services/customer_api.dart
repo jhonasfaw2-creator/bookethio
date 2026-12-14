@@ -189,6 +189,15 @@ class CustomerApi {
   // ── Reviews ───────────────────────────────────────────────────────────────
 
   /// A business's reviews, newest first. Public.
+  /// Offers running now at businesses customers can see (Home rail).
+  Future<List<ProviderOffer>> listOffers() async {
+    final json = await _api.get('/offers');
+    return ((json['offers'] as List?) ?? const <Object>[])
+        .cast<Map<String, dynamic>>()
+        .map(ProviderOffer.fromApi)
+        .toList();
+  }
+
   /// Reports a review as offensive, spam or sharing personal details.
   Future<void> reportReview(String reviewId, String reason) async {
     await _api.post('/reviews/$reviewId/report', body: {'reason': reason});

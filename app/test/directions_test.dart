@@ -22,8 +22,12 @@ class _Api implements ProviderApi {
 void main() {
   test('directions go to the pin when there is one', () {
     expect(
-      directionsTo(name: 'Abebe', address: 'Bole', lat: 9.0346, lng: 38.7525)
-          .toString(),
+      directionsTo(
+        name: 'Abebe',
+        address: 'Bole',
+        lat: 9.0346,
+        lng: 38.7525,
+      ).toString(),
       'https://www.google.com/maps/dir/?api=1&destination=9.0346%2C38.7525',
     );
     expect(
@@ -72,7 +76,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Paste a Google Maps link'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'https://maps.app.goo.gl/abc');
+    await tester.enterText(
+      find.byType(TextField),
+      'https://maps.app.goo.gl/abc',
+    );
     await tester.pump();
     await tester.tap(find.text('Use this spot'));
     await tester.pumpAndSettle();

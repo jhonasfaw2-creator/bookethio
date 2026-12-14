@@ -18,6 +18,7 @@ import '../services/customer_api.dart';
 import '../services/favorite_storage.dart';
 import '../services/links.dart';
 import '../services/sign_in.dart';
+import '../widgets/growth_strip.dart';
 import '../widgets/queue_card.dart';
 import '../widgets/availability_section.dart';
 import '../widgets/cancellation_policy_section.dart';
@@ -541,6 +542,7 @@ class _Sheet extends StatelessWidget {
                         services: services,
                         onSignIn: () => requireSignIn(context),
                       ),
+                      GrowthStrip(provider: provider),
                       const _Rule(),
                       const _H3('Services'),
                       _ServicesList(

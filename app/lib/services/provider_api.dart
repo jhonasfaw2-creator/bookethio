@@ -109,6 +109,28 @@ class ProviderApi {
     );
   }
 
+  /// Turns the loyalty card on ([every] visits = [reward]) or off (nulls).
+  Future<ProviderBusinessModel> setLoyalty(int? every, String? reward) async {
+    final json = await _api.patch(
+      '/providers/me',
+      body: {
+        'loyalty': every == null || reward == null
+            ? null
+            : {'every': every, 'reward': reward},
+      },
+    );
+    return ProviderBusinessModel.fromApi(json);
+  }
+
+  /// Come-back reminders after [weeks], or off with null.
+  Future<ProviderBusinessModel> setComeBack(int? weeks) async {
+    final json = await _api.patch(
+      '/providers/me',
+      body: {'comeBackWeeks': weeks},
+    );
+    return ProviderBusinessModel.fromApi(json);
+  }
+
   // ── Earnings ──
 
   /// The business's share of deposits paid this week, or this month.

@@ -46,22 +46,21 @@ void main() {
   });
 
   test('the business sees who cancelled and why', () {
-    final ProviderAppointmentModel a = ProviderAppointmentModel.fromApi(
-      <String, dynamic>{
-        'id': 'b1',
-        'reference': 'BE-7KQ2MX',
-        'customerName': 'Selam',
-        'customerPhone': '+251911000010',
-        'serviceName': 'Haircut',
-        'start': '2026-12-10T07:30:00.000Z',
-        'durationMinutes': 30,
-        'priceETB': 250,
-        'status': 'CANCELLED',
-        'notes': null,
-        'cancelledBy': 'customer',
-        'cancelReason': 'I booked by mistake',
-      },
-    );
+    final ProviderAppointmentModel a =
+        ProviderAppointmentModel.fromApi(<String, dynamic>{
+          'id': 'b1',
+          'reference': 'BE-7KQ2MX',
+          'customerName': 'Selam',
+          'customerPhone': '+251911000010',
+          'serviceName': 'Haircut',
+          'start': '2026-12-10T07:30:00.000Z',
+          'durationMinutes': 30,
+          'priceETB': 250,
+          'status': 'CANCELLED',
+          'notes': null,
+          'cancelledBy': 'customer',
+          'cancelReason': 'I booked by mistake',
+        });
     expect(a.cancelledByCustomer, isTrue);
     expect(a.cancelReason, 'I booked by mistake');
     expect(a.copyWith(notes: 'x').cancelReason, 'I booked by mistake');

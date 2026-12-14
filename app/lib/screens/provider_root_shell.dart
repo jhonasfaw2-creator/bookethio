@@ -17,6 +17,8 @@ import '../models/provider_insights.dart';
 import '../services/location_service.dart';
 import '../widgets/pin_spot_button.dart';
 import '../widgets/service_sheet.dart';
+import '../widgets/settings_parts.dart';
+import 'provider_growth_screens.dart';
 import '../widgets/walk_in_sheet.dart';
 import '../widgets/insights_sheet.dart';
 import 'provider_action_sheets.dart';
@@ -347,6 +349,51 @@ class _ProviderRootShellState extends State<ProviderRootShell>
             ? '${added.customerName} is with you now'
             : '${added.customerName} added at ${added.formattedStart}',
       );
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _setLoyalty() async {
+    final ProviderBusinessModel? b = _business;
+    if (b == null) return;
+    final LoyaltyDraft? d = await showLoyaltySheet(
+      context,
+      every: b.loyaltyEvery,
+      reward: b.loyaltyReward,
+    );
+    if (d == null || !mounted) return;
+    try {
+      final ProviderBusinessModel updated = await ProviderApi.instance
+          .setLoyalty(d.every, d.reward);
+      if (!mounted) return;
+      setState(() => _business = updated);
+      _snack(d.off ? 'Loyalty card turned off.' : 'Loyalty card saved.');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _setComeBack() async {
+    final ProviderBusinessModel? b = _business;
+    if (b == null) return;
+    // -1 stands for "off" in the choice list.
+    final int? picked = await showChoiceSheet<int>(
+      context,
+      title: 'Come-back reminders',
+      current: b.comeBackWeeks ?? -1,
+      choices: <Choice<int>>[
+        for (final int? w in kComeBackWeeks)
+          Choice<int>(w ?? -1, comeBackLine(w)),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    try {
+      final ProviderBusinessModel updated = await ProviderApi.instance
+          .setComeBack(picked == -1 ? null : picked);
+      if (!mounted) return;
+      setState(() => _business = updated);
+      _snack('Come-back reminders: ${comeBackLine(updated.comeBackWeeks)}.');
     } on ApiException catch (e) {
       _snack(e.message);
     }
@@ -699,6 +746,8 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                   onToggleInstantBooking: _toggleInstantBooking,
                   onEditDetails: _openEditBusiness,
                   onPinSpot: _pinSpot,
+                  onLoyalty: _setLoyalty,
+                  onComeBack: _setComeBack,
                   onEditAvailability: _openEditAvailability,
                   onEditService: _openEditService,
                   onSwitchToBooking: () => switchSide(context, AppSide.booking),

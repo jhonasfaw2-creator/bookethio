@@ -22,6 +22,9 @@ final class ServiceProviderModel {
     this.distanceKm,
     this.lat,
     this.lng,
+    this.loyaltyEvery,
+    this.loyaltyReward,
+    this.offers = const <ProviderOffer>[],
     this.description,
     this.phone,
     this.fullAddress,
@@ -121,6 +124,13 @@ final class ServiceProviderModel {
   /// Optional distance in kilometers for "nearby" sections.
   final double? distanceKm;
 
+  /// Loyalty card: every [loyaltyEvery] visits earns [loyaltyReward].
+  final int? loyaltyEvery;
+  final String? loyaltyReward;
+
+  /// Deals running now (business page only).
+  final List<ProviderOffer> offers;
+
   /// Where the business pinned itself (for Directions); null until pinned.
   final double? lat;
   final double? lng;
@@ -211,6 +221,17 @@ final class ServiceProviderModel {
         icon: Icons.storefront_outlined,
       ),
       distanceKm: (json['distanceKm'] as num?)?.toDouble(),
+      loyaltyEvery:
+          ((json['loyalty'] as Map<String, dynamic>?)?['every'] as num?)
+              ?.toInt(),
+      loyaltyReward:
+          (json['loyalty'] as Map<String, dynamic>?)?['reward'] as String?,
+      offers: json['offers'] is List
+          ? (json['offers'] as List)
+                .cast<Map<String, dynamic>>()
+                .map(ProviderOffer.fromApi)
+                .toList()
+          : const <ProviderOffer>[],
       lat: ((json['coords'] as Map<String, dynamic>?)?['lat'] as num?)
           ?.toDouble(),
       lng: ((json['coords'] as Map<String, dynamic>?)?['lng'] as num?)
@@ -284,6 +305,9 @@ final class ServiceProviderModel {
       distanceKm: distanceKm ?? this.distanceKm,
       lat: lat,
       lng: lng,
+      loyaltyEvery: loyaltyEvery,
+      loyaltyReward: loyaltyReward,
+      offers: offers,
       description: description ?? this.description,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,
@@ -348,4 +372,35 @@ String distanceLabel(double km) {
   if (km < 1) return '${(km * 1000 / 50).round() * 50} m';
   if (km < 10) return '${km.toStringAsFixed(1)} km';
   return '${km.round()} km';
+}
+
+/// A deal a business is running, honoured at the business.
+@immutable
+class ProviderOffer {
+  const ProviderOffer({
+    required this.id,
+    required this.title,
+    required this.endsAt,
+    this.details,
+    this.businessId,
+    this.businessName,
+  });
+
+  final String id;
+  final String title;
+  final String? details;
+  final DateTime endsAt;
+
+  /// Set on Home, where offers come from many businesses.
+  final String? businessId;
+  final String? businessName;
+
+  factory ProviderOffer.fromApi(Map<String, dynamic> j) => ProviderOffer(
+    id: j['id'] as String,
+    title: j['title'] as String,
+    details: j['details'] as String?,
+    endsAt: DateTime.parse(j['endsAt'] as String).toLocal(),
+    businessId: j['businessId'] as String?,
+    businessName: j['businessName'] as String?,
+  );
 }

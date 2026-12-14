@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppDeps } from '../../app.js';
-import type { PaymentGatewayName } from '../../db/schema.js';
+import { eq } from 'drizzle-orm';
+import { bookings as bookingsTable, type PaymentGatewayName } from '../../db/schema.js';
 import { authOf, requireAuth } from '../../lib/auth/guard.js';
 import { ChapaGateway, chapaSignatureValid, chapaWebhook } from '../../lib/payments/chapa.js';
 import { MockGateway } from '../../lib/payments/mock-gateway.js';
@@ -34,7 +35,7 @@ function page(title: string, body: string): string {
 <title>${escapeHtml(title)}</title>
 <style>body{font-family:system-ui,sans-serif;max-width:28rem;margin:3rem auto;padding:0 1.25rem;color:#111827}
 h1{font-size:1.5rem}p{color:#4b5563;line-height:1.5}button{font-size:1rem;padding:.8rem 1.2rem;border-radius:.75rem;border:0;margin:.4rem .4rem 0 0;cursor:pointer}
-.pay{background:#4f46e5;color:#fff}.fail{background:#f3f4f6;color:#111827}</style></head>
+.code{font-size:2rem;font-weight:700;letter-spacing:.15em;color:#222}.pay{background:#914DE6;color:#fff}.fail{background:#f3f4f6;color:#111827}</style></head>
 <body><h1>${escapeHtml(title)}</h1>${body}</body></html>`;
 }
 
@@ -83,6 +84,16 @@ export function paymentRoutes(app: FastifyInstance, deps: AppDeps): void {
     const ref = request.query.ref;
     const payment = ref ? await payments.checkByReference(ref) : null;
     const done = payment?.status === 'SUCCEEDED';
+    const code =
+      done && payment.bookingId
+        ? ((
+            await deps.db
+              .select({ reference: bookingsTable.reference })
+              .from(bookingsTable)
+              .where(eq(bookingsTable.id, payment.bookingId))
+              .limit(1)
+          )[0]?.reference ?? null)
+        : null;
     return reply
       .type('text/html; charset=utf-8')
       .send(
@@ -91,11 +102,15 @@ export function paymentRoutes(app: FastifyInstance, deps: AppDeps): void {
               'Payment received',
               payment.giftId
                 ? '<p>Your gift is on its way. You can go back to the app.</p>'
-                : '<p>Your booking is confirmed. You can go back to the app.</p>',
+                : `<p>Your booking is confirmed.${
+                    code
+                      ? ` Show this code at the business:</p><p class="code">${escapeHtml(code)}</p><p>`
+                      : ' '
+                  }We'll text you a reminder. To cancel or move it, use the BOTA app with the same phone number.</p>`,
             )
           : page(
               'Payment not finished',
-              '<p>Go back to the app to try again, or to pay another way.</p>',
+              '<p>Go back to the app, or to the booking page, to try again.</p>',
             ),
       );
   });

@@ -1,3 +1,4 @@
+import { Script } from 'node:vm';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { businesses, users } from '../../db/schema.js';
@@ -10,6 +11,7 @@ import {
 import { providerWithServices } from '../../../test/helpers/bookings.js';
 import { resetDb } from '../../../test/helpers/db.js';
 import { bearer } from '../../../test/helpers/users.js';
+import { BOOK_SCRIPT } from './book-script.js';
 import { escapeHtml } from './routes.js';
 
 const FINGERPRINT = Array.from({ length: 32 }, () => 'AB').join(':');
@@ -58,6 +60,39 @@ describe('share links', () => {
     expect(res.body).toContain('ETB 150');
     expect(res.body).toContain('href="bota://b/abebe-barber"');
     expect(res.body).toContain('id=com.bota.app');
+  });
+
+  test('after a scan the page offers booking here or getting the app', async () => {
+    const p = await providerWithServices(t);
+    const res = await page('abebe-barber');
+    expect(res.body).toContain('Two ways to book');
+    expect(res.body).toContain('Book now, here');
+    expect(res.body).toContain('Get the BOTA app');
+    expect(res.body).toContain(`data-provider="${p.business.id}"`);
+    expect(res.body).toContain(`data-service="${p.haircutId}"`);
+    // The only script is the same-origin file; helmet's CSP blocks inline scripts.
+    expect(res.body.match(/<script\b[^>]*>/g)).toEqual(['<script src="/b/book.js" defer>']);
+    expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+
+    const js = await t.app.inject({ method: 'GET', url: '/b/book.js' });
+    expect(js.statusCode).toBe(200);
+    expect(js.headers['content-type']).toContain('text/javascript');
+    expect(js.body).toBe(BOOK_SCRIPT);
+  });
+
+  test('the booking script is valid JavaScript and uses only existing API paths', () => {
+    expect(() => new Script(BOOK_SCRIPT)).not.toThrow(); // parses, never runs
+    for (const path of [
+      '/availability?days=14&serviceId=',
+      "'/auth/otp/send'",
+      "'/auth/otp/verify'",
+      "'/auth/complete-profile'",
+      "'/bookings'",
+      "'/payments/methods'",
+      "'/pay'",
+    ]) {
+      expect(BOOK_SCRIPT).toContain(path);
+    }
   });
 
   test('the app finds a business by its link name', async () => {

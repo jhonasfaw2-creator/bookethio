@@ -4,6 +4,8 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Book from the QR code, no app needed.** Scanning a business's QR code (or opening its link) now shows "Two ways to book": **Book now, here** or **Get the BOTA app** (and "Open it" for people who have it). Booking on the web page: choose a service, a day and a free time, type your phone number and the SMS code (and your name the first time), then pay the deposit on Chapa's page. The page after paying shows the code to show at the business. The same account works in the app later, where people cancel, move, review and send gifts. Built on the existing API (one plain script at `/b/book.js`, allowed by the site's security policy); tried end to end in a phone-sized browser with test payments.
+
 **Groups, home visits and gifts (to stand out at launch).**
 - **Group bookings:** pick 1 to 10 people in the time sheet. One booking holds side-by-side seats for the same time (the overlap rule now covers a range of seats), so a bridal party gets chairs together; times show only when enough seats are free together. The price and deposit cover everyone. A group booking can't be moved; it is cancelled and booked again. It follows the business's normal rules (a deposit confirms it).
 - **Home visits:** a business marks a service "Also at the customer's place" and sets one home visit fee. The customer picks "At my place", types the address or uses their location; the fee is added once. The business sees "home visit" on the booking with the address and a Directions button. Search has a "Comes to you" filter.

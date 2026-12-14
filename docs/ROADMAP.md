@@ -65,6 +65,7 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [x] Group bookings (weddings and friends): side-by-side seats, one booking.
 - [x] Home visits: per service, with a fee; "Comes to you" in search.
 - [x] Gifts paid through Chapa, redeemed with a code at the business.
+- [x] Quick booking on the web from the QR code (service, time, SMS code, Chapa); everything else in the app.
 
 ## Postponed
 

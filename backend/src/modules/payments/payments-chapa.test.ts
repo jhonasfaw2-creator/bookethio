@@ -310,6 +310,12 @@ describe('webhook', () => {
       url: `/payments/return?ref=${payment.merchantReference}`,
     });
     expect(res.body).toContain('Payment received');
+    // Someone who booked on the web page has no app: the page shows the code to show.
+    const [row] = await t.db
+      .select({ reference: bookings.reference })
+      .from(bookings)
+      .where(eq(bookings.id, booking.id));
+    expect(res.body).toContain(`<p class="code">${row?.reference ?? 'missing'}</p>`);
     expect(await statusOf(booking.id)).toBe('CONFIRMED');
   });
 });

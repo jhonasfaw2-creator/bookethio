@@ -1,6 +1,6 @@
 import 'package:ethio_booking/models/admin_text.dart';
 import 'package:ethio_booking/models/category_model.dart';
-import 'package:flutter/material.dart';
+import 'package:ethio_booking/design_system/bota_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -71,7 +71,7 @@ void main() {
 
   test('admins pick from the icons customers actually see', () {
     expect(CategoryModel.iconKeys, contains('barber'));
-    expect(CategoryModel.iconFor('barber'), Icons.content_cut);
-    expect(CategoryModel.iconFor('🏷️'), Icons.storefront_outlined);
+    expect(CategoryModel.iconFor('barber'), BotaIcons.scissors);
+    expect(CategoryModel.iconFor('🏷️'), BotaIcons.storefrontFill);
   });
 }

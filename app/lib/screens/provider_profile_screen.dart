@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'gift_screens.dart';
+
 import '../design_system/app_colors.dart';
 import '../design_system/app_motion.dart';
 import '../design_system/app_typography.dart';
@@ -18,7 +20,9 @@ import '../services/customer_api.dart';
 import '../services/favorite_storage.dart';
 import '../services/links.dart';
 import '../services/sign_in.dart';
+import '../widgets/app_page_route.dart';
 import '../widgets/growth_strip.dart';
+import '../widgets/settings_parts.dart' show SettingsRow;
 import '../widgets/queue_card.dart';
 import '../widgets/availability_section.dart';
 import '../widgets/cancellation_policy_section.dart';
@@ -543,6 +547,25 @@ class _Sheet extends StatelessWidget {
                         onSignIn: () => requireSignIn(context),
                       ),
                       GrowthStrip(provider: provider),
+                      if (provider.takesGifts)
+                        SettingsRow(
+                          icon: BotaIcons.giftFill,
+                          title: 'Send a gift',
+                          value: 'Money to spend here, sent by text',
+                          divider: false,
+                          onTap: () async {
+                            final NavigatorState nav = Navigator.of(context);
+                            if (!await requireSignIn(context)) return;
+                            nav.push(
+                              AppPageRoute<void>(
+                                builder: (_) => SendGiftScreen(
+                                  businessId: provider.id,
+                                  businessName: provider.name,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       const _Rule(),
                       const _H3('Services'),
                       _ServicesList(

@@ -13,6 +13,7 @@ final class ServiceModel {
     this.description,
     this.depositETB,
     this.isPremium = false,
+    this.atHome = false,
     this.included = const <String>[],
   });
 
@@ -36,6 +37,9 @@ final class ServiceModel {
 
   /// A premium service: its own dark card on the business page.
   final bool isPremium;
+
+  /// Also done at the customer's place (a home visit).
+  final bool atHome;
 
   /// What a premium service includes ("Hot towel").
   final List<String> included;
@@ -78,6 +82,7 @@ final class ServiceModel {
           ? null
           : parseDouble(json['depositETB']),
       isPremium: (json['isPremium'] as bool?) ?? false,
+      atHome: json['atHome'] == true,
       included: (json['included'] as List?)?.cast<String>() ?? const <String>[],
     );
   }
@@ -98,6 +103,7 @@ final class ServiceModel {
       description: description ?? this.description,
       depositETB: depositETB ?? this.depositETB,
       isPremium: isPremium,
+      atHome: atHome,
       included: included,
     );
   }

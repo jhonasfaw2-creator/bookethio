@@ -26,6 +26,8 @@ final class ServiceProviderModel {
     this.loyaltyEvery,
     this.loyaltyReward,
     this.offers = const <ProviderOffer>[],
+    this.homeFeeETB = 0,
+    this.takesGifts = false,
     this.description,
     this.phone,
     this.fullAddress,
@@ -132,6 +134,12 @@ final class ServiceProviderModel {
   /// Deals running now (business page only).
   final List<ProviderOffer> offers;
 
+  /// Travel fee for a home visit (business page only).
+  final double homeFeeETB;
+
+  /// Gifts can be bought for this business (business page only).
+  final bool takesGifts;
+
   /// Where the business pinned itself (for Directions); null until pinned.
   final double? lat;
   final double? lng;
@@ -227,6 +235,8 @@ final class ServiceProviderModel {
               ?.toInt(),
       loyaltyReward:
           (json['loyalty'] as Map<String, dynamic>?)?['reward'] as String?,
+      homeFeeETB: (json['homeFeeETB'] as num?)?.toDouble() ?? 0,
+      takesGifts: json['takesGifts'] == true,
       offers: json['offers'] is List
           ? (json['offers'] as List)
                 .cast<Map<String, dynamic>>()
@@ -309,6 +319,8 @@ final class ServiceProviderModel {
       loyaltyEvery: loyaltyEvery,
       loyaltyReward: loyaltyReward,
       offers: offers,
+      homeFeeETB: homeFeeETB,
+      takesGifts: takesGifts,
       description: description ?? this.description,
       phone: phone ?? this.phone,
       fullAddress: fullAddress ?? this.fullAddress,

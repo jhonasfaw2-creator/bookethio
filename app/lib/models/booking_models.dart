@@ -175,7 +175,15 @@ final class CustomerBookingModel {
     this.deposit,
     this.cancelledByBusiness,
     this.cancelReason,
+    this.partySize = 1,
+    this.homeAddress,
   });
+
+  /// People in the booking.
+  final int partySize;
+
+  /// A home visit: where the business comes. Null at the business.
+  final String? homeAddress;
 
   final String id;
   final ServiceProviderModel provider;
@@ -302,6 +310,9 @@ final class CustomerBookingModel {
         _ => null,
       },
       cancelReason: json['cancelReason'] as String?,
+      partySize: (json['partySize'] as num?)?.toInt() ?? 1,
+      homeAddress:
+          (json['atHome'] as Map<String, dynamic>?)?['address'] as String?,
       canReview: json['canReview'] == true,
       myRating: (json['review'] as Map<String, dynamic>?)?['rating'] as int?,
     );
@@ -343,7 +354,25 @@ final class BookingDraftModel {
     required this.provider,
     required this.date,
     required this.slot,
+    this.partySize = 1,
+    this.homeAddress,
+    this.homeLat,
+    this.homeLng,
   });
+
+  /// People coming together.
+  final int partySize;
+
+  /// A home visit's address; null at the business.
+  final String? homeAddress;
+  final double? homeLat;
+  final double? homeLng;
+
+  bool get atHome => homeAddress != null;
+
+  /// Price per person × people, plus the travel fee for a home visit.
+  double get totalETB =>
+      service.priceETB * partySize + (atHome ? provider.homeFeeETB : 0);
 
   /// The bookable service being reserved.
   final ServiceModel service;
@@ -395,8 +424,9 @@ final class BookingDraftModel {
   /// "45 min" / "1 hr 15 min", delegated from the service.
   String get formattedDuration => service.formattedDuration;
 
-  /// "ETB 350" with thousands grouping, delegated from the service.
-  String get formattedPrice => service.formattedPrice;
+  /// "ETB 350" with thousands grouping: the whole booking's price.
+  String get formattedPrice =>
+      partySize == 1 && !atHome ? service.formattedPrice : formatEtb(totalETB);
 
   @override
   bool operator ==(Object other) =>

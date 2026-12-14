@@ -1743,6 +1743,14 @@ class _BookingPageState extends State<BookingPage> {
           const FlowTitle('Payment'),
           PriceLine('Pay at the business', b.formattedPrice, strong: true),
         ],
+        if (b.partySize > 1) ...<Widget>[
+          const FlowTitle('People'),
+          FlowText('${b.partySize} people, at the same time'),
+        ],
+        if (b.homeAddress != null) ...<Widget>[
+          const FlowTitle('Home visit'),
+          FlowText('${b.provider.name} comes to you: ${b.homeAddress}'),
+        ],
         const FlowTitle('Place'),
         _Place(booking: b),
         if (upcoming) ...<Widget>[

@@ -102,6 +102,7 @@ final class BotaIcons {
   static const IconData trayFill = IconData(0xe4aa, fontFamily: _fill);
   static const IconData broomFill = IconData(0xec54, fontFamily: _fill);
   static const IconData truckFill = IconData(0xe4b4, fontFamily: _fill);
+  static const IconData giftFill = IconData(0xe276, fontFamily: _fill);
   static const IconData imageBrokenFill = IconData(0xe7a8, fontFamily: _fill);
   static const IconData questionFill = IconData(0xe3e8, fontFamily: _fill);
   static const IconData signOutFill = IconData(0xe42a, fontFamily: _fill);

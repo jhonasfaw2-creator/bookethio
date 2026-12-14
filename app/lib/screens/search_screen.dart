@@ -51,6 +51,7 @@ abstract interface class SearchApi {
     String? categoryId,
     required String sort,
     String? near,
+    bool atHome = false,
   });
 }
 
@@ -67,11 +68,13 @@ class _CustomerSearchApi implements SearchApi {
     String? categoryId,
     required String sort,
     String? near,
+    bool atHome = false,
   }) async => (await CustomerApi.instance.listProviders(
     query: query,
     categoryId: categoryId,
     sort: sort,
     near: near,
+    atHome: atHome,
     limit: 40,
   )).providers;
 }
@@ -79,6 +82,7 @@ class _CustomerSearchApi implements SearchApi {
 /// The quick filters: each narrows what the server sent.
 enum _Filter {
   nearMe('Near me'),
+  comesToYou('Comes to you'),
   freeToday('Free today'),
   topRated('Top rated'),
   under500('Under ETB 500');
@@ -199,6 +203,7 @@ class _SearchScreenState extends State<SearchScreen> {
           _ => 'popular',
         },
         near: _filter == _Filter.nearMe ? _spot?.query : null,
+        atHome: _filter == _Filter.comesToYou,
       );
       if (!mounted || id != _request) return;
       setState(() {

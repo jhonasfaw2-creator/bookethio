@@ -123,7 +123,11 @@ final class ProviderBusinessModel {
     this.loyaltyEvery,
     this.loyaltyReward,
     this.comeBackWeeks,
+    this.homeFeeETB = 0,
   });
+
+  /// Travel fee added to a home visit.
+  final double homeFeeETB;
 
   /// Loyalty card: every [loyaltyEvery] completed visits earns [loyaltyReward].
   final int? loyaltyEvery;
@@ -272,6 +276,7 @@ final class ProviderBusinessModel {
       loyaltyReward:
           (json['loyalty'] as Map<String, dynamic>?)?['reward'] as String?,
       comeBackWeeks: (json['comeBackWeeks'] as num?)?.toInt(),
+      homeFeeETB: (json['homeFeeETB'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -323,6 +328,7 @@ final class ProviderBusinessModel {
       loyaltyEvery: loyaltyEvery,
       loyaltyReward: loyaltyReward,
       comeBackWeeks: comeBackWeeks,
+      homeFeeETB: homeFeeETB,
     );
   }
 
@@ -399,7 +405,19 @@ final class ProviderAppointmentModel {
     this.cancelledByCustomer,
     this.cancelReason,
     this.isWalkIn = false,
+    this.partySize = 1,
+    this.homeAddress,
+    this.homeLat,
+    this.homeLng,
   });
+
+  /// People in the booking.
+  final int partySize;
+
+  /// A home visit: where to go. Null at the business.
+  final String? homeAddress;
+  final double? homeLat;
+  final double? homeLng;
 
   final String id;
 
@@ -445,7 +463,12 @@ final class ProviderAppointmentModel {
   final bool isWalkIn;
 
   /// The service, with "walk-in" after it for walk-ins.
-  String get serviceLine => isWalkIn ? '$serviceName · walk-in' : serviceName;
+  String get serviceLine => <String>[
+    serviceName,
+    if (partySize > 1) '$partySize people',
+    if (homeAddress != null) 'home visit',
+    if (isWalkIn) 'walk-in',
+  ].join(' · ');
 
   /// Derived end time.
   DateTime get end => start.add(Duration(minutes: durationMinutes));
@@ -505,6 +528,13 @@ final class ProviderAppointmentModel {
       },
       cancelReason: json['cancelReason'] as String?,
       isWalkIn: json['source'] == 'walk_in',
+      partySize: (json['partySize'] as num?)?.toInt() ?? 1,
+      homeAddress:
+          (json['home'] as Map<String, dynamic>?)?['address'] as String?,
+      homeLat: ((json['home'] as Map<String, dynamic>?)?['lat'] as num?)
+          ?.toDouble(),
+      homeLng: ((json['home'] as Map<String, dynamic>?)?['lng'] as num?)
+          ?.toDouble(),
     );
   }
 
@@ -534,6 +564,10 @@ final class ProviderAppointmentModel {
       cancelledByCustomer: cancelledByCustomer,
       cancelReason: cancelReason,
       isWalkIn: isWalkIn,
+      partySize: partySize,
+      homeAddress: homeAddress,
+      homeLat: homeLat,
+      homeLng: homeLng,
     );
   }
 
@@ -791,6 +825,7 @@ final class ProviderServiceModel {
     required this.priceETB,
     this.isActive = true,
     this.isPremium = false,
+    this.atHome = false,
     this.included = const <String>[],
   });
 
@@ -804,6 +839,9 @@ final class ProviderServiceModel {
 
   /// Shown on its own dark card on the business page, with [included].
   final bool isPremium;
+
+  /// Also done at the customer's place.
+  final bool atHome;
 
   /// What a premium service includes ("Hot towel").
   final List<String> included;
@@ -839,6 +877,7 @@ final class ProviderServiceModel {
       priceETB: parseDouble(json['priceETB']),
       isActive: (json['isActive'] as bool?) ?? true,
       isPremium: (json['isPremium'] as bool?) ?? false,
+      atHome: json['atHome'] == true,
       included: (json['included'] as List?)?.cast<String>() ?? const <String>[],
     );
   }
@@ -850,6 +889,7 @@ final class ProviderServiceModel {
     double? priceETB,
     bool? isActive,
     bool? isPremium,
+    bool? atHome,
     List<String>? included,
   }) {
     return ProviderServiceModel(
@@ -859,6 +899,7 @@ final class ProviderServiceModel {
       priceETB: priceETB ?? this.priceETB,
       isActive: isActive ?? this.isActive,
       isPremium: isPremium ?? this.isPremium,
+      atHome: atHome ?? this.atHome,
       included: included ?? this.included,
     );
   }

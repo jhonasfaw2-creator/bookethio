@@ -18,6 +18,7 @@ import '../widgets/business_card.dart';
 import '../widgets/location_selector_bar.dart' show DeliveryArea;
 import '../widgets/settings_parts.dart';
 import '../widgets/sign_in_prompt.dart';
+import 'gift_screens.dart';
 import 'help_screen.dart';
 
 /// The You tab, in the settings language of the approved Business tab: the
@@ -295,6 +296,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: _t('Your bookings', 'ቦታ ማስያዣዎች'),
           value: _bookingsValue,
           onTap: widget.onOpenBookingHistory,
+        ),
+        SettingsRow(
+          icon: BotaIcons.giftFill,
+          title: 'Gifts',
+          value: 'Gifts you sent and got',
+          onTap: () => Navigator.of(
+            context,
+          ).push(AppPageRoute<void>(builder: (_) => const MyGiftsScreen())),
         ),
         SettingsRow(
           icon: BotaIcons.bellFill,

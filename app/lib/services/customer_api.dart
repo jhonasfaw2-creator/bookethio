@@ -31,6 +31,7 @@ class CustomerApi {
     String? categoryId,
     String? location,
     String? near,
+    bool atHome = false,
     String sort = 'recent',
     int limit = 20,
     int offset = 0,
@@ -43,6 +44,7 @@ class CustomerApi {
       if (categoryId != null) 'category=${Uri.encodeComponent(categoryId)}',
       if (location != null) 'location=${Uri.encodeComponent(location)}',
       if (near != null) 'near=$near',
+      if (atHome) 'atHome=true',
     ];
     final json = await _api.get('/providers?${qs.join('&')}');
     final list = (json['providers'] as List).cast<Map<String, dynamic>>();
@@ -92,6 +94,10 @@ class CustomerApi {
     required DateTime scheduledAt,
     String? notes,
     String? idempotencyKey,
+    int partySize = 1,
+    String? homeAddress,
+    double? homeLat,
+    double? homeLng,
   }) async {
     final json = await _api.post(
       '/bookings',
@@ -100,6 +106,9 @@ class CustomerApi {
         'serviceId': serviceId,
         'scheduledAt': scheduledAt.toUtc().toIso8601String(),
         'notes': ?notes,
+        if (partySize > 1) 'partySize': partySize,
+        if (homeAddress != null)
+          'atHome': {'address': homeAddress, 'lat': ?homeLat, 'lng': ?homeLng},
       },
       headers: {'Idempotency-Key': ?idempotencyKey},
     );
@@ -110,9 +119,10 @@ class CustomerApi {
     required String providerId,
     required String serviceId,
     int days = 14,
+    int party = 1,
   }) async {
     final json = await _api.get(
-      '/providers/$providerId/availability?serviceId=${Uri.encodeComponent(serviceId)}&days=$days',
+      '/providers/$providerId/availability?serviceId=${Uri.encodeComponent(serviceId)}&days=$days&party=$party',
     );
     return ProviderAvailabilityModel.fromApi(json);
   }

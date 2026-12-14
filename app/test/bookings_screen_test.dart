@@ -2,6 +2,7 @@ import 'package:ethio_booking/design_system/app_theme.dart';
 import 'package:ethio_booking/models/booking_models.dart';
 import 'package:ethio_booking/screens/bookings_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:ethio_booking/design_system/bota_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// It is Saturday 12 December 2026, 9:41, as in the prototype.
@@ -179,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('How was Kidist Nail Studio?'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
+    expect(find.byIcon(BotaIcons.starFill), findsNWidgets(4));
   });
 
   testWidgets('empty: one line and Find a place', (tester) async {

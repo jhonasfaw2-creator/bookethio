@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
+import '../models/service_model.dart' show formatEtb;
 import '../services/api_client.dart';
 import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
@@ -320,6 +321,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
         isActive: true,
         isPremium: draft.premium,
         included: draft.included,
+        atHome: draft.atHome,
       );
       if (!mounted) return;
       setState(() => _services = [..._services, created]);
@@ -369,6 +371,30 @@ class _ProviderRootShellState extends State<ProviderRootShell>
       if (!mounted) return;
       setState(() => _business = updated);
       _snack(d.off ? 'Loyalty card turned off.' : 'Loyalty card saved.');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _setHomeFee() async {
+    final ProviderBusinessModel? b = _business;
+    if (b == null) return;
+    final int? fee = await showChoiceSheet<int>(
+      context,
+      title: 'Home visit fee',
+      current: b.homeFeeETB.round(),
+      choices: <Choice<int>>[
+        for (final int f in const <int>[0, 50, 100, 150, 200, 300, 500])
+          Choice<int>(f, f == 0 ? 'No travel fee' : formatEtb(f.toDouble())),
+      ],
+    );
+    if (fee == null || !mounted) return;
+    try {
+      final ProviderBusinessModel updated = await ProviderApi.instance
+          .setHomeFee(fee);
+      if (!mounted) return;
+      setState(() => _business = updated);
+      _snack('Home visit fee saved.');
     } on ApiException catch (e) {
       _snack(e.message);
     }
@@ -527,6 +553,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
         priceETB: service.priceETB,
         premium: service.isPremium,
         included: service.included,
+        atHome: service.atHome,
       ),
     );
 
@@ -557,6 +584,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
         priceETB: updated.priceETB,
         isPremium: updated.premium,
         included: updated.included,
+        atHome: updated.atHome,
       );
       if (!mounted) return;
       setState(() {
@@ -748,6 +776,7 @@ class _ProviderRootShellState extends State<ProviderRootShell>
                   onPinSpot: _pinSpot,
                   onLoyalty: _setLoyalty,
                   onComeBack: _setComeBack,
+                  onHomeFee: _setHomeFee,
                   onEditAvailability: _openEditAvailability,
                   onEditService: _openEditService,
                   onSwitchToBooking: () => switchSide(context, AppSide.booking),

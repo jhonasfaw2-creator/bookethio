@@ -122,6 +122,15 @@ class ProviderApi {
     return ProviderBusinessModel.fromApi(json);
   }
 
+  /// The travel fee added to every home visit, in birr.
+  Future<ProviderBusinessModel> setHomeFee(int feeETB) async {
+    final json = await _api.patch(
+      '/providers/me',
+      body: {'homeFeeETB': feeETB},
+    );
+    return ProviderBusinessModel.fromApi(json);
+  }
+
   /// Come-back reminders after [weeks], or off with null.
   Future<ProviderBusinessModel> setComeBack(int? weeks) async {
     final json = await _api.patch(
@@ -183,6 +192,7 @@ class ProviderApi {
     bool isActive = true,
     bool isPremium = false,
     List<String> included = const <String>[],
+    bool atHome = false,
   }) async {
     final json = await _api.post(
       '/providers/me/services',
@@ -193,6 +203,7 @@ class ProviderApi {
         'isActive': isActive,
         'isPremium': isPremium,
         'included': included,
+        'atHome': atHome,
       },
     );
     return ProviderServiceModel.fromApi(json);
@@ -206,6 +217,7 @@ class ProviderApi {
     bool? isActive,
     bool? isPremium,
     List<String>? included,
+    bool? atHome,
   }) async {
     final json = await _api.patch(
       '/providers/me/services/$id',
@@ -216,6 +228,7 @@ class ProviderApi {
         'isActive': ?isActive,
         'isPremium': ?isPremium,
         'included': ?included,
+        'atHome': ?atHome,
       },
     );
     return ProviderServiceModel.fromApi(json);

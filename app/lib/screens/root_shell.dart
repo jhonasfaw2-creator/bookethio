@@ -285,6 +285,10 @@ class _RootShellState extends State<RootShell> with PushAware<RootShell> {
               providerId: draft.provider.id,
               serviceId: draft.service.id,
               scheduledAt: DateTime.parse(draft.slot.id),
+              partySize: draft.partySize,
+              homeAddress: draft.homeAddress,
+              homeLat: draft.homeLat,
+              homeLng: draft.homeLng,
             );
             setState(() => _bookingsRevision++);
             _refreshUpcomingBookings();

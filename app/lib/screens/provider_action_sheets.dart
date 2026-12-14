@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design_system/app_colors.dart';
 import '../design_system/app_typography.dart';
 import '../models/provider_models.dart';
+import '../services/links.dart';
 import '../design_system/bota_icons.dart';
 
 /// Bottom-sheet flows opened from the provider dashboard's quick actions.
@@ -60,6 +61,30 @@ class _AppointmentDetailsSheet extends StatelessWidget {
             _DetailRow(label: 'Price', value: appointment.formattedPrice),
             if (appointment.notes != null)
               _DetailRow(label: 'Notes', value: appointment.notes!),
+            if (appointment.partySize > 1)
+              _DetailRow(label: 'People', value: '${appointment.partySize}'),
+            if (appointment.homeAddress != null) ...<Widget>[
+              _DetailRow(label: 'Home visit', value: appointment.homeAddress!),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => openLink(
+                    context,
+                    directionsTo(
+                      name: appointment.customerName,
+                      address: appointment.homeAddress!,
+                      lat: appointment.homeLat,
+                      lng: appointment.homeLng,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                  ),
+                  icon: const Icon(BotaIcons.navigationArrowFill, size: 16),
+                  label: const Text('Directions'),
+                ),
+              ),
+            ],
             if (appointment.cancelledByCustomer != null)
               _DetailRow(
                 label: appointment.cancelledByCustomer!

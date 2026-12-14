@@ -6,9 +6,11 @@ import '../design_system/app_typography.dart';
 import '../design_system/bota_icons.dart';
 import '../design_system/widgets/glass_icon.dart';
 import '../models/provider_models.dart';
+import '../models/service_model.dart' show formatEtb;
 import '../widgets/app_page_route.dart';
 import '../widgets/bota_tab_bar.dart' show kBotaTabBarClearance;
 import '../widgets/settings_parts.dart';
+import 'gift_screens.dart';
 import 'help_screen.dart';
 import 'provider_customers_screen.dart';
 import 'provider_growth_screens.dart';
@@ -33,6 +35,7 @@ class ProviderBusinessScreen extends StatelessWidget {
     this.onPinSpot,
     this.onLoyalty,
     this.onComeBack,
+    this.onHomeFee,
     this.onEditAvailability,
     this.onEditService,
     this.onSwitchToBooking,
@@ -79,6 +82,9 @@ class ProviderBusinessScreen extends StatelessWidget {
 
   /// Chooses when customers who haven't come back get a reminder.
   final VoidCallback? onComeBack;
+
+  /// Sets the travel fee for home visits.
+  final VoidCallback? onHomeFee;
   final VoidCallback? onEditAvailability;
   final Future<void> Function(ProviderServiceModel)? onEditService;
 
@@ -234,6 +240,14 @@ class ProviderBusinessScreen extends StatelessWidget {
         onTap: business.shareUrl == null ? null : onOpenShareLink,
       ),
       SettingsRow(
+        icon: BotaIcons.mapPinFill,
+        title: 'Home visit fee',
+        value: business.homeFeeETB > 0
+            ? '${formatEtb(business.homeFeeETB)} on each home visit'
+            : 'No travel fee. Turn on home visits per service.',
+        onTap: onHomeFee,
+      ),
+      SettingsRow(
         icon: BotaIcons.lightningFill,
         title: 'Instant booking',
         value: business.instantBooking
@@ -285,6 +299,14 @@ class ProviderBusinessScreen extends StatelessWidget {
         onTap: () => Navigator.of(context).push(
           AppPageRoute<void>(builder: (_) => const ProviderOffersScreen()),
         ),
+      ),
+      SettingsRow(
+        icon: BotaIcons.giftFill,
+        title: 'Redeem a gift',
+        value: 'Take a gift code off the bill',
+        onTap: () => Navigator.of(
+          context,
+        ).push(AppPageRoute<void>(builder: (_) => const RedeemGiftScreen())),
       ),
       SettingsRow(
         icon: BotaIcons.bellFill,

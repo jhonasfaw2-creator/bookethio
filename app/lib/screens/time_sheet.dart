@@ -13,11 +13,13 @@ import '../models/service_model.dart';
 import '../models/service_provider_model.dart';
 import '../services/api_client.dart';
 import '../services/customer_api.dart';
+import '../services/location_service.dart';
+import '../widgets/settings_parts.dart';
 import '../widgets/shimmer_skeleton.dart';
 
 /// Loads the free times for one service. Tests replace it.
 typedef AvailabilityLoader =
-    Future<ProviderAvailabilityModel> Function(String serviceId);
+    Future<ProviderAvailabilityModel> Function(String serviceId, int party);
 
 /// Opens "Choose a time" over the business page and returns the chosen
 /// service, day and time, or null if the person closed it.
@@ -48,10 +50,12 @@ Future<BookingDraftModel?> showTimeSheet(
         initialSlotId: initialSlotId,
         load:
             load ??
-            (String serviceId) => CustomerApi.instance.getProviderAvailability(
-              providerId: provider.id,
-              serviceId: serviceId,
-            ),
+            (String serviceId, int party) =>
+                CustomerApi.instance.getProviderAvailability(
+                  providerId: provider.id,
+                  serviceId: serviceId,
+                  party: party,
+                ),
       ),
     ),
   );
@@ -87,12 +91,58 @@ class _TimeSheetState extends State<TimeSheet> {
   int _direction = 1;
   String? _slotId;
 
+  /// People coming together; times reload for that many chairs.
+  int _party = 1;
+
+  /// A home visit: where the business comes.
+  bool _atHome = false;
+  final TextEditingController _address = TextEditingController();
+  Spot? _spot;
+
   @override
   void initState() {
     super.initState();
     _slotId = widget.initialSlotId;
+    _address.addListener(() => setState(() {}));
     _load();
   }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    super.dispose();
+  }
+
+  void _setParty(int n) {
+    if (n < 1 || n > 10 || n == _party) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _party = n;
+      _slotId = null;
+    });
+    _load();
+  }
+
+  Future<void> _useMyLocation() async {
+    final ScaffoldMessengerState m = ScaffoldMessenger.of(context);
+    final (Spot? spot, SpotProblem? problem) = await LocationService.instance
+        .current(
+          context,
+          why:
+              '${widget.provider.name} uses it to find you for the home '
+              'visit. Add the gate or floor below.',
+        );
+    if (!mounted) return;
+    if (spot == null) {
+      if (problem != null)
+        m.showSnackBar(SnackBar(content: Text(problem.message)));
+      return;
+    }
+    setState(() => _spot = spot);
+    if (_address.text.trim().isEmpty) _address.text = 'My location (pinned)';
+  }
+
+  bool get _whereReady => !_atHome || _address.text.trim().length >= 5;
 
   Future<void> _load() async {
     setState(() {
@@ -100,7 +150,10 @@ class _TimeSheetState extends State<TimeSheet> {
       _error = null;
     });
     try {
-      final ProviderAvailabilityModel a = await widget.load(_service.id);
+      final ProviderAvailabilityModel a = await widget.load(
+        _service.id,
+        _party,
+      );
       if (!mounted) return;
       setState(() {
         _availability = a;
@@ -140,6 +193,7 @@ class _TimeSheetState extends State<TimeSheet> {
     setState(() {
       _service = s;
       _slotId = null;
+      if (!s.atHome) _atHome = false;
     });
     _load();
   }
@@ -181,6 +235,10 @@ class _TimeSheetState extends State<TimeSheet> {
         provider: widget.provider,
         date: a.days[_day].date,
         slot: slot,
+        partySize: _party,
+        homeAddress: _atHome ? _address.text.trim() : null,
+        homeLat: _atHome ? _spot?.lat : null,
+        homeLng: _atHome ? _spot?.lng : null,
       ),
     );
   }
@@ -256,6 +314,69 @@ class _TimeSheetState extends State<TimeSheet> {
                         selected: _service,
                         onPick: _pickService,
                       ),
+                      const _Label('People'),
+                      _PartyStepper(party: _party, onChanged: _setParty),
+                      if (_service.atHome) ...<Widget>[
+                        const _Label('Where'),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              InkPill(
+                                label: 'At ${widget.provider.name}',
+                                selected: !_atHome,
+                                onTap: () => setState(() => _atHome = false),
+                              ),
+                              InkPill(
+                                label: widget.provider.homeFeeETB > 0
+                                    ? 'At my place (+${formatEtb(widget.provider.homeFeeETB)})'
+                                    : 'At my place',
+                                selected: _atHome,
+                                onTap: () => setState(() => _atHome = true),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_atHome)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                TextField(
+                                  controller: _address,
+                                  textInputAction: TextInputAction.done,
+                                  decoration: botaInput(
+                                    label: 'Address',
+                                    hint: 'Bole, behind Edna Mall, blue gate',
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: _useMyLocation,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.textPrimary,
+                                    ),
+                                    icon: Icon(
+                                      _spot == null
+                                          ? BotaIcons.navigationArrowFill
+                                          : BotaIcons.checkCircleFill,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      _spot == null
+                                          ? 'Use my location'
+                                          : 'Location pinned',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                       if (_error != null)
                         _Problem(message: _error!, onRetry: _load)
                       else if (a == null)
@@ -334,9 +455,10 @@ class _TimeSheetState extends State<TimeSheet> {
                     ? 'Pick a time'
                     : '${_dayShort(a!.days[_day].date)}, ${picked.formattedTime}',
                 subtitle:
-                    '${_service.name} · ${_service.formattedDuration} · '
-                    '${_service.formattedPrice}',
-                onContinue: picked == null ? null : _continue,
+                    '${_service.name}${_party > 1 ? ' × $_party' : ''} · '
+                    '${_service.formattedDuration} · '
+                    '${formatEtb(_service.priceETB * _party + (_atHome ? widget.provider.homeFeeETB : 0))}',
+                onContinue: picked == null || !_whereReady ? null : _continue,
               ),
             ),
           ],
@@ -347,6 +469,86 @@ class _TimeSheetState extends State<TimeSheet> {
 }
 
 // ── Labels and small states ──────────────────────────────────────────────────
+
+/// "People: − 3 +", for a bride and her party or a family.
+class _PartyStepper extends StatelessWidget {
+  const _PartyStepper({required this.party, required this.onChanged});
+
+  final int party;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            party == 1 ? 'Just me' : '$party people, at the same time',
+            style: AppTypography.bodyLarge,
+          ),
+        ),
+        _Round(
+          icon: BotaIcons.minusFill,
+          label: 'Fewer people',
+          onTap: party > 1 ? () => onChanged(party - 1) : null,
+        ),
+        SizedBox(
+          width: 40,
+          child: Text(
+            '$party',
+            textAlign: TextAlign.center,
+            style: AppTypography.titleMedium.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        _Round(
+          icon: BotaIcons.plus,
+          label: 'More people',
+          onTap: party < 10 ? () => onChanged(party + 1) : null,
+        ),
+      ],
+    ),
+  );
+}
+
+class _Round extends StatelessWidget {
+  const _Round({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: onTap == null ? AppColors.border : AppColors.borderStrong,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: onTap == null
+              ? AppColors.textPlaceholder
+              : AppColors.textPrimary,
+        ),
+      ),
+    ),
+  );
+}
 
 class _Label extends StatelessWidget {
   const _Label(this.text, {this.trailing});

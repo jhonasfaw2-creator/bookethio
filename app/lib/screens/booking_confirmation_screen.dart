@@ -101,6 +101,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           providerId: draft.provider.id,
           serviceId: draft.service.id,
           scheduledAt: DateTime.parse(draft.slot.id),
+          partySize: draft.partySize,
+          homeAddress: draft.homeAddress,
+          homeLat: draft.homeLat,
+          homeLng: draft.homeLng,
           idempotencyKey: _attemptKey,
         );
       }
@@ -206,7 +210,13 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           rows: <(String, String)>[
             ('Date', draft.formattedDate),
             ('Time', _timeRange(draft)),
-            ('Where', draft.provider.fullAddress ?? draft.provider.location),
+            (
+              'Where',
+              draft.homeAddress ??
+                  draft.provider.fullAddress ??
+                  draft.provider.location,
+            ),
+            if (draft.partySize > 1) ('People', '${draft.partySize}'),
             if (widget.customerName.isNotEmpty ||
                 widget.customerPhone.isNotEmpty)
               (
@@ -219,15 +229,30 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           onChange: () => Navigator.of(context).maybePop(),
         ),
         const FlowTitle('Price'),
-        PriceLine(s.name, s.formattedPrice),
-        if (pays) ...<Widget>[
-          PriceLine('Deposit, pay now', s.formattedDeposit!, strong: true),
+        if (draft.partySize > 1 || draft.atHome) ...<Widget>[
           PriceLine(
-            'Pay at the business',
-            formatEtb(math.max(0, s.priceETB - deposit)),
+            draft.partySize > 1 ? '${s.name} × ${draft.partySize}' : s.name,
+            formatEtb(s.priceETB * draft.partySize),
           ),
-        ] else
-          const PriceLine('Pay at the business', 'All of it'),
+          if (draft.atHome)
+            PriceLine('Home visit', formatEtb(draft.provider.homeFeeETB)),
+          PriceLine('Total', draft.formattedPrice, strong: true),
+          if (pays)
+            const FlowText(
+              'The deposit for the whole booking is shown on the next '
+              'step, before you pay.',
+            ),
+        ] else ...<Widget>[
+          PriceLine(s.name, s.formattedPrice),
+          if (pays) ...<Widget>[
+            PriceLine('Deposit, pay now', s.formattedDeposit!, strong: true),
+            PriceLine(
+              'Pay at the business',
+              formatEtb(math.max(0, s.priceETB - deposit)),
+            ),
+          ] else
+            const PriceLine('Pay at the business', 'All of it'),
+        ],
         const FlowTitle('Cancelling'),
         FlowText(
           pays
@@ -331,6 +356,8 @@ class _BookedView extends StatelessWidget {
                   rows: <(String, String)>[
                     ('Date', draft.formattedDate),
                     ('Time', draft.formattedTime),
+                    if (draft.partySize > 1) ('People', '${draft.partySize}'),
+                    if (draft.atHome) ('Where', draft.homeAddress!),
                     if (deposit != null && deposit.paid) ...<(String, String)>[
                       ('Paid now', formatEtb(deposit.amountETB)),
                       ('At the business', formatEtb(deposit.payAtBusinessETB)),

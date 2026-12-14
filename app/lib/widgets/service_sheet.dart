@@ -7,6 +7,7 @@ import '../design_system/app_typography.dart';
 import '../design_system/bota_icons.dart';
 import '../design_system/widgets/bota_button.dart';
 import '../design_system/widgets/grouped_fields.dart';
+import 'settings_parts.dart';
 
 /// What the service sheet hands back: a new or changed service, or
 /// [delete] when the business removes it.
@@ -19,7 +20,11 @@ class ServiceDraft {
     this.premium = false,
     this.included = const <String>[],
     this.delete = false,
+    this.atHome = false,
   });
+
+  /// Also done at the customer's place.
+  final bool atHome;
 
   final String name;
   final int minutes;
@@ -84,6 +89,7 @@ class _ServiceSheetState extends State<ServiceSheet> {
   final FocusNode _itemFocus = FocusNode();
   late int _minutes = widget.initial?.minutes ?? 30;
   late bool _premium = widget.initial?.premium ?? false;
+  late bool _atHome = widget.initial?.atHome ?? false;
   late final List<String> _included = List<String>.of(
     widget.initial?.included ?? const <String>[],
   );
@@ -149,6 +155,7 @@ class _ServiceSheetState extends State<ServiceSheet> {
       priceETB: price,
       premium: _premium,
       included: _premium ? items : const <String>[],
+      atHome: _atHome,
     );
   }
 
@@ -273,6 +280,16 @@ class _ServiceSheetState extends State<ServiceSheet> {
                     ),
                     const SizedBox(height: 18),
                     const Divider(height: 1, color: AppColors.border),
+                    SettingsRow(
+                      icon: BotaIcons.mapPinFill,
+                      title: "Also at the customer's place",
+                      value: 'A home visit, with your travel fee',
+                      onTap: () => setState(() => _atHome = !_atHome),
+                      trailing: Switch(
+                        value: _atHome,
+                        onChanged: (bool v) => setState(() => _atHome = v),
+                      ),
+                    ),
                     _PremiumSwitch(
                       value: _premium,
                       onChanged: (bool v) {

@@ -58,9 +58,10 @@ Deadline: submit to the App Store and Google Play by **2026-12-23**.
 - [x] Walk-ins (appointments and walk-ins).
 - [x] Customer list with visit history and notes (customer relationships).
 - [ ] Staff: profiles, each person's services and hours, choosing a stylist, staff sign-in.
-- [ ] Live queue: join from home, place and wait time, "you're next".
+- [x] Live line: join from the app, place and wait, call, seat, skip.
 - [ ] Reports and money: full revenue including pay-at-shop, by service, staff and day, busy hours, expenses, export.
-- [ ] Growth: come-back reminders, loyalty, referrals, offers.
+- [x] Growth: loyalty card, offers, come-back reminders.
+- [ ] Referrals (needs the owner to choose the reward and how to stop abuse).
 
 ## Postponed
 

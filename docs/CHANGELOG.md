@@ -4,6 +4,12 @@ What was built and tested, by date. Newest first. Decision numbers refer to [ENG
 
 ## 2026-12-14
 
+**Live line and growth.**
+- **Live line:** a business turns on its line from Today. Customers see "Live line · 2 waiting · about 1 h" on its page, join for a service, follow their place ("You're 3rd in line · about 40 min") and leave it; refreshed every 20 seconds. The business calls the next person (who is told "It's your turn"), seats them (a real booking in a free seat, so online bookings can't take it) or skips them (who is told). Up to 30 in a line; the wait is the service time of everyone ahead shared across the seats.
+- **Loyalty card:** every 3, 5, 8 or 10 visits earns a reward the business names. Customers see their progress as dots on the business page and are told when the card is full; the business sees "Card full" on the customer page and taps Give reward, and the card starts again.
+- **Offers:** up to three deals with an end date, shown on the business page and in an Offers rail on Home. Honoured at the business.
+- **Come-back reminders:** after 2 to 12 weeks without a visit (and nothing booked since), one "Time for another visit?" notice per visit; in-app and push, so no SMS cost.
+
 **Walk-ins and customers (first of the owner's five new areas).**
 - **Walk-ins:** Today has a Walk-in button: service, now or later today, optional name and phone. The walk-in takes a free seat (the same seat rule as online bookings), so nobody books that time online; a full house is refused. Walk-ins show "walk-in" and stay out of the owner's own bookings; only a walk-in who gave a number gets reminders.
 - **Customers:** Business › Customers lists everyone who booked or walked in with a number, one entry per phone, with visits, spend, no-shows, last and next visit, the full history, a Call button and a private note.
